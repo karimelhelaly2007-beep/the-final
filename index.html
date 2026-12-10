@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Final</title>
+<meta name="theme-color" content="#05060f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Final">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305060f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23C79A1B'/%3E%3C/svg%3E">
+<style>
+body {
+    margin: 0;
+    background:
+        radial-gradient(70% 40% at 82% 2%, rgba(109, 76, 255, 0.28), transparent 62%),
+        radial-gradient(60% 38% at 12% 58%, rgba(13, 148, 136, 0.22), transparent 62%),
+        radial-gradient(50% 30% at 60% 96%, rgba(219, 39, 119, 0.14), transparent 62%),
+        #05060f;
+    background-attachment: fixed;
+    color: #edeaf7;
+    font-family: 'Noto Kufi Arabic', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    -webkit-text-size-adjust: 100%;
+}
+.tf-page {
+    position: relative;
+    overflow: hidden;
+    padding: 0 0 34px;
+    min-height: 100vh;
+    min-height: 100svh;
+    color: #edeaf7;
+    font-family: 'Noto Kufi Arabic', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background:
+        radial-gradient(70% 40% at 82% 2%, rgba(109, 76, 255, 0.28), transparent 62%),
+        radial-gradient(60% 38% at 12% 58%, rgba(13, 148, 136, 0.22), transparent 62%),
+        radial-gradient(50% 30% at 60% 96%, rgba(219, 39, 119, 0.14), transparent 62%),
+        #05060f;
+}
+@media (min-width: 768px) { .tf-page { padding-bottom: 46px; } }
+html, body { margin: 0; min-height: 100%; }
+body {
+    background:
+        radial-gradient(70% 40% at 82% 2%, rgba(109, 76, 255, 0.28), transparent 62%),
+        radial-gradient(60% 38% at 12% 58%, rgba(13, 148, 136, 0.22), transparent 62%),
+        radial-gradient(50% 30% at 60% 96%, rgba(219, 39, 119, 0.14), transparent 62%),
+        #05060f;
+    background-attachment: fixed;
+}
+
+/* The page paints its own dark sky over the card surface, edge to edge. */
+@media (min-width: 768px) {
+}
+
+.tf-stars {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.75;
+    background-image:
+        radial-gradient(1px 1px at 12px 24px, rgba(255, 255, 255, 0.85), transparent 100%),
+        radial-gradient(1px 1px at 86px 64px, rgba(255, 255, 255, 0.45), transparent 100%),
+        radial-gradient(1.5px 1.5px at 148px 128px, rgba(255, 255, 255, 0.6), transparent 100%),
+        radial-gradient(1px 1px at 54px 172px, rgba(255, 255, 255, 0.4), transparent 100%);
+    background-size: 190px 190px;
+}
+
+.tf-wordmark {
+    margin: 0;
+    font-family: 'Helvetica Neue', Arial, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    font-size: 38px;
+    line-height: 1.1;
+    direction: ltr;
+}
+.tf-wordmark-small { font-size: 28px; }
+
+/* Welcome */
+.tf-welcome {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 470px;
+    padding: 64px 26px 48px;
+    gap: 0;
+}
+.tf-welcome-kicker {
+    margin: 0 0 10px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: rgba(155, 243, 231, 0.75);
+}
+.tf-welcome-line {
+    margin: 18px 0 0;
+    max-width: 30ch;
+    font-size: 13.5px;
+    line-height: 2;
+    color: rgba(233, 233, 246, 0.62);
+}
+.tf-enter {
+    margin-top: 26px;
+    min-width: 168px;
+    min-height: 48px;
+    padding: 12px 26px;
+    border: 1px solid rgba(155, 243, 231, 0.45);
+    border-radius: 14px;
+    background: linear-gradient(150deg, #12afa2, #0a6f66);
+    color: #02120f;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 28px rgba(15, 156, 144, 0.32);
+}
+.tf-welcome-hint {
+    margin: 12px 0 0;
+    font-size: 10.5px;
+    color: rgba(233, 233, 246, 0.35);
+}
+
+/* Sky */
+.tf-sky {
+    position: relative;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 42px 20px 24px;
+}
+.tf-sky-head { text-align: center; margin-bottom: 18px; }
+.tf-sky-head p {
+    margin: 8px 0 0;
+    font-size: 11.5px;
+    color: rgba(233, 233, 246, 0.5);
+}
+
+.tf-flow { list-style: none; margin: 10px 0 0; padding: 0; }
+.tf-row { height: 118px; }
+.tf-row-btn {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    height: 100%;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.tf-row:nth-child(even) .tf-row-btn { flex-direction: row-reverse; }
+.tf-row:nth-child(even) .tf-tx { text-align: left; }
+.tf-row-btn:focus-visible { outline: 2px solid #9bf3e7; outline-offset: -4px; }
+.tf-cellp { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 96px; }
+.tf-planet { display: block; flex: 0 0 auto; border-radius: 50%; }
+.tf-tx { min-width: 0; }
+.tf-tx-name {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #edeaf7;
+}
+.tf-tx-meta {
+    display: block;
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: rgba(230, 226, 246, 0.45);
+}
+.tf-badge {
+    display: inline-block;
+    margin-inline-start: 8px;
+    font-style: normal;
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 7px;
+    color: #9bf3e7;
+    background: rgba(155, 243, 231, 0.14);
+    border: 1px solid rgba(155, 243, 231, 0.4);
+    vertical-align: middle;
+}
+
+.tf-note {
+    margin: 20px 2px 0;
+    font-size: 10.5px;
+    line-height: 1.9;
+    color: rgba(233, 233, 246, 0.34);
+}
+
+/* Subject page */
+.tf-subject-page { padding-top: 34px; }
+.tf-back {
+    min-height: 44px;
+    padding: 8px 14px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(127, 231, 218, 0.22);
+    border-radius: 12px;
+    background: rgba(127, 231, 218, 0.1);
+    color: #a9f0e6;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.tf-subject-head h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+.tf-subject-head p {
+    margin: 8px 0 0;
+    font-size: 11.5px;
+    color: rgba(233, 233, 246, 0.5);
+}
+
+.tf-count {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 18px;
+}
+.tf-count div {
+    text-align: center;
+    padding: 12px 4px;
+    border-radius: 13px;
+    background: rgba(127, 231, 218, 0.07);
+    border: 1px solid rgba(127, 231, 218, 0.22);
+}
+.tf-count b {
+    display: block;
+    font-size: 19px;
+    font-weight: 700;
+    color: #9bf3e7;
+    text-shadow: 0 0 18px rgba(127, 231, 218, 0.5);
+}
+.tf-count span { display: block; margin-top: 4px; font-size: 9.5px; color: rgba(233, 233, 246, 0.45); }
+
+.tf-path { list-style: none; margin: 22px 0 0; padding: 0; }
+.tf-path li {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    padding-bottom: 20px;
+}
+.tf-path li::before {
+    content: '';
+    position: absolute;
+    top: 30px;
+    bottom: 4px;
+    inset-inline-start: 15px;
+    width: 2px;
+    background: linear-gradient(rgba(155, 243, 231, 0.55), rgba(255, 255, 255, 0.08));
+}
+.tf-path li:last-child { padding-bottom: 0; }
+.tf-path li:last-child::before { display: none; }
+.tf-step-num {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: rgba(233, 233, 246, 0.55);
+    background: #0b1420;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.tf-path li:first-child .tf-step-num {
+    color: #06110f;
+    background: #eafffb;
+    border-color: #eafffb;
+    box-shadow: 0 0 0 6px rgba(127, 231, 218, 0.14);
+}
+.tf-step-text { display: flex; flex-direction: column; gap: 5px; padding-top: 5px; }
+.tf-step-text b { font-size: 13px; font-weight: 700; }
+.tf-step-text span { font-size: 10.5px; color: rgba(233, 233, 246, 0.45); }
+
+@media (min-width: 768px) {
+    .tf-welcome { min-height: 560px; }
+    .tf-wordmark { font-size: 46px; }
+    .tf-subject-name { font-size: 15px; }
+}
+
+
+/* Wider screens: same layout, bigger planets and type so it reads on a laptop or iPad. */
+@media (min-width: 768px) {
+    .tf-sky { max-width: 720px; padding: 56px 28px 32px; }
+    .tf-row { height: 158px; }
+    .tf-row-btn { gap: 22px; padding: 0 26px; }
+    .tf-cellp { min-width: 132px; }
+    .tf-planet { transform: scale(1.34); }
+    .tf-tx-name { font-size: 17px; }
+    .tf-tx-meta { font-size: 12px; margin-top: 8px; }
+    .tf-wordmark-small { font-size: 34px; }
+    .tf-sky-head p { font-size: 13px; }
+    .tf-badge { font-size: 9.5px; padding: 4px 9px; }
+    .tf-welcome { min-height: 560px; padding: 96px 26px 72px; }
+    .tf-wordmark { font-size: 46px; }
+    .tf-welcome-line { font-size: 15px; }
+    .tf-note { font-size: 11.5px; }
+}
+</style>
+</head>
+<body>
+<div class="tf-page" id="app">
+  <div class="tf-stars" aria-hidden="true"></div>
+  <div id="view"></div>
+</div>
+<script>
+(function () {
+    var SUBJECTS = [
+  {id:'arabic-1', name:'اللغة العربية (١)', start:'2026-12-30T12:30:00+02:00', end:'2026-12-30T14:30:00+02:00', size:84, from:'#F7E39B', mid:'#C79A1B', to:'#6B4F04', glow:'199,154,27'},
+  {id:'social-psych', name:'علم النفس الاجتماعي', start:'2027-01-02T12:30:00+02:00', end:'2027-01-02T14:30:00+02:00', size:70, from:'#FFB3CE', mid:'#DB2777', to:'#6E0E3A', glow:'219,39,119'},
+  {id:'arab-thought', name:'تطور الفكر العربي', start:'2027-01-04T12:30:00+02:00', end:'2027-01-04T14:30:00+02:00', size:94, from:'#F2C58A', mid:'#C97A2B', to:'#6B3A0C', glow:'201,122,43'},
+  {id:'sociology-intro', name:'مدخل إلى علم الاجتماع', start:'2027-01-09T12:30:00+02:00', end:'2027-01-09T14:30:00+02:00', size:64, from:'#CBB2FF', mid:'#8B5CF6', to:'#3C1D7A', glow:'139,92,246'},
+  {id:'anthropology', name:'مقدمة في الأنثروبولوجيا', start:'2027-01-11T12:30:00+02:00', end:'2027-01-11T14:30:00+02:00', size:76, from:'#7FF0E2', mid:'#0F9C90', to:'#064A45', glow:'15,156,144'},
+  {id:'social-work', name:'مدخل إلى الخدمة الاجتماعية', start:'2027-01-13T12:30:00+02:00', end:'2027-01-13T14:30:00+02:00', size:60, from:'#9BE7F7', mid:'#0891B2', to:'#064E60', glow:'8,145,178'},
+  {id:'politics', name:'السياسة والمجتمع', start:'2027-01-16T12:30:00+02:00', end:'2027-01-16T14:30:00+02:00', size:66, from:'#8FB4FF', mid:'#2F6FED', to:'#12306E', glow:'47,111,237'},
+  {id:'english-1', name:'English (1)', start:'2027-01-18T12:30:00+02:00', end:'2027-01-18T14:30:00+02:00', size:56, from:'#CFE08A', mid:'#4D7C0F', to:'#2A4506', glow:'77,124,15'},
+  {id:'society-issues', name:'قضايا مجتمعية', start:'2027-01-20T12:30:00+02:00', end:'2027-01-20T14:30:00+02:00', size:53, from:'#E9C6FF', mid:'#A855F7', to:'#4A1D7A', glow:'168,85,247'}
+    ];
+
+    var STEPS = [
+        { title: 'اقرا الكتاب الأصلي', kind: 'PDF' },
+        { title: 'افهم الشرح المفصل', kind: 'صفحات جوه الموقع' },
+        { title: 'راجع الملخص المفصل', kind: 'صفحات جوه الموقع' },
+        { title: 'الملخص السريع', kind: 'صفحات جوه الموقع' },
+        { title: 'اختبر نفسك', kind: 'امتحانات على أجزاء' }
+    ];
+
+    var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+
+    function ar(value, pad) {
+        pad = pad || 2;
+        var s = String(Math.max(0, Math.floor(value)));
+        while (s.length < pad) s = '0' + s;
+        return s.split('').map(function (d) { return AR[Number(d)] || d; }).join('');
+    }
+
+    function parts(target, now) {
+        var diff = Math.max(0, target - now);
+        return {
+            days: Math.floor(diff / 86400000),
+            hours: Math.floor((diff % 86400000) / 3600000),
+            minutes: Math.floor((diff % 3600000) / 60000),
+            seconds: Math.floor((diff % 60000) / 1000),
+            over: target <= now
+        };
+    }
+
+    function examDayMonth(iso) {
+        return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(iso));
+    }
+    function examDate(iso) {
+        return new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(iso));
+    }
+    function examTime(iso) {
+        return new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Cairo' }).format(new Date(iso));
+    }
+
+    function planetHTML(p) {
+        var glow = Math.round(p.size * 0.45);
+        return '<span class="tf-planet" aria-hidden="true" style="width:' + p.size + 'px;height:' + p.size + 'px;'
+            + 'background:radial-gradient(circle at 34% 28%, ' + p.from + ', ' + p.mid + ' 55%, ' + p.to + ' 100%);'
+            + 'box-shadow:0 0 ' + glow + 'px rgba(' + p.glow + ', .55), inset -6px -8px 18px rgba(0,0,0,.45)"></span>';
+    }
+
+    var view = document.getElementById('view');
+
+    function metaText(s, now) {
+        var left = parts(new Date(s.start).getTime(), now);
+        return examDayMonth(s.start) + ' · فاضل ' + ar(left.days) + ' يوم';
+    }
+
+    function renderWelcome() {
+        view.innerHTML = '<div class="tf-welcome">'
+            + '<p class="tf-welcome-kicker">ملخصات الترم في مكان واحد</p>'
+            + '<h1 class="tf-wordmark">The Final</h1>'
+            + '<p class="tf-welcome-line">اختار المادة، تلاقي الكتاب والشرح والملخصين والامتحانات، ومعاهم فاضل كام يوم على امتحانها.</p>'
+            + '<button type="button" class="tf-enter" id="enter">ادخل</button>'
+            + '<p class="tf-welcome-hint">أو اضغط Enter</p>'
+            + '</div>';
+        document.getElementById('enter').addEventListener('click', function () { go('sky'); });
+    }
+
+    function renderSky(now) {
+        var rows = SUBJECTS.map(function (s, i) {
+            var left = parts(new Date(s.start).getTime(), now);
+            var badge = (i === 0 && !left.over) ? '<em class="tf-badge">الأقرب</em>' : '';
+            return '<li class="tf-row">'
+                + '<button type="button" class="tf-row-btn" data-id="' + s.id + '">'
+                + '<span class="tf-cellp">' + planetHTML(s) + '</span>'
+                + '<span class="tf-tx">'
+                + '<b class="tf-tx-name">' + s.name + badge + '</b>'
+                + '<span class="tf-tx-meta" data-meta="' + s.id + '">' + metaText(s, now) + '</span>'
+                + '</span></button></li>';
+        }).join('');
+
+        view.innerHTML = '<div class="tf-sky">'
+            + '<header class="tf-sky-head">'
+            + '<h1 class="tf-wordmark tf-wordmark-small">The Final</h1>'
+            + '<p>٩ مواد · مرتّبة بالأقرب للامتحان</p>'
+            + '</header>'
+            + '<ul class="tf-flow">' + rows + '</ul>'
+            + '<p class="tf-note">التواريخ من جدول الكلية، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
+            + '</div>';
+
+        Array.prototype.forEach.call(view.querySelectorAll('.tf-row-btn'), function (btn) {
+            btn.addEventListener('click', function () { go(btn.getAttribute('data-id')); });
+        });
+    }
+
+    function renderSubject(s, now) {
+        var left = parts(new Date(s.start).getTime(), now);
+        var steps = STEPS.map(function (step, i) {
+            return '<li><span class="tf-step-num">' + ar(i + 1, 1) + '</span>'
+                + '<span class="tf-step-text"><b>' + step.title + '</b><span>' + step.kind + ' · مستني الملفات</span></span></li>';
+        }).join('');
+
+        view.innerHTML = '<div class="tf-sky tf-subject-page">'
+            + '<button type="button" class="tf-back" id="back">→ السماء</button>'
+            + '<header class="tf-subject-head"><h1>' + s.name + '</h1>'
+            + '<p>الامتحان التحريري · ' + examDate(s.start) + ' · ' + examTime(s.start) + '</p></header>'
+            + '<div class="tf-count" role="timer" aria-live="off">'
+            + '<div><b id="c-days">' + ar(left.days) + '</b><span>يوم</span></div>'
+            + '<div><b id="c-hours">' + ar(left.hours) + '</b><span>ساعة</span></div>'
+            + '<div><b id="c-minutes">' + ar(left.minutes) + '</b><span>دقيقة</span></div>'
+            + '<div><b id="c-seconds">' + ar(left.seconds) + '</b><span>ثانية</span></div>'
+            + '</div>'
+            + '<ol class="tf-path">' + steps + '</ol>'
+            + '<p class="tf-note">المحتوى بيتحط أول ما توصل ملفات المادة. عدّاد الامتحان شغّال بالفعل على تاريخ ' + examDate(s.start) + '.</p>'
+            + '</div>';
+
+        document.getElementById('back').addEventListener('click', function () { go('sky'); });
+    }
+
+    var route = { name: 'welcome', id: null };
+
+    function readRoute() {
+        var hash = (location.hash || '').replace(/^#\/?/, '');
+        if (hash === 'sky') return { name: 'sky', id: null };
+        for (var i = 0; i < SUBJECTS.length; i++) {
+            if (SUBJECTS[i].id === hash) return { name: 'subject', id: hash };
+        }
+        return { name: 'welcome', id: null };
+    }
+
+    function subjectById(id) {
+        for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].id === id) return SUBJECTS[i];
+        return null;
+    }
+
+    function paint() {
+        var now = Date.now();
+        if (route.name === 'welcome') renderWelcome();
+        else if (route.name === 'sky') renderSky(now);
+        else {
+            var s = subjectById(route.id);
+            if (s) renderSubject(s, now);
+            else renderWelcome();
+        }
+    }
+
+    function go(hash) {
+        if (location.hash === '#' + hash) { route = readRoute(); paint(); }
+        else location.hash = hash;
+    }
+
+    function tick() {
+        var now = Date.now();
+        if (route.name === 'sky') {
+            SUBJECTS.forEach(function (s) {
+                var el = view.querySelector('[data-meta="' + s.id + '"]');
+                if (el) {
+                    var text = metaText(s, now);
+                    if (el.textContent !== text) el.textContent = text;
+                }
+            });
+        } else if (route.name === 'subject') {
+            var s = subjectById(route.id);
+            if (!s) return;
+            var left = parts(new Date(s.start).getTime(), now);
+            var set = function (id, value) {
+                var el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+            set('c-days', ar(left.days));
+            set('c-hours', ar(left.hours));
+            set('c-minutes', ar(left.minutes));
+            set('c-seconds', ar(left.seconds));
+        }
+    }
+
+    function onEnterKey(e) {
+        if (e.key === 'Enter' && route.name === 'welcome') go('sky');
+    }
+
+    window.addEventListener('hashchange', function () { route = readRoute(); paint(); });
+    window.addEventListener('keydown', onEnterKey);
+    route = readRoute();
+    paint();
+    setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
