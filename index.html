@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.48';
+    var V = '2026-12-13.49';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1034,6 +1034,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     function offMB(n) { return Math.round(n / 1048576); }
 
     function offBlock() {
+        if (window.Capacitor && window.Capacitor.Plugins) return '';
         return '<div class="tf-off">'
             + '<button type="button" class="tf-off-btn" id="offbtn">'
             + '<span class="tf-off-ico">' + DL_ICON + '</span>'
