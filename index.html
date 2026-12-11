@@ -81,10 +81,19 @@
             var base = V;
             try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) {}
             if (s && s.html && s.v && s.v !== V && cmpV(s.v, base) >= 0) {
-                try { sessionStorage.setItem('tf-bundled', base); } catch (e) {}
-                document.open();
-                document.write(s.html);
-                document.close();
+                /* the stored copy replaces this document once parsing is done, so the
+                   parser cannot append the old page after it; hidden meanwhile, with a
+                   safety net that shows the bundled copy if the swap never happens. */
+                document.documentElement.style.visibility = 'hidden';
+                setTimeout(function () { try { document.documentElement.style.visibility = ''; } catch (e) {} }, 4000);
+                document.addEventListener('DOMContentLoaded', function () {
+                    try { sessionStorage.setItem('tf-bundled', base); } catch (e) {}
+                    try {
+                        document.open();
+                        document.write(s.html);
+                        document.close();
+                    } catch (e) {}
+                });
             }
         }
     } catch (e) {}
