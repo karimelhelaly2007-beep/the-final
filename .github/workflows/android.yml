@@ -133,7 +133,7 @@ jobs:
           print('signing patched')
           PY
           if [ -f android/variables.gradle ]; then
-            sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 21/' android/variables.gradle
+            sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 22/' android/variables.gradle
             grep -n "minSdkVersion" android/variables.gradle
           fi
           grep -n -A8 "signingConfigs" android/app/build.gradle | head -14
