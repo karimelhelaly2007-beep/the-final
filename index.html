@@ -8,6 +8,28 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="The Final">
+<script>
+/* the site updates itself: build.json is read with no-store, and a new build
+   loads once, through a fresh URL so the browser cache is skipped. */
+(function () {
+    var V = '2026-12-11.4';
+    window.__TF_BUILD = V;
+    try {
+        fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var nv = String((d && d.v) || '');
+                if (!nv || nv === V) return;
+                var flag = 'tf-upd:' + nv;
+                try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (e) {}
+                var q = 'b=' + encodeURIComponent(nv);
+                if (location.search.indexOf(q) !== -1) return;
+                location.replace(location.pathname + '?' + q + (location.hash || ''));
+            })
+            .catch(function () {});
+    } catch (e) {}
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305060f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23C79A1B'/%3E%3C/svg%3E">
 <style>
 body {
@@ -651,9 +673,9 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
   <div class="tf-stars" aria-hidden="true"></div>
   <div id="view"></div>
 </div>
-<script src="arabic-1.js?v=3"></script>
-<script src="arabic-1-b.js?v=3"></script>
-<script src="arabic-1-c.js?v=3"></script>
+<script src="arabic-1.js?v=4"></script>
+<script src="arabic-1-b.js?v=4"></script>
+<script src="arabic-1-c.js?v=4"></script>
 <script>
 (function () {
     var SUBJECTS = [
@@ -1215,27 +1237,29 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             if (ep) ep.textContent = 'خلّصت ' + pctText(progressPct(s, c)) + ' من المادة';
         }
 
-        /* pages count as read as they come into view, so the progress number stays honest */
+        /* a page counts as read once it has passed the middle of the screen, and
+           reaching the end of the part counts the rest, so a tall page or a fast
+           scroll never leaves the progress at zero */
         var order = pages.map(function (pg) { return allPages.indexOf(pg); });
         var upto = -1;
+        var pageEls = Array.prototype.slice.call(sheet.querySelectorAll('.rd-page'));
+        var endEl = view.querySelector('.rd-end');
         function markUpTo(pos) {
             if (!part || pos <= upto) return;
             for (var j = Math.max(upto + 1, 0); j <= pos; j++) markRead(s, part.id, route.kind, order[j]);
             upto = pos;
             refreshPct();
         }
-        if (window.IntersectionObserver) {
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (en) {
-                    if (!en.isIntersecting) return;
-                    var pos = parseInt(en.target.getAttribute('data-pos'), 10);
-                    if (!isNaN(pos)) markUpTo(pos);
-                });
-            }, { threshold: 0.25 });
-            Array.prototype.forEach.call(sheet.querySelectorAll('.rd-page'), function (el, i) {
-                el.setAttribute('data-pos', i);
-                io.observe(el);
-            });
+        function trackPages() {
+            if (!pageEls.length) return;
+            var mid = window.innerHeight * 0.55;
+            var last = -1;
+            for (var i = 0; i < pageEls.length; i++) {
+                if (pageEls[i].getBoundingClientRect().bottom <= mid) last = i;
+                else break;
+            }
+            if (last >= 0) markUpTo(last);
+            if (endEl && endEl.getBoundingClientRect().top <= window.innerHeight * 0.9) markUpTo(pageEls.length - 1);
         }
 
         /* the thin line under the header follows the scroll through the part */
@@ -1244,6 +1268,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             var h = r.height || 1;
             var done = (window.innerHeight - r.top) / h;
             bar.style.width = Math.max(0, Math.min(100, Math.round(done * 100))) + '%';
+            trackPages();
         }
         window.addEventListener('scroll', onScroll, { passive: true });
         onScroll();
