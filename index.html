@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-12.4';
+    var V = '2026-12-12.6';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -250,6 +250,13 @@ body {
     line-height: 1.9;
     color: rgba(233, 233, 246, 0.34);
 }
+.tf-datenote {
+    margin: 7px 2px 0;
+    font-size: 10.5px;
+    line-height: 1.8;
+    color: rgba(233, 233, 246, 0.36);
+}
+.tf-datenote-top { margin-top: 5px; }
 
 /* Subject page */
 .tf-subject-page { padding-top: 34px; }
@@ -367,6 +374,7 @@ body {
     .tf-wordmark { font-size: 46px; }
     .tf-welcome-line { font-size: 15px; }
     .tf-note { font-size: 11.5px; }
+    .tf-datenote { font-size: 11px; }
 }
 
 /* ================= Reader: flipping pages ================= */
@@ -629,6 +637,7 @@ html.light .tf-welcome-line { color: rgba(20,22,31,.62); }
 html.light .tf-welcome-hint { color: rgba(20,22,31,.42); }
 html.light .tf-enter { color: #fff; background: linear-gradient(150deg,#14b8a6,#0f766e); border-color: rgba(13,148,136,.5); box-shadow: 0 12px 26px rgba(13,148,136,.22); }
 html.light .tf-sky-head p, html.light .tf-note { color: rgba(20,22,31,.5); }
+html.light .tf-datenote { color: rgba(20,22,31,.52); }
 html.light .tf-tx-name { color: #14161f; }
 html.light .tf-tx-meta { color: rgba(20,22,31,.5); }
 html.light .tf-badge { color: #0f766e; background: rgba(13,148,136,.10); border-color: rgba(13,148,136,.32); }
@@ -714,22 +723,29 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
 <script src="arabic-1.js?v=4"></script>
 <script src="arabic-1-b.js?v=4"></script>
 <script src="arabic-1-c.js?v=4"></script>
-<script src="social-psychology.js?v=5"></script>
-<script src="social-psychology-b.js?v=5"></script>
-<script src="social-psychology-c.js?v=5"></script>
+<script src="social-psychology.js?v=2026-12-126"></script>
+<script src="social-psychology-b.js?v=2026-12-126"></script>
+<script src="social-psychology-c.js?v=2026-12-126"></script>
+<script src="social-psychology-d.js?v=2026-12-126"></script>
 <script>
 (function () {
+    /* ===== مصدر التواريخ الوحيد: date لكل مادة + EXAM_TIME للوقت ===== */
+    var EXAM_TIME = { start: '12:30:00', end: '14:30:00', tz: '+02:00' };
     var SUBJECTS = [
-  {id:'arabic-1', name:'اللغة العربية (١)', start:'2026-12-30T12:30:00+02:00', end:'2026-12-30T14:30:00+02:00', size:84, from:'#F7E39B', mid:'#C79A1B', to:'#6B4F04', glow:'199,154,27'},
-  {id:'social-psych', name:'علم النفس الاجتماعي', start:'2027-01-02T12:30:00+02:00', end:'2027-01-02T14:30:00+02:00', size:70, from:'#FFB3CE', mid:'#DB2777', to:'#6E0E3A', glow:'219,39,119'},
-  {id:'arab-thought', name:'تطور الفكر العربي', start:'2027-01-04T12:30:00+02:00', end:'2027-01-04T14:30:00+02:00', size:94, from:'#F2C58A', mid:'#C97A2B', to:'#6B3A0C', glow:'201,122,43'},
-  {id:'sociology-intro', name:'مدخل إلى علم الاجتماع', start:'2027-01-09T12:30:00+02:00', end:'2027-01-09T14:30:00+02:00', size:64, from:'#CBB2FF', mid:'#8B5CF6', to:'#3C1D7A', glow:'139,92,246'},
-  {id:'anthropology', name:'مقدمة في الأنثروبولوجيا', start:'2027-01-11T12:30:00+02:00', end:'2027-01-11T14:30:00+02:00', size:76, from:'#7FF0E2', mid:'#0F9C90', to:'#064A45', glow:'15,156,144'},
-  {id:'social-work', name:'مدخل إلى الخدمة الاجتماعية', start:'2027-01-13T12:30:00+02:00', end:'2027-01-13T14:30:00+02:00', size:60, from:'#9BE7F7', mid:'#0891B2', to:'#064E60', glow:'8,145,178'},
-  {id:'politics', name:'السياسة والمجتمع', start:'2027-01-16T12:30:00+02:00', end:'2027-01-16T14:30:00+02:00', size:66, from:'#8FB4FF', mid:'#2F6FED', to:'#12306E', glow:'47,111,237'},
-  {id:'english-1', name:'English (1)', start:'2027-01-18T12:30:00+02:00', end:'2027-01-18T14:30:00+02:00', size:56, from:'#CFE08A', mid:'#4D7C0F', to:'#2A4506', glow:'77,124,15'},
-  {id:'society-issues', name:'قضايا مجتمعية', start:'2027-01-20T12:30:00+02:00', end:'2027-01-20T14:30:00+02:00', size:53, from:'#E9C6FF', mid:'#A855F7', to:'#4A1D7A', glow:'168,85,247'}
+  {id:'arabic-1', name:'اللغة العربية (١)', date:'2026-12-30', size:84, from:'#F7E39B', mid:'#C79A1B', to:'#6B4F04', glow:'199,154,27'},
+  {id:'social-psych', name:'علم النفس الاجتماعي', date:'2027-01-02', size:70, from:'#FFB3CE', mid:'#DB2777', to:'#6E0E3A', glow:'219,39,119'},
+  {id:'arab-thought', name:'تطور الفكر العربي', date:'2027-01-04', size:94, from:'#F2C58A', mid:'#C97A2B', to:'#6B3A0C', glow:'201,122,43'},
+  {id:'sociology-intro', name:'مدخل إلى علم الاجتماع', date:'2027-01-09', size:64, from:'#CBB2FF', mid:'#8B5CF6', to:'#3C1D7A', glow:'139,92,246'},
+  {id:'anthropology', name:'مقدمة في الأنثروبولوجيا', date:'2027-01-11', size:76, from:'#7FF0E2', mid:'#0F9C90', to:'#064A45', glow:'15,156,144'},
+  {id:'social-work', name:'مدخل إلى الخدمة الاجتماعية', date:'2027-01-13', size:60, from:'#9BE7F7', mid:'#0891B2', to:'#064E60', glow:'8,145,178'},
+  {id:'politics', name:'السياسة والمجتمع', date:'2027-01-16', size:66, from:'#8FB4FF', mid:'#2F6FED', to:'#12306E', glow:'47,111,237'},
+  {id:'english-1', name:'English (1)', date:'2027-01-18', size:56, from:'#CFE08A', mid:'#4D7C0F', to:'#2A4506', glow:'77,124,15'},
+  {id:'society-issues', name:'قضايا مجتمعية', date:'2027-01-20', size:53, from:'#E9C6FF', mid:'#A855F7', to:'#4A1D7A', glow:'168,85,247'}
     ];
+    SUBJECTS.forEach(function (s) {
+        s.start = s.date + 'T' + EXAM_TIME.start + EXAM_TIME.tz;
+        s.end = s.date + 'T' + EXAM_TIME.end + EXAM_TIME.tz;
+    });
 
     var SECTIONS = {
         explain: { field: 'explanation', title: 'الشرح المفصل' },
@@ -894,10 +910,11 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             + '<header class="tf-sky-head">'
             + '<h1 class="tf-wordmark tf-wordmark-small">The Final</h1>'
             + '<p>٩ مواد · مرتّبة بالأقرب للامتحان</p>'
+            + '<p class="tf-datenote tf-datenote-top">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر.</p>'
             + '</header>'
             + skyResume
             + '<ul class="tf-flow">' + rows + '</ul>'
-            + '<p class="tf-note">التواريخ من جدول الكلية، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
+            + '<p class="tf-note">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
             + '</div>'
             + tabBar(SUBJECTS[0], 'sky', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
 
@@ -956,7 +973,8 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         view.innerHTML = '<div class="tf-sky tf-subject-page">'
             + '<button type="button" class="tf-back" id="back">→ السماء</button>'
             + '<header class="tf-subject-head"><h1>' + s.name + '</h1>'
-            + '<p>الامتحان التحريري · ' + examDate(s.start) + ' · ' + examTime(s.start) + '</p></header>'
+            + '<p>الامتحان التحريري · ' + examDate(s.start) + ' · ' + examTime(s.start) + '</p>'
+            + '<p class="tf-datenote">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر.</p></header>'
             + '<div class="tf-count" role="timer" aria-live="off">'
             + '<div><b id="c-days">' + ar(left.days) + '</b><span>يوم</span></div>'
             + '<div><b id="c-hours">' + ar(left.hours) + '</b><span>ساعة</span></div>'
