@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.74';
+    var V = '2026-12-13.75';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1445,19 +1445,16 @@ html.light .tf-link { color: #0f766e; }
     function renderSignup() {
         view.innerHTML = '<div class="tf-signup">'
             + '<button type="button" class="rd-back" id="back">→</button>'
-            + '<h1 class="tf-h1">تسجيل طالب</h1>'
-            + '<p class="tf-sub">الاسم ورقم الموبايل وباسورد ليك. الحساب محفوظ على جهازك في المرحلة دي، ومش بيتبعت لأي مكان.</p>'
+            + '<h1 class="tf-h1">تسجيل</h1>'
             + '<label class="tf-field"><span>الاسم</span>'
-            + '<input id="s-name" type="text" autocomplete="name" placeholder="اسمك زي ما هو في الكلية"></label>'
+            + '<input id="s-name" type="text" autocomplete="name" placeholder="اسمك"></label>'
             + '<label class="tf-field"><span>رقم الموبايل</span>'
             + '<input id="s-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></label>'
             + '<label class="tf-field"><span>الباسورد</span>'
-            + '<input id="s-pass" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل"></label>'
-            + '<label class="tf-field"><span>الباسورد تاني</span>'
-            + '<input id="s-pass2" type="password" autocomplete="new-password"></label>'
+            + '<input id="s-pass" type="password" autocomplete="new-password" placeholder="٦ حروف"></label>'
             + '<p class="tf-err" id="s-err"></p>'
             + '<button type="button" class="tf-save" id="s-go">سجّل وادخل</button>'
-            + '<button type="button" class="tf-link" id="s-login">عندك حساب؟ ادخل من هنا</button>'
+            + '<button type="button" class="tf-link" id="s-login">عندك حساب؟ ادخل</button>'
             + '</div>';
         document.getElementById('back').addEventListener('click', function () { go('choose'); });
         document.getElementById('s-login').addEventListener('click', function () { go('login'); });
@@ -1466,13 +1463,11 @@ html.light .tf-link { color: #0f766e; }
             var name = (document.getElementById('s-name').value || '').trim();
             var phone = (document.getElementById('s-phone').value || '').replace(/[^0-9]/g, '');
             var p1 = document.getElementById('s-pass').value || '';
-            var p2 = document.getElementById('s-pass2').value || '';
             var err = document.getElementById('s-err');
             var fail = function (m) { err.textContent = m; };
             if (name.length < 2) { fail('اكتب اسمك'); return; }
             if (phone.length < 10 || phone.length > 13) { fail('رقم الموبايل مش مظبوط'); return; }
             if (p1.length < 6) { fail('الباسورد لازم ٦ حروف على الأقل'); return; }
-            if (p1 !== p2) { fail('الباسوردين مش زي بعض'); return; }
             btn.disabled = true;
             fail('بيتم التسجيل…');
             sbSignup(name, phone, p1).then(function (r) {
@@ -1486,8 +1481,7 @@ html.light .tf-link { color: #0f766e; }
     function renderLogin() {
         view.innerHTML = '<div class="tf-signup">'
             + '<button type="button" class="rd-back" id="back">→</button>'
-            + '<h1 class="tf-h1">دخول الطالب</h1>'
-            + '<p class="tf-sub">رقم الموبايل والباسورد اللي سجلت بيهم. تقدمك محفوظ على حسابك وهتلاقيه زي ما هو.</p>'
+            + '<h1 class="tf-h1">دخول</h1>'
             + '<label class="tf-field"><span>رقم الموبايل</span>'
             + '<input id="l-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></label>'
             + '<label class="tf-field"><span>الباسورد</span>'
@@ -3923,7 +3917,14 @@ html.light .tf-link { color: #0f766e; }
     }
 
     try { if (localStorage.getItem('tf-light') === '1') document.documentElement.classList.add('light'); } catch (e) {}
-    window.addEventListener('hashchange', function () { route = readRoute(); paint(); });
+    window.addEventListener('hashchange', function () {
+        route = readRoute();
+        try {
+            var h = location.hash;
+            if (h && h !== '#welcome' && h !== '#choose' && h !== '#signup' && h !== '#login') localStorage.setItem('tf-last-route', h);
+        } catch (e) {}
+        paint();
+    });
     window.addEventListener('keydown', onKey);
     /* The sky: one canvas of small stars of mixed size and brightness, plus a
        few dozen slow twinklers. Drawn once, redrawn on resize, no animation loop. */
@@ -3994,6 +3995,14 @@ html.light .tf-link { color: #0f766e; }
         });
     })();
     hydrateCache();
+    (function restoreRoute() {
+        try {
+            if (location.hash) return;
+            var last = localStorage.getItem('tf-last-route');
+            var role = localStorage.getItem('tf-role');
+            if (last && role) { location.hash = last; return; }
+        } catch (e) {}
+    })();
     paint();
     loadSubjects();
     prefetchAll();
