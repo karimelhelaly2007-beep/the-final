@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.70';
+    var V = '2026-12-13.71';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1675,9 +1675,9 @@ html.light .tf-link { color: #0f766e; }
             }).join('');
             var avg = n ? Math.round(tot / n) : 0;
             box.innerHTML = '<button type="button" class="ad-btn" id="det-back">رجوع</button>'
-                + '<div class="ad-row" style="display:block;margin-top:8px"><b>' + esc(st.name || '') + (st.blocked ? ' (موقوف)' : '') + '</b>'
+                + '<div class="ad-row" style="margin-top:8px"><div class="ad-main"><b>' + esc(st.name || '') + (st.blocked ? ' (موقوف)' : '') + '</b>'
                 + '<span dir="ltr">' + esc(st.phone || '') + '</span>'
-                + '<span>اتسجل ' + admDate(st.created_at) + (d.updated_at ? ' · آخر نشاط ' + admDate(d.updated_at) : '') + '</span></div>'
+                + '<span>اتسجل ' + admDate(st.created_at) + (d.updated_at ? ' · آخر نشاط ' + admDate(d.updated_at) : '') + '</span></div></div>'
                 + '<p class="ad-count">التقدم الكلي ' + pctText(avg) + '</p>'
                 + (rows || '<p class="tf-sub">مفيش تقدم لسه.</p>');
             document.getElementById('det-back').addEventListener('click', function () { ADMDET = ''; admUsers(); });
@@ -2238,7 +2238,7 @@ html.light .tf-link { color: #0f766e; }
         if (ADMEX) { admExamEdit(ADMEX); return; }
         var exBox = document.getElementById('ad-ex');
         exBox.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
-        admCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,kind,part_sort,sort,title,questions,pid,part_pid&order=part_sort,sort').then(function (r) {
+        admCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,kind,part_sort,sort,title,questions,pid,part_pid&order=kind,part_sort,sort').then(function (r) {
             if (!r.ok) { exBox.innerHTML = '<p class="tf-err">مش قادر أجيب الامتحانات</p>'; return; }
             var rows = r.data || [];
             var sibs = function (e) {
