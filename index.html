@@ -12,24 +12,78 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <script>
-/* the site updates itself: build.json is read with no-store, and a new build
-   loads once, through a fresh URL so the browser cache is skipped. */
+/* Updating: the site and the app both update themselves.
+   Web: build.json is read with no-store, and a newer build reloads once through a fresh URL.
+   App (Capacitor): build.json is checked too. A newer index.html is stored inside the app and
+   used on the next open, or right away from the update bar. build.json with "maintenance": true
+   shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.75';
+    var V = '2026-12-13.76';
+    var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
+    window.__TF_SHELL = '1';
+    function cmpV(a, b) {
+        var x = String(a).split(/[.-]/), y = String(b).split(/[.-]/);
+        for (var i = 0; i < Math.max(x.length, y.length); i++) {
+            var p = Number(x[i] || 0), q = Number(y[i] || 0);
+            if (p !== q) return p > q ? 1 : -1;
+        }
+        return 0;
+    }
+    window.__tfCmp = cmpV;
+    var APP = false;
     try {
-        fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                var nv = String((d && d.v) || '');
-                if (!nv || nv === V) return;
-                var flag = 'tf-upd:' + nv;
-                try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (e) {}
-                var q = 'b=' + encodeURIComponent(nv);
-                if (location.search.indexOf(q) !== -1) return;
-                location.replace(location.pathname + '?' + q + (location.hash || ''));
-            })
-            .catch(function () {});
+        APP = /[?&]tfapp=1/.test(location.search)
+            || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+            || location.protocol === 'capacitor:' || location.protocol === 'file:';
+    } catch (e) {}
+    window.__TF_APP = APP;
+    if (!APP) {
+        try {
+            fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    var nv = String((d && d.v) || '');
+                    if (!nv || nv === V) return;
+                    var flag = 'tf-upd:' + nv;
+                    try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (e) {}
+                    var q = 'b=' + encodeURIComponent(nv);
+                    if (location.search.indexOf(q) !== -1) return;
+                    location.replace(location.pathname + '?' + q + (location.hash || ''));
+                })
+                .catch(function () {});
+        } catch (e) {}
+        return;
+    }
+    var maint = '';
+    try { maint = localStorage.getItem('tf-maint') || ''; } catch (e) {}
+    if (maint === '1') {
+        document.open();
+        document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+            + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            + '<title>The Final</title><meta name="theme-color" content="#05060f"><style>'
+            + 'html,body{margin:0;height:100%;background:#05060f;color:#e8ecf8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif}'
+            + 'body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;box-sizing:border-box}'
+            + '.t{font-size:21px;font-weight:700}.s{font-size:14px;opacity:.75;line-height:1.8}.h{font-size:12px;opacity:.4;margin-top:8px}'
+            + '</style></head><body><div class="t">التطبيق متوقف مؤقتًا</div>'
+            + '<div class="s">بنحدّث حاجة صغيرة وهرجعلك حالًا.<br>مش محتاج تعمل أي حاجة.</div>'
+            + '<div class="h">بيرجع لوحده أول ما نخلص</div>'
+            + '<script>(function(){function chk(){fetch("' + LIVE + 'build.json?t="+Date.now(),{cache:"no-store"})'
+            + '.then(function(r){return r.json()}).then(function(d){if(d&&!d.maintenance){try{localStorage.removeItem("tf-maint")}catch(e){}location.reload()}})'
+            + '.catch(function(){})}setInterval(chk,15000);setTimeout(chk,3000)})();<\/script></body></html>');
+        document.close();
+        return;
+    }
+    try {
+        var raw = localStorage.getItem('tf-shell');
+        if (raw) {
+            var s = JSON.parse(raw);
+            if (s && s.html && s.v && cmpV(s.v, V) > 0) {
+                document.open();
+                document.write(s.html);
+                document.close();
+            }
+        }
     } catch (e) {}
 })();
 </script>
@@ -4028,5 +4082,95 @@ html.light .tf-link { color: #0f766e; }
 })();
 </script>
 
-</body>
+<script>
+(function () {
+    if (!window.__TF_APP) return;
+    var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
+    var V = window.__TF_BUILD;
+    var cmpV = window.__tfCmp;
+    var APK = LIVE.replace('/the-final/', '/the-final/') ;
+    var box = null, bar = null, timer = null;
+
+    function mk(tag, css, html) { var d = document.createElement(tag); d.style.cssText = css; if (html) d.innerHTML = html; return d; }
+    function openExt(u) {
+        try { if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) { window.Capacitor.Plugins.Browser.open({ url: u }); return; } } catch (e) {}
+        try { window.open(u, '_blank'); } catch (e) {}
+    }
+    function showMaint() {
+        try { localStorage.setItem('tf-maint', '1'); } catch (e) {}
+        if (box) return;
+        box = mk('div', 'position:fixed;inset:0;z-index:2147483600;background:#05060f;color:#e8ecf8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif',
+            '<div style="font-size:21px;font-weight:700">التطبيق متوقف مؤقتًا</div>'
+            + '<div style="font-size:14px;opacity:.75;line-height:1.8">بنحدّث حاجة صغيرة وهرجعلك حالًا.<br>مش محتاج تعمل أي حاجة.</div>'
+            + '<div style="font-size:12px;opacity:.4;margin-top:8px">بيرجع لوحده أول ما نخلص</div>');
+        document.body.appendChild(box);
+        if (timer) clearInterval(timer);
+        timer = setInterval(check, 60000);
+    }
+    function hideMaint() {
+        try { localStorage.removeItem('tf-maint'); } catch (e) {}
+        if (box) { box.remove(); box = null; }
+        if (timer) { clearInterval(timer); timer = null; }
+    }
+    function applyStored() {
+        try {
+            var s = JSON.parse(localStorage.getItem('tf-shell') || 'null');
+            if (s && s.html && s.v && cmpV(s.v, V) > 0) {
+                document.open();
+                document.write(s.html);
+                document.close();
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+    function pill(text, onclick) {
+        if (bar) bar.remove();
+        bar = mk('div', 'position:fixed;left:12px;right:12px;bottom:16px;z-index:2147483000;background:linear-gradient(90deg,#7b5cff,#3ec6c0);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;cursor:pointer', text);
+        bar.addEventListener('click', onclick);
+        document.body.appendChild(bar);
+    }
+    function download(nv) {
+        fetch(LIVE + 'index.html?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.text(); })
+            .then(function (html) {
+                if (!html || html.length < 2000) return;
+                try {
+                    localStorage.setItem('tf-shell', JSON.stringify({ v: nv, html: html, ts: Date.now() }));
+                    pill('فيه تحديث جديد — دوس يشتغل حالًا', function () { applyStored(); });
+                } catch (e) {
+                    pill('فيه تحديث جديد — افتح الموقع يشتغل', function () { openExt(LIVE); });
+                }
+            })
+            .catch(function () {});
+    }
+    function check() {
+        return fetch(LIVE + 'build.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d && d.maintenance) { showMaint(); return; }
+                var wasMaint = !!box;
+                hideMaint();
+                if (wasMaint && applyStored()) return;
+                if (d && Number(d.minShell || 0) > Number(window.__TF_SHELL || 1)) {
+                    pill('فيه نسخة جديدة من التطبيق — نزّلها', function () { openExt(d.apk || ''); });
+                    return;
+                }
+                var nv = String((d && d.v) || '');
+                if (nv && cmpV(nv, V) > 0) {
+                    var s = null;
+                    try { s = JSON.parse(localStorage.getItem('tf-shell') || 'null'); } catch (e) {}
+                    if (s && s.v && cmpV(s.v, V) > 0) {
+                        pill('فيه تحديث جديد — دوس يشتغل حالًا', function () { applyStored(); });
+                    } else {
+                        download(nv);
+                    }
+                }
+            })
+            .catch(function () {});
+    }
+    window.__tfGuard = { check: check, maint: showMaint, hide: hideMaint, apply: applyStored, pill: pill };
+    setTimeout(check, 700);
+})();
+</script></body>
 </html>
