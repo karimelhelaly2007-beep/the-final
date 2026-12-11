@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-11.7';
+    var V = '2026-12-11.8';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -135,7 +135,7 @@ body {
     color: rgba(233, 233, 246, 0.62);
 }
 .tf-enter {
-    margin-top: 26px;
+    margin-top: 30px;
     min-width: 168px;
     min-height: 48px;
     padding: 12px 26px;
@@ -149,6 +149,18 @@ body {
     cursor: pointer;
     box-shadow: 0 12px 28px rgba(15, 156, 144, 0.32);
 }
+.tf-enter .tf-spark {
+    width: 16px;
+    height: 16px;
+    margin-inline-start: 7px;
+    vertical-align: -3px;
+    animation: tf-spark 3.4s ease-in-out infinite;
+}
+@keyframes tf-spark {
+    0%, 100% { opacity: 0.7; transform: scale(0.94) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.08) rotate(8deg); }
+}
+
 .tf-welcome-hint {
     margin: 12px 0 0;
     font-size: 10.5px;
@@ -840,11 +852,8 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
     /* ---------- welcome ---------- */
     function renderWelcome() {
         view.innerHTML = '<div class="tf-welcome">'
-            + '<p class="tf-welcome-kicker">ملخصات الترم في مكان واحد</p>'
             + '<h1 class="tf-wordmark">The Final</h1>'
-            + '<p class="tf-welcome-line">اختار المادة، تلاقي الكتاب والشرح والملخصين والامتحانات، ومعاهم فاضل كام يوم على امتحانها.</p>'
-            + '<button type="button" class="tf-enter" id="enter">ادخل</button>'
-            + '<p class="tf-welcome-hint">أو اضغط Enter</p>'
+            + '<button type="button" class="tf-enter" id="enter"><span>كمّل</span>' + SPARK + '</button>'
             + '</div>';
         document.getElementById('enter').addEventListener('click', function () { go('sky'); });
     }
@@ -1150,6 +1159,8 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
                 + TAB_ICONS[it[0]] + '<span' + lbl + '>' + it[1] + '</span></button>';
         }).join('') + '</nav>';
     }
+
+    var SPARK = '<svg class="tf-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2 6.3 6.3 2-6.3 2-2 6.3-2-6.3-6.3-2 6.3-2z" fill="#ffe9a8"/><circle cx="19.4" cy="4.6" r="1.5" fill="#ffe9a8" opacity=".8"/></svg>';
 
     var BM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z"/></svg>';
 
