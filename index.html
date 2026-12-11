@@ -478,6 +478,7 @@ body {
 </div>
 <script src="arabic-1.js"></script>
 <script src="arabic-1-b.js"></script>
+<script src="arabic-1-c.js"></script>
 <script>
 (function () {
     var SUBJECTS = [
@@ -610,17 +611,15 @@ body {
         var partCount = (c && c.parts) ? c.parts.length : 0;
         var first = s.id + '/explain/1';
 
-        var steps = [
-            {
-                title: 'اقرا الكتاب الأصلي',
-                kind: (c && c.book && c.book.pdf) ? 'PDF' : 'مستني الملف',
-                href: (c && c.book && c.book.pdf) ? c.book.pdf : null
-            },
+        var bookList = booksOf(c).filter(function (b) { return b && b.pdf; });
+        var steps = (bookList.length ? bookList.map(function (b) {
+            return { title: b.title || 'الكتاب الأصلي', kind: 'PDF · يفتح في تاب جديد', href: b.pdf };
+        }) : [{ title: 'اقرا الكتاب الأصلي', kind: 'مستني الملف', href: null }]).concat([
             { title: 'افهم الشرح المفصل', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
             { title: 'راجع الملخص المفصل', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
             { title: 'الملخص السريع', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
             { title: 'اختبر نفسك', kind: partCount ? (ar(partCount) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam/1' }
-        ].map(function (step, i) {
+        ]).map(function (step, i) {
             var live = !!(step.go || step.href);
             var inner = '<span class="tf-step-num">' + ar(i + 1, 1) + '</span>'
                 + '<span class="tf-step-text"><b>' + step.title + '</b><span>'
@@ -694,6 +693,13 @@ body {
     function impBadge(obj) {
         var v = impOf(obj);
         return '<span class="tf-imp ' + IMP[v].cls + '">' + IMP[v].label + '</span>';
+    }
+
+    function booksOf(c) {
+        if (!c) return [];
+        var b = c.books || c.book;
+        if (!b) return [];
+        return Object.prototype.toString.call(b) === '[object Array]' ? b : [b];
     }
 
     function sectionImp(c, field) {
