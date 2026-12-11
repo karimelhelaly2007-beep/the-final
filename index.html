@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.64';
+    var V = '2026-12-13.65';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1591,11 +1591,30 @@ html.light .tf-link { color: #0f766e; }
         });
     }
 
-    function admCall(path, opt) {
+    function admRefresh() {
         var adm = getAdm();
-        if (!adm || !adm.token) return Promise.resolve({ ok: false, status: 401, data: null });
+        if (!adm || !adm.refresh) return Promise.resolve(false);
+        return sbCall('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: adm.refresh } }).then(function (r) {
+            if (!r.ok || !r.data || !r.data.access_token) return false;
+            adm.token = r.data.access_token;
+            adm.refresh = r.data.refresh_token || adm.refresh;
+            adm.exp = Date.now() + ((r.data.expires_in || 3600) * 1000);
+            setAdm(adm);
+            return true;
+        }).catch(function () { return false; });
+    }
+
+    function admCall(path, opt) {
         opt = opt || {};
-        return sbCall(path, { method: opt.method || 'GET', token: adm.token, prefer: opt.prefer, body: opt.body });
+        var run = function () {
+            var adm = getAdm();
+            if (!adm || !adm.token) return Promise.resolve({ ok: false, status: 401, data: null });
+            return sbCall(path, { method: opt.method || 'GET', token: adm.token, prefer: opt.prefer, body: opt.body });
+        };
+        return run().then(function (r) {
+            if (r.status !== 401) return r;
+            return admRefresh().then(function (ok) { return ok ? run() : r; });
+        });
     }
 
     function admDate(s) {
