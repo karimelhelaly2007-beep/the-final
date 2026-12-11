@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-11.8';
+    var V = '2026-12-12.1';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -712,6 +712,8 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
 <script src="arabic-1.js?v=4"></script>
 <script src="arabic-1-b.js?v=4"></script>
 <script src="arabic-1-c.js?v=4"></script>
+<script src="social-psychology.js?v=4"></script>
+<script src="social-psychology-b.js?v=4"></script>
 <script>
 (function () {
     var SUBJECTS = [
@@ -835,6 +837,11 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
     var pendingScroll = null;
     var examState = { part: 0, ei: 0, qi: 0 };
 
+    function partsLabel(n) {
+        if (n === 1) return 'جزء واحد · صفحات جوه الموقع';
+        return wordAr(n) + ' أجزاء · صفحات جوه الموقع';
+    }
+
     function contentOf(id) {
         var all = window.TF_CONTENT || {};
         return all[id] || null;
@@ -853,7 +860,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
     function renderWelcome() {
         view.innerHTML = '<div class="tf-welcome">'
             + '<h1 class="tf-wordmark">The Final</h1>'
-            + '<button type="button" class="tf-enter" id="enter"><span>كمّل</span>' + SPARK + '</button>'
+            + '<button type="button" class="tf-enter" id="enter">GO KEEPING 💪💪</button>'
             + '</div>';
         document.getElementById('enter').addEventListener('click', function () { go('sky'); });
     }
@@ -919,9 +926,9 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             var ready = !!(b.pdf || b.data || bi === 0);
             return { title: b.title || 'الكتاب الأصلي', kind: ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف', href: b.pdf || null, bookKey: b.pdf ? null : key };
         }) : [{ title: 'اقرا الكتاب الأصلي', kind: 'مستني الملف', href: null }]).concat([
-            { title: 'افهم الشرح المفصل', kind: partCount ? (wordAr(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
-            { title: 'راجع الملخص المفصل', kind: partCount ? (wordAr(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
-            { title: 'الملخص السريع', kind: partCount ? (wordAr(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
+            { title: 'افهم الشرح المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
+            { title: 'راجع الملخص المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
+            { title: 'الملخص السريع', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
             { title: 'اختبر نفسك', kind: examCount ? (wordAr(examCount) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam' }
         ]).map(function (step, i) {
             var live = !!(step.go || step.href || step.bookKey);
@@ -1018,6 +1025,11 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         return '<span class="tf-imp ' + IMP[v].cls + '">' + IMP[v].label + '</span>';
     }
 
+    var BOOK_CHUNKS = {
+        sp1: ['sp1-1', 'sp1-2', 'sp1-3', 'sp1-4', 'sp1-5', 'sp1-6', 'sp1-7', 'sp1-8',
+              'sp1-9', 'sp1-10', 'sp1-11', 'sp1-12', 'sp1-13', 'sp1-14', 'sp1-15', 'sp1-16']
+    };
+
     function openBook(key, btn) {
         var tab = window.open('about:blank', '_blank');
         var show = function (b64) {
@@ -1031,17 +1043,17 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             else window.location.href = url;
         };
         if (btn) btn.classList.add('busy');
-        var chunks = (key === 'book1') ? ['b1-1', 'b1-2', 'b1-3', 'b1-4', 'b1-5', 'b1-6', 'b1-7', 'b1-8'] : [key];
+        var chunks = (key === 'book1') ? ['b1-1', 'b1-2', 'b1-3', 'b1-4', 'b1-5', 'b1-6', 'b1-7', 'b1-8'] : (BOOK_CHUNKS[key] || [key]);
         var i = 0;
         var next = function () {
             if (i >= chunks.length) {
                 var b64 = (key === 'book1')
                     ? ((window.TF_BOOKS && window.TF_BOOKS.parts) ? window.TF_BOOKS.parts.join('') : '')
-                    : (window.TF_BOOKS && window.TF_BOOKS[key]);
+                    : (window.TF_BOOKS && window.TF_BOOKS[key]) || '';
                 return show(b64);
             }
             var sc = document.createElement('script');
-            sc.src = 'books-' + chunks[i] + '.js?v=3';
+            sc.src = 'books-' + chunks[i] + '.js?v=4';
             i++;
             sc.onload = next;
             sc.onerror = next;
