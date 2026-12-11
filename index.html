@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.38';
+    var V = '2026-12-13.39';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -743,6 +743,8 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
 .tf-ltr { direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace; letter-spacing: 0; }
 p.tf-ltr, li.tf-ltr { unicode-bidi: isolate; }
 p.tf-ltr { line-height: 1.85; }
+li.tf-ltr { margin: 2px 0 2px 0; }
+ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255,255,.45); }
 
 
 </style>
