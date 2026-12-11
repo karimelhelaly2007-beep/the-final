@@ -94,21 +94,79 @@ jobs:
           done
           ls -l android/app/src/main/res/mipmap-xxxhdpi || true
 
-      - name: Build debug APK
+      - name: Set up signing
+        working-directory: app
+        env:
+          SIGNING_JSON: ${{ secrets.ANDROID_SIGNING_JSON }}
+        run: |
+          set -e
+          if [ -z "$SIGNING_JSON" ]; then echo "::error::ANDROID_SIGNING_JSON secret is missing"; exit 1; fi
+          printf '%s' "$SIGNING_JSON" > /tmp/sign.json
+          python3 - <<'PY'
+          import json, base64, os, re
+          d = json.load(open('/tmp/sign.json'))
+          open('android/app/thefinal.keystore', 'wb').write(base64.b64decode(d['keystore_b64']))
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('KS_PASS=%s\n' % d['store_password'])
+              env.write('KS_ALIAS=%s\n' % d['key_alias'])
+          g = 'android/app/build.gradle'
+          s = open(g).read()
+          if 'signingConfigs' not in s:
+              s = s.replace('    buildTypes {', '''    signingConfigs {
+                  release {
+                      storeFile file("thefinal.keystore")
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias System.getenv("KS_ALIAS")
+                      keyPassword System.getenv("KS_PASS")
+                      enableV1Signing true
+                      enableV2Signing true
+                      enableV3Signing true
+                  }
+              }
+
+              buildTypes {''', 1)
+          if 'signingConfig signingConfigs.release' not in s:
+              s = re.sub(r'(buildTypes \{\s*release \{)', r'\1\n            signingConfig signingConfigs.release', s, count=1)
+          s = s.replace('versionCode 1', 'versionCode (System.getenv("VERSION_CODE") ? System.getenv("VERSION_CODE").toInteger() : 1)')
+          s = s.replace('versionName "1.0"', 'versionName (System.getenv("VERSION_NAME") ?: "1.0")')
+          open(g, 'w').write(s)
+          print('signing patched')
+          PY
+          if [ -f android/variables.gradle ]; then
+            sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 21/' android/variables.gradle
+            grep -n "minSdkVersion" android/variables.gradle
+          fi
+          grep -n -A8 "signingConfigs" android/app/build.gradle | head -14
+
+      - name: Build release APK
         working-directory: app/android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
           chmod +x ./gradlew
           ok=0
           for i in 1 2 3; do
-            if ./gradlew assembleDebug --no-daemon; then ok=1; break; fi
+            if ./gradlew assembleRelease --no-daemon; then ok=1; break; fi
             echo "attempt $i failed, retrying in 30s"
             sleep 30
           done
           [ "$ok" = "1" ]
-          ls -l app/build/outputs/apk/debug/
+          ls -l app/build/outputs/apk/release/
 
       - name: Rename APK
-        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk The-Final.apk
+        run: cp app/android/app/build/outputs/apk/release/app-release.apk The-Final.apk
+
+      - name: Verify the APK
+        run: |
+          set -x
+          ls -l The-Final.apk
+          sha256sum The-Final.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          $BT/aapt2 dump badging The-Final.apk | head -6 || true
+          $BT/apksigner verify --verbose --print-certs The-Final.apk || true
+          unzip -l The-Final.apk | grep -E "META-INF/.*(RSA|SF)$" || true
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
