@@ -502,6 +502,7 @@ body {
 .rd-font button { width: 42px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #cfe9e5; font-size: 13px; font-family: inherit; cursor: pointer; }
 .rd-end { margin-top: 16px; border: 1px solid rgba(45,212,191,.55); border-radius: 22px; padding: 20px 18px; background: rgba(13,148,136,.06); }
 .rd-end-t { font-size: 17px; font-weight: 700; color: #f2f0fb; }
+.rd-end-p { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: #5eead4; }
 .rd-end-s { margin: 8px 0 14px; font-size: 12px; color: rgba(237,234,247,.6); line-height: 1.95; }
 .rd-end-b { width: 100%; background: linear-gradient(180deg,#5eead4,#2dd4bf); color: #06302b; border: 0; border-radius: 14px; padding: 14px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
 .rd-tab { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 10px 6px calc(10px + env(safe-area-inset-bottom)); background: rgba(8,10,20,.93); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,.07); z-index: 20; }
@@ -559,6 +560,36 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
     function wordAr(n) {
         n = Math.floor(n);
         return (n >= 0 && n <= 10) ? AR_WORDS[n] : ar(n, 1);
+    }
+
+    function totalPages(c) {
+        var t = 0;
+        if (!c || !c.parts) return 0;
+        c.parts.forEach(function (p) {
+            ['explanation', 'detailed_summary', 'quick_summary'].forEach(function (f) {
+                if (p[f] && p[f].pages) t += p[f].pages.length;
+            });
+        });
+        return t;
+    }
+
+    function readSet(s) {
+        try { return JSON.parse(localStorage.getItem('tf-read:' + s.id) || '[]'); } catch (e) { return []; }
+    }
+
+    function markRead(s, partId, kind, idx) {
+        if (idx < 0) return;
+        var list = readSet(s);
+        var key = partId + '|' + kind + '|' + idx;
+        if (list.indexOf(key) !== -1) return;
+        list.push(key);
+        try { localStorage.setItem('tf-read:' + s.id, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function progressPct(s, c) {
+        var t = totalPages(c);
+        if (!t) return 0;
+        return Math.min(100, Math.round((readSet(s).length / t) * 100));
     }
 
     function ar(value, pad) {
@@ -892,8 +923,8 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
         night: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>'
     };
 
-    function tabBar(s, active) {
-        var items = [['sky', 'المواد'], ['progress', 'التقدم'], ['exam', 'الاختبارات'], ['night', 'الوضع الليلي']];
+    function tabBar(s, active, pct) {
+        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + ar(pct || 0, 1) + '٪'], ['exam', 'الاختبارات'], ['night', 'الوضع الليلي']];
         return '<nav class="rd-tab">' + items.map(function (it) {
             var cls = (it[0] === active) ? ' on' : '';
             return '<button type="button" data-tab="' + it[0] + '" class="' + cls.trim() + '">'
@@ -910,6 +941,7 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
         var filter = reader.filter || 'all';
         var pages = filter === 'all' ? allPages : allPages.filter(function (pg) { return impOf(pg) === filter; });
         var partTitle = part ? (part.title || '') : '';
+        var pct = progressPct(s, c);
 
         var head = '<div class="rd">'
             + '<div class="rd-head">'
@@ -925,7 +957,7 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
         if (!pages.length) {
             view.innerHTML = head + '<div class="rd-card"><div class="rd-card-in"><p class="rd-p">'
                 + (allPages.length ? 'مفيش صفحات بالدرجة دي في الجزء ده.' : 'الصفحات دي لسه مجتش.')
-                + '</p></div></div></div>' + tabBar(s, 'sky');
+                + '</p></div></div></div>' + tabBar(s, 'sky', pct);
             document.getElementById('back').addEventListener('click', function () { go(s.id); });
             wireChips(s, route.kind);
             wireFilters();
@@ -944,7 +976,7 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
             + '</div>'
             + '<div class="rd-font"><button type="button" id="fplus">A+</button><button type="button" id="fminus">A−</button></div>'
             + '</div>'
-            + tabBar(s, 'sky');
+            + tabBar(s, 'sky', pct);
 
         document.getElementById('back').addEventListener('click', function () { go(s.id); });
         wireChips(s, route.kind);
@@ -967,12 +999,14 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
             exams.forEach(function (e) { qs += (e.questions || []).length; });
             return '<div class="rd-end">'
                 + '<div class="rd-end-t">خلصت ' + esc(partTitle) + '</div>'
+                + '<div class="rd-end-p">خلّصت ' + ar(progressPct(s, c), 1) + '٪ من المادة</div>'
                 + '<div class="rd-end-s">امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط</div>'
                 + '<button type="button" class="rd-end-b" id="goexam">خش امتحن</button>'
                 + '</div>';
         }
 
         function sync() {
+            if (part) markRead(s, part.id, route.kind, allPages.indexOf(pages[reader.page]));
             pageno.textContent = 'صفحة ' + ar(reader.page + 1, 1) + ' من ' + ar(pages.length, 1);
             hint.textContent = (reader.page === pages.length - 1) ? 'آخر صفحة في الجزء' : '';
             bar.style.width = Math.round(((reader.page + 1) / pages.length) * 100) + '%';
