@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.65';
+    var V = '2026-12-13.66';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1537,6 +1537,7 @@ html.light .tf-link { color: #0f766e; }
             + '<button type="button" class="ad-tab' + (ADMTAB === 'users' ? ' on' : '') + '" data-tab="users">المستخدمين</button>'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'exams' ? ' on' : '') + '" data-tab="exams">الامتحانات</button>'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'subs' ? ' on' : '') + '" data-tab="subs">المواد</button>'
+            + '<button type="button" class="ad-tab' + (ADMTAB === 'content' ? ' on' : '') + '" data-tab="content">المحتوى</button>'
             + '</div>'
             + '<div id="ad-body">' + (body || '<p class="tf-sub">بيحمّل…</p>') + '</div>'
             + '<button type="button" class="tf-link" id="a-out">خروج</button>'
@@ -1558,6 +1559,7 @@ html.light .tf-link { color: #0f766e; }
             admShell('');
             if (ADMTAB === 'exams') admExams();
             else if (ADMTAB === 'subs') admSubjects();
+            else if (ADMTAB === 'content') admContent();
             else admUsers();
             return;
         }
@@ -1683,6 +1685,145 @@ html.light .tf-link { color: #0f766e; }
                         });
                 });
             });
+        });
+    }
+
+
+    var ADMPARTS = null, ADMPART = -1, ADMKIND = '', ADMPAGE = -1;
+
+    function admContent() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        if (!ADMSUB) ADMSUB = (SUBJECTS[0] || {}).id || '';
+        var chips = SUBJECTS.map(function (s) {
+            return '<button type="button" class="ad-tab' + (s.id === ADMSUB ? ' on' : '') + '" data-sub="' + s.id + '">' + esc(s.name) + '</button>';
+        }).join('');
+        box.innerHTML = '<div class="ad-tabs">' + chips + '</div><div id="ad-c"></div>';
+        Array.prototype.forEach.call(box.querySelectorAll('[data-sub]'), function (b) {
+            b.addEventListener('click', function () {
+                ADMSUB = b.getAttribute('data-sub'); ADMPARTS = null; ADMPART = -1; ADMKIND = ''; ADMPAGE = -1; renderAdmin();
+            });
+        });
+        var cbox = document.getElementById('ad-c');
+        if (!ADMPARTS) {
+            cbox.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
+            admCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,sort,title,importance,blocks(id,kind,body)&order=sort').then(function (r) {
+                if (!r.ok) { cbox.innerHTML = '<p class="tf-err">مش قادر أجيب الأجزاء</p>'; return; }
+                ADMPARTS = r.data || [];
+                admContent();
+            });
+            return;
+        }
+        if (ADMPART < 0 || !ADMPARTS[ADMPART]) {
+            var h = '<p class="ad-count">' + wordAr(ADMPARTS.length) + ' جزء</p>';
+            if (!ADMPARTS.length) h += '<p class="tf-sub">المادة دي فيها أجزاء لسه.</p>';
+            ADMPARTS.forEach(function (p, i) {
+                var n = 0;
+                (p.blocks || []).forEach(function (b) { n += ((b.body || {}).pages || []).length; });
+                h += '<div class="ad-row"><div class="ad-main"><b>' + esc(p.title || ('الجزء ' + wordAr(i + 1))) + '</b><span>' + wordAr(n) + ' صفحات</span></div>'
+                    + '<div class="ad-acts"><button type="button" class="ad-btn" data-part="' + i + '">فتح</button></div></div>';
+            });
+            cbox.innerHTML = h;
+            Array.prototype.forEach.call(cbox.querySelectorAll('[data-part]'), function (b) {
+                b.addEventListener('click', function () { ADMPART = Number(b.getAttribute('data-part')); ADMKIND = ''; ADMPAGE = -1; admContent(); });
+            });
+            return;
+        }
+        var part = ADMPARTS[ADMPART];
+        var kinds = [['explanation', 'الشرح المفصل'], ['detailed_summary', 'الملخص المفصل'], ['quick_summary', 'الملخص السريع']];
+        var h2 = '<div class="ad-row"><div class="ad-main"><b>' + esc(part.title || '') + '</b><span>اسم الجزء</span></div>'
+            + '<div class="ad-acts"><button type="button" class="ad-btn" id="p-back">رجوع</button></div></div>';
+        h2 += '<div class="ad-tabs">' + kinds.map(function (k) {
+            return '<button type="button" class="ad-tab' + (ADMKIND === k[0] ? ' on' : '') + '" data-kind="' + k[0] + '">' + k[1] + '</button>';
+        }).join('') + '</div><div id="ad-p"></div>';
+        cbox.innerHTML = h2;
+        document.getElementById('p-back').addEventListener('click', function () { ADMPART = -1; ADMKIND = ''; ADMPAGE = -1; admContent(); });
+        Array.prototype.forEach.call(cbox.querySelectorAll('[data-kind]'), function (b) {
+            b.addEventListener('click', function () { ADMKIND = b.getAttribute('data-kind'); ADMPAGE = -1; admContent(); });
+        });
+        if (!ADMKIND) return;
+        var block = (part.blocks || []).filter(function (b) { return b.kind === ADMKIND; })[0];
+        var pages = ((block && block.body && block.body.pages) || []).slice();
+        var pbox = document.getElementById('ad-p');
+        if (ADMPAGE >= 0 && pages[ADMPAGE]) { admPageForm(part, block, pages, ADMPAGE, pbox); return; }
+        var h3 = '<p class="ad-count">' + wordAr(pages.length) + ' صفحة</p>';
+        pages.forEach(function (pg, i) {
+            h3 += '<div class="ad-row"><div class="ad-main"><b>' + esc(String(pg.heading || '').slice(0, 70)) + '</b><span>صفحة ' + wordAr(i + 1) + '</span></div>'
+                + '<div class="ad-acts"><button type="button" class="ad-btn" data-page="' + i + '">تعديل</button>'
+                + '<button type="button" class="ad-btn danger" data-pagedel="' + i + '">حذف</button></div></div>';
+        });
+        h3 += '<button type="button" class="ad-btn" id="ad-newpage" style="margin-top:10px">+ صفحة جديدة</button><p class="tf-err" id="p-err"></p>';
+        pbox.innerHTML = h3;
+        Array.prototype.forEach.call(pbox.querySelectorAll('[data-page]'), function (b) {
+            b.addEventListener('click', function () { ADMPAGE = Number(b.getAttribute('data-page')); admContent(); });
+        });
+        Array.prototype.forEach.call(pbox.querySelectorAll('[data-pagedel]'), function (b) {
+            b.addEventListener('click', function () {
+                if (b.getAttribute('data-armed') !== '1') {
+                    b.setAttribute('data-armed', '1'); b.className = 'ad-btn armed'; b.textContent = 'متأكد؟'; return;
+                }
+                pages.splice(Number(b.getAttribute('data-pagedel')), 1);
+                admSavePages(part, block, pages, function () { ADMPAGE = -1; admContent(); });
+            });
+        });
+        document.getElementById('ad-newpage').addEventListener('click', function () {
+            pages.push({ heading: 'صفحة جديدة', importance: '', paragraphs: [], bullets: [], table: null, note: '' });
+            admSavePages(part, block, pages, function () { ADMPAGE = pages.length - 1; admContent(); });
+        });
+    }
+
+    function admSavePages(part, block, pages, done) {
+        var err = document.getElementById('p-err');
+        if (err) err.textContent = 'بيحفظ…';
+        var patch = function (id) {
+            return admCall('/rest/v1/blocks?id=eq.' + encodeURIComponent(id), {
+                method: 'PATCH', prefer: 'return=minimal', body: { body: { importance: (block.body && block.body.importance) || '', pages: pages } }
+            });
+        };
+        var run = block && block.id ? Promise.resolve(patch(block.id)) : admCall('/rest/v1/blocks', {
+            method: 'POST', prefer: 'return=representation',
+            body: [{ part_id: part.id, kind: ADMKIND, sort: 0, title: '', body: { importance: '', pages: pages } }]
+        });
+        run.then(function (r) {
+            if (!r.ok) { if (err) err.textContent = 'مش قادر أحفظ'; return; }
+            delete DBC[ADMSUB];
+            delete DBFAIL[ADMSUB];
+            ADMPARTS = null;
+            if (done) done();
+        });
+    }
+
+    function admPageForm(part, block, pages, idx, pbox) {
+        var pg = pages[idx];
+        var tbl = pg.table && pg.table.head ? [pg.table.head.join(' | ')].concat((pg.table.rows || []).map(function (r) { return r.join(' | '); })).join('\n') : '';
+        pbox.innerHTML = '<div class="ad-row" style="display:block">'
+            + '<label class="tf-field"><span>عنوان الصفحة</span><input id="pg-head" type="text" value="' + esc(pg.heading || '') + '"></label>'
+            + '<label class="tf-field"><span>الأهمية</span><input id="pg-imp" type="text" value="' + esc(pg.importance || '') + '"></label>'
+            + '<label class="tf-field"><span>الفقرات (فقرة في كل سطر)</span><textarea id="pg-par" rows="6">' + esc((pg.paragraphs || []).join('\n')) + '</textarea></label>'
+            + '<label class="tf-field"><span>النقط (نقطة في كل سطر)</span><textarea id="pg-bul" rows="4">' + esc((pg.bullets || []).join('\n')) + '</textarea></label>'
+            + '<label class="tf-field"><span>الجدول (السطر الأول عناوين، وبعده الصفوف، الخلايا بينها | )</span><textarea id="pg-tbl" rows="4">' + esc(tbl) + '</textarea></label>'
+            + '<label class="tf-field"><span>ملاحظة</span><textarea id="pg-note" rows="2">' + esc(pg.note || '') + '</textarea></label>'
+            + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="tf-save" id="pg-save" style="flex:1">حفظ الصفحة</button>'
+            + '<button type="button" class="ad-btn" id="pg-cancel">رجوع</button></div></div><p class="tf-err" id="p-err"></p>';
+        document.getElementById('pg-cancel').addEventListener('click', function () { ADMPAGE = -1; admContent(); });
+        document.getElementById('pg-save').addEventListener('click', function () {
+            var lines = function (v) { return String(v || '').split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return x.length; }); };
+            var t = document.getElementById('pg-tbl').value || '';
+            var trows = lines(t);
+            var table = null;
+            if (trows.length > 1) {
+                var cells = function (l) { return l.split('|').map(function (c) { return c.trim(); }); };
+                table = { head: cells(trows[0]), rows: trows.slice(1).map(cells) };
+            }
+            pages[idx] = {
+                heading: document.getElementById('pg-head').value || '',
+                importance: document.getElementById('pg-imp').value || '',
+                paragraphs: lines(document.getElementById('pg-par').value),
+                bullets: lines(document.getElementById('pg-bul').value),
+                table: table,
+                note: document.getElementById('pg-note').value || ''
+            };
+            admSavePages(part, block, pages, function () { ADMPAGE = -1; admContent(); });
         });
     }
 
