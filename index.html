@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.53';
+    var V = '2026-12-13.54';
     window.__TF_BUILD = V;
     if (window.Capacitor) return;
     try {
@@ -2586,7 +2586,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     lastKey = location.hash || '#';
     buildSky();
     paint();
-    setTimeout(autoPrefetch, 4000);
+    setTimeout(function () { if (window.Capacitor) autoPrefetch(); }, 4000);
     setInterval(tick, 1000);
 })();
 </script>
