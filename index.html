@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.83';
+    var V = '2026-12-13.84';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1868,9 +1868,12 @@ html.light .tf-link { color: #0f766e; }
                 var pct = pg ? Math.min(100, Math.round((rd / pg) * 100)) : 0;
                 tot += pct; n++;
                 var ex = (s.scores && Object.keys(s.scores).length) ? Object.keys(s.scores).length : 0;
-                return '<div class="ad-row"><div class="ad-main"><b>' + esc(s.name || s.id) + '</b>'
+                var closed = (s.access === false);
+                return '<div class="ad-row"><div class="ad-main"><b>' + esc(s.name || s.id) + (closed ? '<span class="ad-off">مقفولة</span>' : '') + '</b>'
                     + '<span>' + pctText(pct) + ' · قرأ ' + wordAr(rd) + ' من ' + wordAr(pg) + ' صفحة'
-                    + (ex ? ' · ' + wordAr(ex) + ' امتحان' : '') + '</span></div></div>';
+                    + (ex ? ' · ' + wordAr(ex) + ' امتحان' : '') + '</span></div>'
+                    + '<div class="ad-acts"><button type="button" class="ad-btn" data-lock="' + esc(s.id) + '" data-v="' + (closed ? '1' : '0') + '">'
+                    + (closed ? 'افتح' : 'اقفل') + '</button></div></div>';
             }).join('');
             var avg = n ? Math.round(tot / n) : 0;
             var ANSMAP = {}, ansRows = '';
@@ -1896,6 +1899,20 @@ html.light .tf-link { color: #0f766e; }
                 + (rows || '<p class="tf-sub">مفيش تقدم لسه.</p>')
                 + (ansRows ? '<p class="ad-count">إجابات الطالب</p>' + ansRows : '');
             document.getElementById('det-back').addEventListener('click', function () { ADMDET = ''; admUsers(); });
+            Array.prototype.forEach.call(box.querySelectorAll('[data-lock]'), function (b) {
+                b.addEventListener('click', function () {
+                    var sid = b.getAttribute('data-lock');
+                    var allow = b.getAttribute('data-v') === '1';
+                    b.disabled = true;
+                    admCall('/rest/v1/subject_access?on_conflict=student_id,subject_id', {
+                        method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+                        body: [{ student_id: ADMDET, subject_id: sid, allowed: allow }]
+                    }).then(function (r4) {
+                        if (!r4.ok) { b.disabled = false; return; }
+                        admStudent(ADMDET);
+                    });
+                });
+            });
             Array.prototype.forEach.call(box.querySelectorAll('[data-ans]'), function (b) {
                 b.addEventListener('click', function () {
                     var box2 = document.getElementById(b.getAttribute('data-ans'));
@@ -3063,12 +3080,30 @@ html.light .tf-link { color: #0f766e; }
         }).catch(function () {});
     }
 
+    var SUBJ_LOCK = {};
+    try { SUBJ_LOCK = JSON.parse(localStorage.getItem('tf-lock') || '{}') || {}; } catch (e) { SUBJ_LOCK = {}; }
+    function subjOpen(id) { return SUBJ_LOCK[id] !== false; }
+    function loadLocks() {
+        var sess = getSess();
+        if (!sess || !sess.token || !sess.uid) return Promise.resolve();
+        return sbCall('/rest/v1/subject_access?select=subject_id,allowed&student_id=eq.' + encodeURIComponent(sess.uid), { token: sess.token })
+            .then(function (r) {
+                if (!r.ok) return;
+                var m = {};
+                (r.data || []).forEach(function (x) { m[x.subject_id] = !!x.allowed; });
+                SUBJ_LOCK = m;
+                try { localStorage.setItem('tf-lock', JSON.stringify(m)); } catch (e) {}
+                if ((location.hash || '').indexOf('sky') > -1 || !location.hash) paint();
+            }).catch(function () {});
+    }
+
     function renderSky(now) {
         var rows = SUBJECTS.map(function (s, i) {
             var left = parts(new Date(s.start).getTime(), now);
             var badge = (i === 0 && !left.over) ? '<em class="tf-badge">الأقرب</em>' : '';
+            var open = subjOpen(s.id);
             return '<li class="tf-row">'
-                + '<button type="button" class="tf-row-btn" data-id="' + s.id + '">'
+                + '<button type="button" class="tf-row-btn"' + (open ? ' data-id="' + s.id + '"' : ' data-locked="' + s.id + '"') + '>'
                 + '<span class="tf-cellp">' + planetHTML(s) + '</span>'
                 + '<span class="tf-tx">'
                 + '<b class="tf-tx-name">' + s.name + badge + '</b>'
@@ -3097,7 +3132,10 @@ html.light .tf-link { color: #0f766e; }
             + tabBar(SUBJECTS[0], 'sky', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
 
         Array.prototype.forEach.call(view.querySelectorAll('.tf-row-btn'), function (btn) {
-            btn.addEventListener('click', function () { go(btn.getAttribute('data-id')); });
+            btn.addEventListener('click', function () {
+                if (btn.getAttribute('data-locked')) { toast('المادة دي مقفولة دلوقتي'); return; }
+                go(btn.getAttribute('data-id'));
+            });
         });
         var rg = document.getElementById('remind-go');
         if (rg) rg.addEventListener('click', function () { go('account'); });
@@ -4379,6 +4417,7 @@ html.light .tf-link { color: #0f766e; }
         });
     })();
     hydrateCache();
+    loadLocks();
     (function restoreRoute() {
         try {
             if (location.hash) return;
