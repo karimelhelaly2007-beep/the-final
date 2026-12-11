@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.52';
+    var V = '2026-12-13.53';
     window.__TF_BUILD = V;
     if (window.Capacitor) return;
     try {
@@ -835,6 +835,8 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     border-color: rgba(255,233,168,.3);
     box-shadow: 0 0 26px rgba(255,200,90,.2), inset 0 0 18px rgba(255,200,90,.13); }
 
+.tf-build { text-align: center; font-size: 10.5px; color: rgba(233,233,246,.32);
+    margin: 26px 0 0; direction: ltr; letter-spacing: .04em; }
 </style>
 </head>
 <body>
@@ -1124,6 +1126,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             + '<button type="button" class="tf-role-ico" data-role="student"><span class="tf-ico">' + I_CAP + '</span><b>Student</b></button>'
             + '<button type="button" class="tf-role-ico" data-role="admin"><span class="tf-ico">' + I_SHIELD + '</span><b>Admin</b></button>'
             + '</div>'
+            + '<p class="tf-build">build ' + esc(String(window.__TF_BUILD || '')) + '</p>'
             + '</div>';
         Array.prototype.forEach.call(view.querySelectorAll('[data-role]'), function (btn) {
             btn.addEventListener('click', function () {
@@ -1238,6 +1241,29 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             + '</button>'
             + '<div class="tf-off-bar" id="offbar"><i id="offfill"></i></div>'
             + '</div>';
+    }
+
+    function autoPrefetch() {
+        try {
+            if (localStorage.getItem('tf-full') === '1') return;
+            if (!window.caches || !caches.open) return;
+            if (navigator.onLine === false) return;
+        } catch (e) { return; }
+        var idx = 0, fail = 0;
+        var cacheP = caches.open(OFF_CACHE).catch(function () { return null; });
+        var one = function () {
+            if (idx >= BOOK_FILES.length) return Promise.resolve();
+            var f = BOOK_FILES[idx++];
+            return fetch(f).then(function (r) {
+                if (!r || !r.ok) { if (r && r.status !== 404) fail++; return; }
+                return cacheP.then(function (c) { return c ? c.put(f, r) : null; });
+            }).catch(function () { fail++; }).then(one);
+        };
+        var runs = [];
+        for (var k = 0; k < 3; k++) runs.push(one());
+        Promise.all(runs).then(function () {
+            try { if (!fail) localStorage.setItem('tf-full', '1'); } catch (e) {}
+        });
     }
 
     function offCached(cb) {
@@ -2560,6 +2586,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     lastKey = location.hash || '#';
     buildSky();
     paint();
+    setTimeout(autoPrefetch, 4000);
     setInterval(tick, 1000);
 })();
 </script>
