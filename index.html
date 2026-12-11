@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.29';
+    var V = '2026-12-13.30';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -785,7 +785,6 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
   {id:'social-work', name:'مدخل إلى الخدمة الاجتماعية', date:'2027-01-13', size:60, from:'#9BE7F7', mid:'#0891B2', to:'#064E60', glow:'8,145,178'},
   {id:'politics', name:'السياسة والمجتمع', date:'2027-01-16', size:66, from:'#8FB4FF', mid:'#2F6FED', to:'#12306E', glow:'47,111,237'},
   {id:'english-1', name:'English (1)', date:'2027-01-18', size:56, from:'#CFE08A', mid:'#4D7C0F', to:'#2A4506', glow:'77,124,15'},
-  {id:'society-issues', name:'قضايا مجتمعية', date:'2027-01-20', size:53, from:'#E9C6FF', mid:'#A855F7', to:'#4A1D7A', glow:'168,85,247'}
     ];
     SUBJECTS.forEach(function (s) {
         s.start = s.date + 'T' + EXAM_TIME.start + EXAM_TIME.tz;
@@ -969,7 +968,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         view.innerHTML = '<div class="tf-sky">'
             + '<header class="tf-sky-head">'
             + '<h1 class="tf-wordmark tf-wordmark-small">The Final</h1>'
-            + '<p>٩ مواد · مرتّبة بالأقرب للامتحان</p>'
+            + '<p>٨ مواد · مرتّبة بالأقرب للامتحان</p>'
             + '<p class="tf-datenote tf-datenote-top">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر.</p>'
             + '</header>'
             + skyResume
