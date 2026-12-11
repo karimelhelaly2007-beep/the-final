@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.86';
+    var V = '2026-12-13.87';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -884,6 +884,17 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     font: inherit; font-size: 15px; }
 .tf-field input:focus { outline: none; border-color: rgba(109,76,255,.7); }
 .tf-err { color: #ff9a9a; font-size: 13px; min-height: 18px; margin: 2px 0 10px; }
+select { width: 100%; padding: 13px 14px; border-radius: 14px; background: #0e1224; color: #e8ecf8;
+    border: 1px solid rgba(255,255,255,.14); font: inherit; font-size: 14.5px; }
+html.light select { background: #fff; color: #14161f; border-color: rgba(20,22,31,.14); }
+html.th-ocean .tf-save, html.th-ocean .tf-switch { background: linear-gradient(90deg,#1e6bff,#2fd0c8); }
+html.th-sunset .tf-save, html.th-sunset .tf-switch { background: linear-gradient(90deg,#ff7a3d,#ff3d81); }
+html.th-forest .tf-save, html.th-forest .tf-switch { background: linear-gradient(90deg,#1f9d55,#8fd14f); }
+html.th-royal .tf-save, html.th-royal .tf-switch { background: linear-gradient(90deg,#5b21b6,#c79a1b); }
+html.th-ocean .rd-bar i, html.th-ocean .tf-pg-bar i { background: linear-gradient(90deg,#1e6bff,#2fd0c8); }
+html.th-sunset .rd-bar i, html.th-sunset .tf-pg-bar i { background: linear-gradient(90deg,#ff7a3d,#ff3d81); }
+html.th-forest .rd-bar i, html.th-forest .tf-pg-bar i { background: linear-gradient(90deg,#1f9d55,#8fd14f); }
+html.th-royal .rd-bar i, html.th-royal .tf-pg-bar i { background: linear-gradient(90deg,#5b21b6,#c79a1b); }
 .tf-save { width: 100%; padding: 14px; border-radius: 16px; border: 0; font: inherit; font-size: 15px;
     font-weight: 700; color: #0b0a18; cursor: pointer; background: linear-gradient(90deg, #6d4cff, #2dd4bf); }
 .tf-save[disabled] { opacity: .6; }
@@ -1791,6 +1802,7 @@ html.light .tf-link { color: #0f766e; }
             else if (ADMTAB === 'admins') admAdmins();
             else if (ADMTAB === 'log') admLog();
             else if (ADMTAB === 'backup') admBackup();
+            else if (ADMTAB === 'theme') admTheme();
             else admUsers();
             return;
         }
@@ -1953,7 +1965,8 @@ html.light .tf-link { color: #0f766e; }
             ['stats', 'الإحصائيات', 'كام طالب فتح كل مادة، متوسط الدرجات، وأصعب الأسئلة'],
             ['admins', 'الأدمنز', 'مين معاه صلاحية، وكامل / محرر / مشرف يشوف بس'],
             ['log', 'السجل', 'مين عدّل إيه وامتى'],
-            ['backup', 'نسخة احتياطية', 'تنزيل كل المحتوى في ملف، واسترجاعه بعدين']
+            ['backup', 'نسخة احتياطية', 'تنزيل كل المحتوى في ملف، واسترجاعه بعدين'],
+            ['theme', 'التصميم', 'ألوان الموقع والتطبيق']
         ];
         box.innerHTML = '<p class="ad-count">لوحة التحكم</p><div class="ex-tiles" style="flex-wrap:wrap">'
             + cards.map(function (c) {
@@ -2077,6 +2090,43 @@ html.light .tf-link { color: #0f766e; }
         try {
             admCall('/rest/v1/rpc/admin_log', { method: 'POST', body: { p_action: action, p_detail: detail || {} } }).catch(function () {});
         } catch (e) {}
+    }
+
+    function admTheme() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        var list = [
+            ['default', 'الحالي', '#6d4cff', '#2dd4bf'],
+            ['ocean', 'بحر', '#1e6bff', '#2fd0c8'],
+            ['sunset', 'غروب', '#ff7a3d', '#ff3d81'],
+            ['forest', 'أخضر', '#1f9d55', '#8fd14f'],
+            ['royal', 'ملكي', '#5b21b6', '#c79a1b']
+        ];
+        var cur = 'default';
+        try { cur = localStorage.getItem('tf-theme') || 'default'; } catch (e) {}
+        box.innerHTML = '<p class="tf-sub">بيتغيّر عند كل الطلبة على طول.</p>'
+            + list.map(function (t) {
+                return '<button type="button" class="ex-tile" data-th="' + t[0] + '" style="flex:1 1 44%;text-align:right;cursor:pointer;border:' + (cur === t[0] ? '1px solid #7b5cff' : '1px solid rgba(255,255,255,.1)') + '">'
+                    + '<b class="sm">' + t[1] + '</b>'
+                    + '<span style="display:inline-block;width:100%;height:10px;border-radius:6px;margin-top:8px;background:linear-gradient(90deg,' + t[2] + ',' + t[3] + ')"></span></button>';
+            }).join('')
+            + '<p class="tf-err" id="th-err"></p>';
+        Array.prototype.forEach.call(box.querySelectorAll('[data-th]'), function (b) {
+            b.addEventListener('click', function () {
+                var name = b.getAttribute('data-th');
+                var err = document.getElementById('th-err');
+                err.textContent = 'بيحفظ…';
+                admCall('/rest/v1/app_settings?on_conflict=key', {
+                    method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+                    body: [{ key: 'theme', value: { name: name } }]
+                }).then(function (r) {
+                    if (!r.ok) { err.textContent = 'مش قادر أحفظ'; return; }
+                    applyTheme(name);
+                    err.textContent = 'اتحفظ';
+                    admTheme();
+                });
+            });
+        });
     }
 
     function admStats() {
@@ -3085,6 +3135,21 @@ html.light .tf-link { color: #0f766e; }
         var hh = h % 12; if (!hh) hh = 12;
         return days[d.getDay()] + ' · ' + ar(hh) + ':' + ar(m) + ' ' + ap;
     }
+    function applyTheme(name) {
+        var all = ['th-ocean', 'th-sunset', 'th-forest', 'th-royal'];
+        all.forEach(function (c) { document.documentElement.classList.remove(c); });
+        if (name && name !== 'default') document.documentElement.classList.add('th-' + name);
+        try { localStorage.setItem('tf-theme', name || 'default'); } catch (e) {}
+    }
+    function loadTheme() {
+        try { applyTheme(localStorage.getItem('tf-theme') || 'default'); } catch (e) {}
+        sbCall('/rest/v1/app_settings?select=value&key=eq.theme').then(function (r) {
+            var row = ((r && r.data) || [])[0];
+            var nm = row && row.value && row.value.name;
+            if (nm) applyTheme(nm);
+        }).catch(function () {});
+    }
+
     function renderPlan() {
         var sess = getSess();
         var pct = progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id));
@@ -4706,6 +4771,7 @@ html.light .tf-link { color: #0f766e; }
         });
     })();
     hydrateCache();
+    loadTheme();
     loadLocks();
     (function restoreRoute() {
         try {
