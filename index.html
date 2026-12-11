@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.59';
+    var V = '2026-12-13.60';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1407,13 +1407,66 @@ html.light .tf-link { color: #0f766e; }
         });
     }
 
+    function getAdm() { try { return JSON.parse(localStorage.getItem('tf-adm') || 'null'); } catch (e) { return null; } }
+    function setAdm(v) { try { if (v) localStorage.setItem('tf-adm', JSON.stringify(v)); else localStorage.removeItem('tf-adm'); } catch (e) {} }
+
+    function sbAdminLogin(user, pass) {
+        return sbCall('/auth/v1/token?grant_type=password', {
+            method: 'POST', body: { email: user + '@admins.thefinal.app', password: pass }
+        }).then(function (r) {
+            var d = r.data || {};
+            if (!r.ok || !d.access_token) return { err: 'اليوزر أو الباسورد غلط' };
+            var uid = (d.user && d.user.id) || '';
+            return sbCall('/rest/v1/admins?select=user_id&user_id=eq.' + encodeURIComponent(uid), { token: d.access_token }).then(function (r2) {
+                if (!r2.ok || !r2.data || !r2.data.length) return { err: 'الحساب ده مش حساب أدمن' };
+                setAdm({ uid: uid, user: user, token: d.access_token, refresh: d.refresh_token, exp: Date.now() + ((d.expires_in || 3600) * 1000) });
+                return { ok: true };
+            });
+        }).catch(function () { return { err: 'مش قادر أوصل للسيرفر' }; });
+    }
+
     function renderAdmin() {
+        var adm = getAdm();
+        if (adm && adm.token) {
+            view.innerHTML = '<div class="tf-signup">'
+                + '<button type="button" class="rd-back" id="back">→</button>'
+                + '<h1 class="tf-h1">لوحة الأدمن</h1>'
+                + '<p class="tf-sub">داخل كأدمن: ' + esc(adm.user) + '</p>'
+                + '<p class="tf-sub">لوحة التحكم الكاملة (امتحانات وأسئلة ومستخدمين) هتتفتح في المرحلة الجاية.</p>'
+                + '<button type="button" class="tf-save" id="a-out">خروج</button>'
+                + '</div>';
+            document.getElementById('back').addEventListener('click', function () { go('choose'); });
+            document.getElementById('a-out').addEventListener('click', function () { setAdm(null); paint(); });
+            return;
+        }
         view.innerHTML = '<div class="tf-signup">'
             + '<button type="button" class="rd-back" id="back">→</button>'
-            + '<h1 class="tf-h1">لوحة الأدمن</h1>'
-            + '<p class="tf-sub">لوحة التحكم الكاملة (امتحانات وأسئلة وإجابات ومستخدمين) محتاجة قاعدة البيانات، وهتتفتح في المرحلة الجاية. مش شغالة قبل ما الحساب يتعمل.</p>'
+            + '<h1 class="tf-h1">دخول الأدمن</h1>'
+            + '<p class="tf-sub">اليوزر نيم والباسورد بتاع الأدمن.</p>'
+            + '<label class="tf-field"><span>اليوزر نيم</span>'
+            + '<input id="a-user" type="text" dir="ltr" autocapitalize="none" autocomplete="username" placeholder="admin"></label>'
+            + '<label class="tf-field"><span>الباسورد</span>'
+            + '<input id="a-pass" type="password" autocomplete="current-password"></label>'
+            + '<p class="tf-err" id="a-err"></p>'
+            + '<button type="button" class="tf-save" id="a-go">ادخل</button>'
             + '</div>';
         document.getElementById('back').addEventListener('click', function () { go('choose'); });
+        var btn = document.getElementById('a-go');
+        btn.addEventListener('click', function () {
+            var user = (document.getElementById('a-user').value || '').trim().toLowerCase();
+            var pass = document.getElementById('a-pass').value || '';
+            var err = document.getElementById('a-err');
+            if (!user) { err.textContent = 'اكتب اليوزر نيم'; return; }
+            if (!pass) { err.textContent = 'اكتب الباسورد'; return; }
+            btn.disabled = true;
+            err.textContent = 'بيدخل…';
+            sbAdminLogin(user, pass).then(function (r) {
+                btn.disabled = false;
+                if (r && r.err) { err.textContent = r.err; return; }
+                err.textContent = '';
+                paint();
+            });
+        });
     }
 
     function doneWord(n) { return n ? numOrWord(n) : 'ولا واحد'; }
