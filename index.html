@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.78';
+    var V = '2026-12-13.79';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1006,15 +1006,18 @@ html.light .tf-link { color: #0f766e; }
         return (n >= 0 && n <= 10) ? AR_WORDS[n] : ar(n, 1);
     }
 
+    /* التقدم بيتقاس على الملخص المفصل بس (مش الشرح المفصل ولا الملخص السريع) */
     function totalPages(c) {
         var t = 0;
         if (!c || !c.parts) return 0;
         c.parts.forEach(function (p) {
-            ['explanation', 'detailed_summary', 'quick_summary'].forEach(function (f) {
-                if (p[f] && p[f].pages) t += p[f].pages.length;
-            });
+            if (p.detailed_summary && p.detailed_summary.pages) t += p.detailed_summary.pages.length;
         });
         return t;
+    }
+
+    function readSummary(s) {
+        return readSet(s).filter(function (k) { return String(k).indexOf('|detailed_summary|') > -1; });
     }
 
     function readSet(s) {
@@ -1034,7 +1037,7 @@ html.light .tf-link { color: #0f766e; }
     function progressPct(s, c) {
         var t = totalPages(c);
         if (!t) return 0;
-        return Math.min(100, Math.round((readSet(s).length / t) * 100));
+        return Math.min(100, Math.round((readSummary(s).length / t) * 100));
     }
 
     function ar(value, pad) {
@@ -2799,7 +2802,7 @@ html.light .tf-link { color: #0f766e; }
             var left = parts(new Date(s.start).getTime(), Date.now()).days;
             if (left < 0 || left > 10) return;
             var pages = totalPages(c);
-            var pct = pages ? Math.round((readSet(s).length / pages) * 100) : 0;
+            var pct = pages ? Math.round((readSummary(s).length / pages) * 100) : 0;
             if (pct >= 70) return;
             if (left < days) { days = left; soon = { s: s, pct: pct, left: left }; }
         });
@@ -4096,7 +4099,19 @@ html.light .tf-link { color: #0f766e; }
         if (route.name === 'welcome' && e.key === 'Enter') { go('sky'); return; }
     }
 
-    try { if (localStorage.getItem('tf-light') === '1') document.documentElement.classList.add('light'); } catch (e) {}
+    try {
+        var tfLt = localStorage.getItem('tf-light');
+        if (tfLt === '1') document.documentElement.classList.add('light');
+        else if (tfLt !== '0') {
+            var tfH = new Date().getHours();
+            if (tfH >= 6 && tfH < 18) document.documentElement.classList.add('light');
+            setInterval(function () {
+                if (localStorage.getItem('tf-light') !== null) return;
+                var h2 = new Date().getHours();
+                document.documentElement.classList.toggle('light', h2 >= 6 && h2 < 18);
+            }, 600000);
+        }
+    } catch (e) {}
     window.addEventListener('hashchange', function () {
         route = readRoute();
         try {
