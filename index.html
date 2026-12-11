@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.35';
+    var V = '2026-12-13.36';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -902,7 +902,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
     /* عزل النص الإنجليزي جوه الصفحات العربي: مادة English (1) بس */
     var ISO_SUBJECTS = { 'english-1': 1 };
     var isoOn = false;
-    var EN_RUN = /[A-Za-z][A-Za-z0-9'\u2019\-&\/()\[\].,;:!?"%]*(?:[ \u00A0]+[A-Za-z0-9][A-Za-z0-9'\u2019\-&\/()\[\].,;:!?"%]*)*/g;
+    var EN_RUN = /[(\["']?[A-Za-z][A-Za-z0-9'\u2019\-&\/()\[\].,;:!?"%]*(?:[ \u00A0]+[A-Za-z0-9][A-Za-z0-9'\u2019\-&\/()\[\].,;:!?"%]*)*/g;
     function txt(t) {
         var v = String(t == null ? '' : t);
         if (!isoOn) return esc(v);
