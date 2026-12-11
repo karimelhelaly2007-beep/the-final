@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.72';
+    var V = '2026-12-13.73';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -2398,6 +2398,129 @@ html.light .tf-link { color: #0f766e; }
 
     function doneWord(n) { return n ? numOrWord(n) : 'ولا واحد'; }
 
+
+    function remindOn() { try { return localStorage.getItem('tf-remind') !== '0'; } catch (e) { return true; } }
+    function setRemind(v) { try { localStorage.setItem('tf-remind', v ? '1' : '0'); } catch (e) {} }
+
+    function accountStats() {
+        var out = { partsRead: 0, partsAll: 0, partsExam: 0, finalsDone: 0, finalsTotal: 0, done100: 0, pagesLeft: 0, subjects: [] };
+        SUBJECTS.forEach(function (s) {
+            var c = contentOf(s.id);
+            if (!c) return;
+            var read = readSet(s), sc = scoreMap(s);
+            var pages = totalPages(c);
+            var readN = read.length;
+            var pct = pages ? Math.min(100, Math.round((readN / pages) * 100)) : 0;
+            var partsReadN = 0, partsExamN = 0, parts = c.parts || [];
+            parts.forEach(function (p) {
+                var hit = false;
+                for (var i = 0; i < read.length; i++) { if (String(read[i]).indexOf(p.id + '|') === 0) { hit = true; break; } }
+                if (hit) partsReadN++;
+                var hasExam = (p.exams || []).some(function (e) { return Number(sc[e.id]) > 0; });
+                if (hasExam) partsExamN++;
+            });
+            var fin = finalExamsOf(c);
+            var finDone = fin.filter(function (e) { return Number(sc[e.id]) > 0; }).length;
+            out.partsRead += partsReadN;
+            out.partsAll += parts.length;
+            out.partsExam += partsExamN;
+            out.finalsDone += finDone;
+            out.finalsTotal += fin.length;
+            out.pagesLeft += Math.max(0, pages - readN);
+            if (pct >= 100 && pages > 0) out.done100++;
+            out.subjects.push({
+                s: s, pct: pct, readN: readN, pages: pages, opened: readN > 0,
+                partsRead: partsReadN, partsAll: parts.length, partsExam: partsExamN,
+                finDone: finDone, finTotal: fin.length, start: s.start
+            });
+        });
+        return out;
+    }
+
+    function renderAccount() {
+        var missing = SUBJECTS.filter(function (x) { return !contentOf(x.id); });
+        if (missing.length) {
+            view.innerHTML = '';
+            Promise.all(missing.map(function (x) { return loadContent(x.id).catch(function () {}); }))
+                .then(function () { paint(); });
+            return;
+        }
+        var st = getStudent() || (getSess() ? { name: (getSess().name || ''), phone: (getSess().phone || '') } : null);
+        var a = accountStats();
+        var who = st ? (esc(st.name || '') + (st.phone ? ' · ' + esc(st.phone) : '')) : 'زائر';
+        var weak = a.subjects.filter(function (x) { return x.opened && x.pct < 60; }).sort(function (p, q) { return p.pct - q.pct; }).slice(0, 3);
+        var untouched = a.subjects.filter(function (x) { return !x.opened; })
+            .sort(function (p, q) { return new Date(p.start).getTime() - new Date(q.start).getTime(); }).slice(0, 4);
+        var row = function (x, tag) {
+            return '<li class="tf-pg-row">'
+                + '<span class="tf-pg-dot" style="background:radial-gradient(circle at 32% 26%,' + x.s.from + ' 0%,' + x.s.mid + ' 55%,' + x.s.to + ' 100%)"></span>'
+                + '<span class="tf-pg-tx"><b>' + esc(x.s.name) + '</b>'
+                + '<span class="tf-pg-bar"><i style="width:' + Math.max(2, x.pct) + '%;background:' + x.s.mid + '"></i></span>'
+                + (tag ? '<span>' + tag + '</span>' : '') + '</span>'
+                + '<span class="tf-pg-num">' + pctText(x.pct) + '</span></li>';
+        };
+        var tiles = ''
+            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.partsRead) + ' من ' + numOrWord(a.partsAll) + '</b><span>جزء ذاكرته</span></div>'
+            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.partsExam) + '</b><span>جزء امتحنت عليه</span></div>'
+            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.finalsDone) + ' من ' + numOrWord(a.finalsTotal) + '</b><span>امتحان فاينل خلصته</span></div>'
+            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.done100) + '</b><span>مادة خلصتها ١٠٠٪</span></div>'
+            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.pagesLeft) + '</b><span>صفحة باقية</span></div>';
+        var weakHTML = weak.length
+            ? '<h2 class="tf-ex-sub">مواد محتاجة شغل<span>دي اللي نسبتك فيها أقل</span></h2><ul class="tf-pg-list">'
+              + weak.map(function (x) { return row(x, 'باقي ' + numOrWord(Math.max(0, x.pages - x.readN)) + ' صفحة'); }).join('') + '</ul>'
+            : '<p class="tf-note">مفيش مادة مقصر فيها — كمّل كده.</p>';
+        var unHTML = untouched.length
+            ? '<h2 class="tf-ex-sub">مواد ما فتحتهاش<span>مرتبة بالأقرب للامتحان</span></h2><ul class="tf-pg-list">'
+              + untouched.map(function (x) {
+                    var d = Math.max(0, parts(new Date(x.start).getTime(), Date.now()).days);
+                    return row(x, 'فاضل ' + numOrWord(d) + ' يوم');
+                }).join('') + '</ul>'
+            : '';
+        var on = remindOn();
+        view.innerHTML = '<div class="tf-prog">'
+            + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">الأكونت</h1><p>' + who + '</p></header>'
+            + '<div class="ex-tiles" style="flex-wrap:wrap">' + tiles + '</div>'
+            + weakHTML + unHTML
+            + '<div class="ad-row" style="display:block;margin-top:14px"><b>تذكير المذاكرة</b>'
+            + '<p class="tf-sub">لما يبقى فيه امتحان قريب ونسبتك فيه لسه قليلة، هنفكّرك أول ما تفتح الموقع أو التطبيق.</p>'
+            + '<button type="button" class="tf-save" id="rem-toggle" style="margin-top:8px">' + (on ? 'التذكير شغال — اقفله' : 'التذكير مقفول — شغّله') + '</button></div>'
+            + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
+            + '</div>'
+            + tabBar(SUBJECTS[0], 'account', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+        document.getElementById('switch').addEventListener('click', function () {
+            try { localStorage.removeItem('tf-role'); } catch (e) {}
+            setSess(null);
+            go('choose');
+        });
+        document.getElementById('rem-toggle').addEventListener('click', function () {
+            var now = !remindOn();
+            setRemind(now);
+            if (now && window.Notification && Notification.permission === 'default') {
+                try { Notification.requestPermission(); } catch (e) {}
+            }
+            paint();
+        });
+        wireTab(SUBJECTS[0]);
+    }
+
+    function reminderLine() {
+        if (!remindOn()) return '';
+        var soon = null, days = 999;
+        SUBJECTS.forEach(function (s) {
+            var c = contentOf(s.id);
+            if (!c) return;
+            var left = parts(new Date(s.start).getTime(), Date.now()).days;
+            if (left < 0 || left > 10) return;
+            var pages = totalPages(c);
+            var pct = pages ? Math.round((readSet(s).length / pages) * 100) : 0;
+            if (pct >= 70) return;
+            if (left < days) { days = left; soon = { s: s, pct: pct, left: left }; }
+        });
+        if (!soon) return '';
+        return '<button type="button" class="tf-resume" id="remind-go"><b>فاضل ' + numOrWord(soon.left) + ' يوم على ' + esc(soon.s.name) + '</b>'
+            + '<span>انت خلصت ' + pctText(soon.pct) + ' بس — ذاكر شوية النهاردة</span></button>';
+    }
+
     function renderExams() {
         var total = 0, doneAll = 0;
         var blocks = SUBJECTS.map(function (s) {
@@ -2495,7 +2618,7 @@ html.light .tf-link { color: #0f766e; }
             + '<p>٨ مواد · مرتّبة بالأقرب للامتحان</p>'
             + '<p class="tf-datenote tf-datenote-top">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر.</p>'
             + '</header>'
-            + skyResume
+            + (skyResume || reminderLine())
             + '<ul class="tf-flow">' + rows + '</ul>'
             + '<p class="tf-note">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
             + '</div>'
@@ -2504,6 +2627,8 @@ html.light .tf-link { color: #0f766e; }
         Array.prototype.forEach.call(view.querySelectorAll('.tf-row-btn'), function (btn) {
             btn.addEventListener('click', function () { go(btn.getAttribute('data-id')); });
         });
+        var rg = document.getElementById('remind-go');
+        if (rg) rg.addEventListener('click', function () { go('account'); });
         var rb = document.getElementById('resume');
         if (rb && lastS && lastMark) {
             rb.addEventListener('click', function () {
@@ -2789,14 +2914,15 @@ html.light .tf-link { color: #0f766e; }
         sky: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-25 12 12)"/></svg>',
         progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
         exam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 12l2.5 2.5L16 9"/></svg>',
-        night: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>'
+        night: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>',
+        account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>'
     };
 
     var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg>';
 
     function tabBar(s, active, pct) {
         var lightOn = document.documentElement.classList.contains('light');
-        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + pctText(pct || 0)], ['exam', 'الامتحانات'], ['night', lightOn ? 'وضع نهاري' : 'الوضع الليلي']];
+        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + pctText(pct || 0)], ['exam', 'الامتحانات'], ['night', lightOn ? 'وضع نهاري' : 'الوضع الليلي'], ['account', 'الأكونت']];
         return '<nav class="rd-tab">' + items.map(function (it) {
             var cls = (it[0] === active) ? ' on' : '';
             var lbl = (it[0] === 'progress') ? ' id="tabpct"' : '';
@@ -2991,6 +3117,7 @@ html.light .tf-link { color: #0f766e; }
                 if (t === 'sky') go('sky');
                 else if (t === 'progress') go('progress');
                 else if (t === 'exam') go('exams');
+                else if (t === 'account') go('account');
                 else if (t === 'night') {
                     var on = document.documentElement.classList.toggle('light');
                     try { localStorage.setItem('tf-light', on ? '1' : '0'); } catch (e) {}
@@ -3564,6 +3691,7 @@ html.light .tf-link { color: #0f766e; }
         if (seg[0] === 'progress') return { name: 'progress' };
         if (seg[0] === 'exams') return { name: 'exams' };
         if (seg[0] === 'login') return { name: 'login' };
+        if (seg[0] === 'account') return { name: 'account' };
         var s = subjectById(seg[0]);
         if (!s) return { name: 'welcome' };
         if (seg.length === 1) return { name: 'subject', id: s.id };
@@ -3613,6 +3741,7 @@ html.light .tf-link { color: #0f766e; }
         else if (route.name === 'admin') renderAdmin();
         else if (route.name === 'progress') renderProgress();
         else if (route.name === 'exams') renderExams();
+        else if (route.name === 'account') renderAccount();
         else if (route.name === 'login') renderLogin();
         else if (route.name === 'sky') renderSky(now);
         else {
