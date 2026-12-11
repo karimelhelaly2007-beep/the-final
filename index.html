@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.60';
+    var V = '2026-12-13.61';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -382,6 +382,28 @@ body {
 
 /* ================= Reader: flipping pages ================= */
 .tf-reader, .tf-exam { padding: 0 18px 44px; max-width: 720px; margin: 0 auto; }
+.tf-admin { padding: 0 18px 60px; max-width: 720px; margin: 0 auto; }
+.ad-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 12px; }
+.ad-tab { font: inherit; font-size: 13px; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #e9e9f6; cursor: pointer; }
+.ad-tab.on { background: #e9e9f6; color: #12122a; border-color: #e9e9f6; }
+.ad-count { font-size: 12px; color: rgba(233,233,246,.55); margin: 4px 0 10px; }
+.ad-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); margin-bottom: 8px; }
+.ad-main { min-width: 0; }
+.ad-main b { display: block; font-size: 14px; font-weight: 700; color: #f2f2fa; }
+.ad-main span { display: block; font-size: 11px; color: rgba(233,233,246,.55); margin-top: 3px; }
+.ad-main .ad-off { display: inline-block; font-size: 10px; font-weight: 700; color: #ffb3b3; background: rgba(255,90,90,.14); border-radius: 6px; padding: 1px 6px; margin-inline-start: 6px; }
+.ad-acts { display: flex; gap: 6px; flex: none; }
+.ad-btn { font: inherit; font-size: 12px; padding: 8px 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e9e9f6; cursor: pointer; white-space: nowrap; }
+.ad-btn.danger { color: #ffb3b3; border-color: rgba(255,120,120,.34); }
+.ad-btn.armed { background: #d33; border-color: #d33; color: #fff; }
+html.light .ad-tab { background: #f1f2f8; border-color: rgba(20,20,40,.12); color: #14142a; }
+html.light .ad-tab.on { background: #14142a; color: #fff; border-color: #14142a; }
+html.light .ad-count { color: rgba(20,20,40,.55); }
+html.light .ad-row { background: #fff; border-color: rgba(20,20,40,.08); box-shadow: 0 8px 20px rgba(30,30,60,.06); }
+html.light .ad-main b { color: #14142a; }
+html.light .ad-main span { color: rgba(20,20,40,.55); }
+html.light .ad-btn { background: #f4f5fa; border-color: rgba(20,20,40,.12); color: #14142a; }
+html.light .ad-btn.danger { background: #fff4f3; color: #b3261e; border-color: rgba(179,38,30,.28); }
 .tf-reader-head { padding: 20px 0 2px; }
 .tf-reader-title { margin: 4px 0 4px; font-size: 21px; font-weight: 700; }
 .tf-reader-sub { margin: 0; font-size: 11px; color: rgba(233, 233, 246, 0.5); }
@@ -1428,15 +1450,17 @@ html.light .tf-link { color: #0f766e; }
     function renderAdmin() {
         var adm = getAdm();
         if (adm && adm.token) {
-            view.innerHTML = '<div class="tf-signup">'
+            view.innerHTML = '<div class="tf-admin">'
                 + '<button type="button" class="rd-back" id="back">→</button>'
                 + '<h1 class="tf-h1">لوحة الأدمن</h1>'
                 + '<p class="tf-sub">داخل كأدمن: ' + esc(adm.user) + '</p>'
-                + '<p class="tf-sub">لوحة التحكم الكاملة (امتحانات وأسئلة ومستخدمين) هتتفتح في المرحلة الجاية.</p>'
-                + '<button type="button" class="tf-save" id="a-out">خروج</button>'
+                + '<div class="ad-tabs"><button type="button" class="ad-tab on">المستخدمين</button></div>'
+                + '<div id="ad-body"><p class="tf-sub">بيحمّل…</p></div>'
+                + '<button type="button" class="tf-link" id="a-out">خروج</button>'
                 + '</div>';
             document.getElementById('back').addEventListener('click', function () { go('choose'); });
             document.getElementById('a-out').addEventListener('click', function () { setAdm(null); paint(); });
+            admUsers();
             return;
         }
         view.innerHTML = '<div class="tf-signup">'
@@ -1465,6 +1489,82 @@ html.light .tf-link { color: #0f766e; }
                 if (r && r.err) { err.textContent = r.err; return; }
                 err.textContent = '';
                 paint();
+            });
+        });
+    }
+
+    function admCall(path, opt) {
+        var adm = getAdm();
+        if (!adm || !adm.token) return Promise.resolve({ ok: false, status: 401, data: null });
+        opt = opt || {};
+        return sbCall(path, { method: opt.method || 'GET', token: adm.token, prefer: opt.prefer, body: opt.body });
+    }
+
+    function admDate(s) {
+        try {
+            return new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+        } catch (e) { return ''; }
+    }
+
+    function admUsers() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        box.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
+        Promise.all([
+            admCall('/rest/v1/students?select=id,name,phone,blocked,created_at&order=created_at.desc'),
+            admCall('/rest/v1/progress?select=student_id,updated_at')
+        ]).then(function (res) {
+            var r = res[0], rp = res[1];
+            if (!r.ok) { box.innerHTML = '<p class="tf-err">مش قادر أجيب المستخدمين — جرّب تاني</p>'; return; }
+            var list = r.data || [];
+            var per = {};
+            ((rp && rp.data) || []).forEach(function (p) { per[p.student_id] = (per[p.student_id] || 0) + 1; });
+            if (!list.length) { box.innerHTML = '<p class="tf-sub">مفيش حسابات مسجلة لسه.</p>'; return; }
+            var html = '<p class="ad-count">' + wordAr(list.length) + ' حساب مسجل</p>';
+            list.forEach(function (u) {
+                var subj = per[u.id] || 0;
+                html += '<div class="ad-row">'
+                    + '<div class="ad-main"><b>' + esc(u.name) + (u.blocked ? '<span class="ad-off">موقوف</span>' : '') + '</b>'
+                    + '<span dir="ltr">' + esc(u.phone) + '</span>'
+                    + '<span>' + (subj ? 'فيه تقدم في ' + wordAr(subj) + ' مادة' : 'مفيش تقدم لسه') + ' · ' + admDate(u.created_at) + '</span></div>'
+                    + '<div class="ad-acts">'
+                    + '<button type="button" class="ad-btn" data-blk="' + u.id + '" data-v="' + (u.blocked ? '0' : '1') + '">' + (u.blocked ? 'تشغيل' : 'إيقاف') + '</button>'
+                    + '<button type="button" class="ad-btn danger" data-del="' + u.id + '">شيل</button>'
+                    + '</div></div>';
+            });
+            box.innerHTML = html;
+            Array.prototype.forEach.call(box.querySelectorAll('[data-blk]'), function (b) {
+                b.addEventListener('click', function () {
+                    var id = b.getAttribute('data-blk');
+                    var v = b.getAttribute('data-v') === '1';
+                    b.disabled = true;
+                    admCall('/rest/v1/students?id=eq.' + encodeURIComponent(id), {
+                        method: 'PATCH', prefer: 'return=minimal', body: { blocked: v }
+                    }).then(function (r2) {
+                        if (!r2.ok) { b.disabled = false; b.textContent = 'مش قادر'; return; }
+                        admUsers();
+                    });
+                });
+            });
+            Array.prototype.forEach.call(box.querySelectorAll('[data-del]'), function (b) {
+                b.addEventListener('click', function () {
+                    if (b.getAttribute('data-armed') !== '1') {
+                        b.setAttribute('data-armed', '1');
+                        b.className = 'ad-btn armed';
+                        b.textContent = 'متأكد؟';
+                        return;
+                    }
+                    var id = b.getAttribute('data-del');
+                    b.disabled = true;
+                    admCall('/rest/v1/progress?student_id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' })
+                        .then(function () {
+                            return admCall('/rest/v1/students?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+                        })
+                        .then(function (r3) {
+                            if (!r3.ok) { b.disabled = false; b.textContent = 'مش قادر'; return; }
+                            admUsers();
+                        });
+                });
             });
         });
     }
