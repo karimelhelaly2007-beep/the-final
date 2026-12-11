@@ -15,8 +15,9 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.49';
+    var V = '2026-12-13.50';
     window.__TF_BUILD = V;
+    if (window.Capacitor) return;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
             .then(function (r) { return r.json(); })
@@ -2362,9 +2363,37 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         reloading = true;
         location.reload();
     });
+    var REMOTE = 'https://karimelhelaly2007-beep.github.io/the-final/';
+    function checkContent(reg) {
+        if (!window.Capacitor) return;
+        fetch(REMOTE + 'build.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var rv = String((d && d.v) || '');
+                if (!rv || rv === window.__TF_BUILD) return;
+                try {
+                    if (sessionStorage.getItem('tf-ota') === rv) return;
+                    sessionStorage.setItem('tf-ota', rv);
+                } catch (e) {}
+                var w = reg.active || navigator.serviceWorker.controller;
+                if (!w) return;
+                var settled = false;
+                navigator.serviceWorker.addEventListener('message', function (ev) {
+                    var m = ev.data || {};
+                    if (m.type !== 'ota-done' || settled) return;
+                    settled = true;
+                    if (m.ok) location.reload();
+                });
+                w.postMessage({ type: 'mirror', remote: REMOTE });
+            })
+            .catch(function () {});
+    }
     window.addEventListener('load', function () {
         navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' })
-            .then(function (reg) { try { reg.update().catch(function () {}); } catch (e) {} })
+            .then(function (reg) {
+                try { reg.update().catch(function () {}); } catch (e) {}
+                checkContent(reg);
+            })
             .catch(function () {});
     });
 })();
