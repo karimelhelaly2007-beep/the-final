@@ -1,5 +1,5 @@
 /* The Final - offline cache. Bump BUILD whenever the site changes. */
-var BUILD = '2026-12-13.48';
+var BUILD = '2026-12-13.49';
 var CORE = 'tf-core-' + BUILD;
 var BOOKS = 'tf-books';
 
