@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.51';
+    var V = '2026-12-13.52';
     window.__TF_BUILD = V;
     if (window.Capacitor) return;
     try {
@@ -809,6 +809,32 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     color: #cfc9ea; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); cursor: pointer; }
 .tf-step-btn.locked { opacity: .75; border-style: dashed; }
 
+.tf-ask { text-align: center; font-size: 15px; letter-spacing: .08em; color: #b9b3d6;
+    margin: 26px 0 0; direction: ltr; font-family: 'Helvetica Neue', Arial, system-ui, sans-serif; }
+.tf-roles { display: flex; justify-content: center; gap: 12px; margin: 22px 0 0; }
+.tf-role-ico { flex: 1 1 0; max-width: 116px; display: flex; flex-direction: column; align-items: center;
+    gap: 11px; padding: 6px 0; background: none; border: 0; color: #edeaf7; font: inherit;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tf-ico { width: 78px; height: 78px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; color: #c9bcff;
+    background: radial-gradient(circle at 34% 26%, rgba(140,120,255,.34), rgba(18,16,38,.92) 72%);
+    border: 1px solid rgba(255,255,255,.16);
+    box-shadow: 0 0 26px rgba(109,76,255,.26), inset 0 0 18px rgba(109,76,255,.16);
+    transition: transform .15s ease, box-shadow .2s ease; }
+.tf-ico svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.6;
+    stroke-linecap: round; stroke-linejoin: round; }
+.tf-role-ico b { font-size: 13px; font-weight: 600; letter-spacing: .02em; direction: ltr;
+    font-family: 'Helvetica Neue', Arial, system-ui, sans-serif; }
+.tf-role-ico:active .tf-ico { transform: scale(.95); }
+.tf-role-ico[data-role="student"] .tf-ico { color: #7ff0e0;
+    background: radial-gradient(circle at 34% 26%, rgba(45,212,191,.32), rgba(8,26,28,.92) 72%);
+    border-color: rgba(45,212,191,.32);
+    box-shadow: 0 0 26px rgba(45,212,191,.22), inset 0 0 18px rgba(45,212,191,.14); }
+.tf-role-ico[data-role="admin"] .tf-ico { color: #ffe9a8;
+    background: radial-gradient(circle at 34% 26%, rgba(255,214,120,.3), rgba(30,24,12,.92) 72%);
+    border-color: rgba(255,233,168,.3);
+    box-shadow: 0 0 26px rgba(255,200,90,.2), inset 0 0 18px rgba(255,200,90,.13); }
+
 </style>
 </head>
 <body>
@@ -1087,15 +1113,17 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     }
 
     function renderChoose() {
+        var I_EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.2 10-6.2S22 12 22 12s-3.6 6.2-10 6.2S2 12 2 12z"/><circle cx="12" cy="12" r="2.7"/></svg>';
+        var I_CAP = '<svg viewBox="0 0 24 24"><path d="M2.6 9.2L12 4.6l9.4 4.6L12 13.8 2.6 9.2z"/><path d="M6.2 11.5v4.1c0 1.6 2.6 2.8 5.8 2.8s5.8-1.2 5.8-2.8v-4.1"/></svg>';
+        var I_SHIELD = '<svg viewBox="0 0 24 24"><path d="M12 3.2l7 2.6v5.4c0 4.4-2.9 8-7 9.4-4.1-1.4-7-5-7-9.4V5.8l7-2.6z"/><path d="M8.9 12.1l2.2 2.2 4.1-4.3"/></svg>';
         view.innerHTML = '<div class="tf-choose">'
-            + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">The Final</h1>'
-            + '<p class="tf-choose-sub">اختار إنت مين</p></header>'
-            + '<button type="button" class="tf-role" data-role="student"><b>طالب</b>'
-            + '<span>كل المحتوى وملفات الكتب والتقدم</span></button>'
-            + '<button type="button" class="tf-role" data-role="guest"><b>زائر</b>'
-            + '<span>الشرح والملخصات والامتحانات، من غير ملفات الكتب</span></button>'
-            + '<button type="button" class="tf-role tf-role-admin" data-role="admin"><b>أدمن</b>'
-            + '<span>لوحة التحكم</span></button>'
+            + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">The Final</h1></header>'
+            + '<p class="tf-ask">Are you...?</p>'
+            + '<div class="tf-roles">'
+            + '<button type="button" class="tf-role-ico" data-role="guest"><span class="tf-ico">' + I_EYE + '</span><b>Visitor</b></button>'
+            + '<button type="button" class="tf-role-ico" data-role="student"><span class="tf-ico">' + I_CAP + '</span><b>Student</b></button>'
+            + '<button type="button" class="tf-role-ico" data-role="admin"><span class="tf-ico">' + I_SHIELD + '</span><b>Admin</b></button>'
+            + '</div>'
             + '</div>';
         Array.prototype.forEach.call(view.querySelectorAll('[data-role]'), function (btn) {
             btn.addEventListener('click', function () {
