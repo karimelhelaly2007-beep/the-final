@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.61';
+    var V = '2026-12-13.62';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1123,7 +1123,85 @@ html.light .tf-link { color: #0f766e; }
         return ar(n, 1) + ' صفحة';
     }
 
+    var DBC = {}, DBFAIL = {}, DBMETA = null, LOADING = {};
+
+    function dbExamId(e) {
+        if (e.kind === 'part') return 'p' + ((e.part_sort || 0) + 1) + '-x' + ((e.sort || 0) + 1);
+        return 'final-' + ((e.sort || 0) + 1);
+    }
+
+    function dbShape(id, parts, exams) {
+        var m = (DBMETA && DBMETA[id] && DBMETA[id].meta) || {};
+        var c = { parts: [], exams: [], book: m.book || null };
+        (parts || []).forEach(function (p, i) {
+            var o = { id: 'p' + (i + 1), title: p.title || '', importance: p.importance || '', exams: [] };
+            o.explanation = { importance: '', pages: [] };
+            o.detailed_summary = { importance: '', pages: [] };
+            o.quick_summary = { importance: '', pages: [] };
+            (p.blocks || []).forEach(function (b) {
+                var body = b.body || {};
+                if (!o[b.kind]) return;
+                o[b.kind] = { importance: body.importance || '', pages: body.pages || [] };
+            });
+            c.parts.push(o);
+        });
+        (exams || []).forEach(function (e) {
+            var item = {
+                id: dbExamId(e), kind: e.kind, content_type: e.content_type || '',
+                title: e.title || '', importance: e.importance || '', questions: e.questions || []
+            };
+            if (e.kind === 'part') {
+                item.part = (e.part_sort || 0) + 1;
+                var pp = c.parts[e.part_sort || 0];
+                if (pp) pp.exams.push(item);
+            } else {
+                c.exams.push(item);
+            }
+        });
+        return c;
+    }
+
+    function loadContent(id) {
+        return Promise.all([
+            sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(id) + '&select=sort,title,importance,blocks(kind,body)&order=sort'),
+            sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(id) + '&select=kind,part_sort,sort,title,importance,content_type,questions&order=part_sort,sort')
+        ]).then(function (res) {
+            if (!res[0].ok || !res[1].ok) throw new Error('db');
+            DBC[id] = dbShape(id, res[0].data || [], res[1].data || []);
+            return DBC[id];
+        });
+    }
+
+    function loadSubjects() {
+        return sbCall('/rest/v1/subjects?select=id,name,sort,exam_date,meta&order=sort').then(function (r) {
+            if (!r.ok || !r.data || !r.data.length) return;
+            var map = {};
+            r.data.forEach(function (row) { map[row.id] = row; });
+            DBMETA = map;
+            var changed = false;
+            var list = r.data.map(function (row) {
+                var old = subjectById(row.id) || {};
+                var m = row.meta || {};
+                var s = {
+                    id: row.id, name: row.name || old.name || row.id,
+                    date: row.exam_date || old.date || '',
+                    size: m.size || old.size || 60,
+                    from: m.from || old.from, mid: m.mid || old.mid, to: m.to || old.to, glow: m.glow || old.glow
+                };
+                if (s.name !== old.name || s.date !== old.date) changed = true;
+                s.start = s.date + 'T' + EXAM_TIME.start + EXAM_TIME.tz;
+                s.end = s.date + 'T' + EXAM_TIME.end + EXAM_TIME.tz;
+                return s;
+            });
+            if (!changed && list.length === SUBJECTS.length) return;
+            SUBJECTS = list;
+            buildSky();
+            paint();
+        }).catch(function () {});
+    }
+
     function contentOf(id) {
+        if (DBC[id]) return DBC[id];
         var all = window.TF_CONTENT || {};
         return all[id] || null;
     }
@@ -2765,6 +2843,15 @@ html.light .tf-link { color: #0f766e; }
         var now = Date.now();
         var key = location.hash || '#';
         if (key !== lastKey) { reader.page = 0; reader.filter = 'all'; examState.ei = 0; examState.qi = 0; lastKey = key; }
+        var needId = (route.name === 'subject' || route.name === 'reader' || route.name === 'finals' || route.name === 'final' || route.name === 'partexam') ? route.id : null;
+        if (needId && !DBC[needId] && !DBFAIL[needId]) {
+            if (LOADING[needId]) return;
+            LOADING[needId] = 1;
+            view.innerHTML = '<div class="tf-signup"><p class="tf-sub">بيحمّل…</p></div>';
+            loadContent(needId).then(function () { delete LOADING[needId]; paint(); })
+                .catch(function () { delete LOADING[needId]; DBFAIL[needId] = 1; paint(); });
+            return;
+        }
         if (route.name === 'welcome') renderWelcome();
         else if (route.name === 'choose') renderChoose();
         else if (route.name === 'signup') renderSignup();
@@ -2897,6 +2984,7 @@ html.light .tf-link { color: #0f766e; }
             if (s2 && s2.token) pullProgress(s2);
         });
     })();
+    loadSubjects();
     setInterval(tick, 1000);
 })();
 </script>
