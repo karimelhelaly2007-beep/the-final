@@ -308,6 +308,166 @@ body {
     .tf-welcome-line { font-size: 15px; }
     .tf-note { font-size: 11.5px; }
 }
+
+/* ================= Reader: flipping pages ================= */
+.tf-reader, .tf-exam { padding: 0 18px 44px; max-width: 720px; margin: 0 auto; }
+.tf-reader-head { padding: 20px 0 2px; }
+.tf-reader-title { margin: 4px 0 4px; font-size: 21px; font-weight: 700; }
+.tf-reader-sub { margin: 0; font-size: 11px; color: rgba(233, 233, 246, 0.5); }
+.tf-parts { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 0 6px; }
+.tf-parts::-webkit-scrollbar { display: none; }
+.tf-chip {
+    flex: 0 0 auto; padding: 9px 15px; border-radius: 999px; font-family: inherit;
+    font-size: 11.5px; color: rgba(233, 233, 246, 0.72);
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer; white-space: nowrap;
+}
+.tf-chip.on { color: #06110f; background: var(--accent, #eafffb); border-color: transparent; font-weight: 700; }
+
+.tf-book { perspective: 1200px; margin-top: 10px; }
+.tf-sheet {
+    position: relative; border-radius: 18px; padding: 20px 18px 24px; min-height: 40vh;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: opacity 0.16s ease, transform 0.18s ease;
+}
+.tf-h2 {
+    position: relative; margin: 0 0 16px; padding-bottom: 11px; font-size: 16px; line-height: 1.65; color: #fff;
+}
+.tf-h2::after {
+    content: ''; position: absolute; inset-inline-start: 0; bottom: 0; width: 46px; height: 2px; border-radius: 2px;
+    background: var(--accent, #C79A1B); box-shadow: 0 0 12px var(--accent, #C79A1B);
+}
+.tf-p { margin: 0 0 12px; font-size: 14px; line-height: 2.05; color: rgba(237, 234, 247, 0.88); }
+.tf-ul { margin: 0 0 14px; padding: 0; list-style: none; }
+.tf-ul li {
+    position: relative; padding-inline-start: 17px; margin-bottom: 10px;
+    font-size: 13.5px; line-height: 1.95; color: rgba(237, 234, 247, 0.85);
+}
+.tf-ul li::before {
+    content: ''; position: absolute; inset-inline-start: 0; top: 11px; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent, #C79A1B); box-shadow: 0 0 10px var(--accent, #C79A1B);
+}
+.tf-tbl { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 12.5px; }
+.tf-tbl th, .tf-tbl td { border: 1px solid rgba(255, 255, 255, 0.12); padding: 9px 10px; text-align: right; line-height: 1.7; }
+.tf-tbl th { background: rgba(255, 255, 255, 0.05); font-weight: 700; }
+.tf-fig { margin: 0 0 14px; }
+.tf-img { width: 100%; border-radius: 12px; display: block; }
+.tf-fig figcaption { font-size: 10.5px; color: rgba(233, 233, 246, 0.5); margin-top: 7px; }
+.tf-note-box {
+    margin: 4px 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.9;
+    color: #ffe9a8; background: rgba(199, 154, 27, 0.1); border: 1px solid rgba(199, 154, 27, 0.3);
+}
+.tf-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.tf-pbtn {
+    flex: 0 0 auto; min-width: 78px; padding: 12px 14px; border-radius: 12px; font-family: inherit;
+    font-size: 12px; color: #edeaf7; background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12); cursor: pointer;
+}
+.tf-pbtn:disabled { opacity: 0.3; }
+.tf-pageno { font-size: 11px; color: rgba(233, 233, 246, 0.55); }
+.tf-progress { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); margin-top: 12px; overflow: hidden; }
+.tf-progress i { display: block; height: 100%; background: var(--accent, #C79A1B); transition: width 0.25s ease; }
+.tf-swipe-hint { margin: 12px 0 0; font-size: 10px; color: rgba(233, 233, 246, 0.32); text-align: center; }
+
+/* ================= Exam ================= */
+.tf-exam-card {
+    margin-top: 12px; border-radius: 18px; padding: 18px 16px 20px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.tf-qmeta { margin: 0 0 10px; font-size: 10.5px; color: rgba(233, 233, 246, 0.5); }
+.tf-q { margin: 0 0 14px; font-size: 15.5px; line-height: 1.95; font-weight: 700; }
+.tf-answer {
+    width: 100%; box-sizing: border-box; min-height: 172px; resize: vertical; padding: 14px;
+    border-radius: 14px; font-family: inherit; font-size: 15px; line-height: 1.95; color: #edeaf7;
+    background: rgba(5, 6, 15, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); outline: none;
+}
+.tf-answer:focus { border-color: var(--accent, #C79A1B); box-shadow: 0 0 0 3px rgba(199, 154, 27, 0.14); }
+.tf-wc { margin: 8px 2px 0; font-size: 10.5px; color: rgba(233, 233, 246, 0.45); }
+.tf-lock { margin: 10px 2px 0; font-size: 10.5px; color: rgba(233, 233, 246, 0.38); }
+.tf-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+.tf-btn {
+    width: 100%; padding: 14px 16px; border-radius: 14px; font-family: inherit;
+    font-size: 13.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent;
+}
+.tf-btn-primary { color: #06110f; background: linear-gradient(180deg, #eafffb, #9bf3e7); box-shadow: 0 10px 30px rgba(127, 231, 218, 0.2); }
+.tf-btn-wa { color: #06110f; background: linear-gradient(180deg, #d9fdd3, #25d366); }
+.tf-btn-ghost { color: #edeaf7; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); font-weight: 600; }
+.tf-qnav { display: flex; gap: 10px; margin-top: 12px; }
+.tf-qnav .tf-btn { font-weight: 600; font-size: 12.5px; padding: 12px 14px; }
+
+.tf-result { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.tf-verdict { display: flex; align-items: baseline; gap: 10px; }
+.tf-pct { font-size: 30px; font-weight: 700; line-height: 1; }
+.tf-vtxt { font-size: 12px; color: rgba(233, 233, 246, 0.66); }
+.tf-v-close .tf-pct { color: #9bf3e7; }
+.tf-v-mid .tf-pct { color: #ffd479; }
+.tf-v-far .tf-pct { color: #ff9c9c; }
+.tf-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); margin: 12px 0 16px; overflow: hidden; }
+.tf-bar i { display: block; height: 100%; border-radius: 6px; }
+.tf-v-close .tf-bar i { background: #9bf3e7; }
+.tf-v-mid .tf-bar i { background: #ffd479; }
+.tf-v-far .tf-bar i { background: #ff9c9c; }
+.tf-points { list-style: none; margin: 0 0 14px; padding: 0; }
+.tf-pt { display: flex; gap: 9px; font-size: 12.5px; line-height: 1.85; margin-bottom: 10px; color: rgba(237, 234, 247, 0.86); }
+.tf-pt-mark {
+    flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; margin-top: 3px;
+    display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700;
+}
+.tf-pt.ok .tf-pt-mark { background: rgba(127, 231, 218, 0.16); color: #9bf3e7; }
+.tf-pt.miss .tf-pt-mark { background: rgba(255, 120, 120, 0.14); color: #ff9c9c; }
+.tf-pt.miss { color: rgba(237, 234, 247, 0.58); }
+.tf-kw { display: block; font-size: 10.5px; color: rgba(233, 233, 246, 0.42); margin-top: 4px; }
+.tf-model { margin-top: 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); padding: 13px 14px; }
+.tf-model summary { font-size: 12px; cursor: pointer; color: #edeaf7; }
+.tf-model p { margin: 11px 0 0; font-size: 12.5px; line-height: 2; color: rgba(237, 234, 247, 0.8); }
+.tf-toast {
+    position: fixed; inset-inline: 16px; bottom: 20px; z-index: 50; padding: 13px 16px; border-radius: 14px;
+    background: #101728; border: 1px solid rgba(255, 255, 255, 0.16); color: #edeaf7;
+    font-size: 12.5px; line-height: 1.7; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    opacity: 0; transform: translateY(10px); transition: opacity 0.2s, transform 0.2s;
+}
+.tf-toast.on { opacity: 1; transform: none; }
+
+/* Step rows on the subject page become tappable once content exists */
+.tf-path li { display: block; }
+.tf-step-btn {
+    display: flex; gap: 14px; align-items: flex-start; width: 100%; padding: 0;
+    background: none; border: 0; font-family: inherit; color: inherit; text-align: start; cursor: pointer;
+}
+.tf-step-btn:disabled { cursor: default; opacity: 0.5; }
+.tf-step-btn.live .tf-step-text b { color: #fff; }
+.tf-step-btn.live .tf-step-num { color: #06110f; background: var(--accent, #eafffb); border-color: transparent; }
+.tf-step-go { margin-inline-start: auto; font-size: 16px; color: rgba(233, 233, 246, 0.35); align-self: center; }
+
+@media (min-width: 768px) {
+    .tf-reader, .tf-exam { padding-bottom: 60px; }
+    .tf-sheet { padding: 28px 26px 30px; }
+    .tf-p { font-size: 15px; }
+    .tf-ul li { font-size: 14px; }
+    .tf-actions { flex-direction: row; }
+    .tf-actions .tf-btn { flex: 1 1 auto; }
+}
+
+/* ================= Importance filter ================= */
+.tf-filters { display: flex; flex-wrap: wrap; gap: 7px; padding: 2px 0 6px; }
+.tf-fchip {
+    flex: 0 0 auto; padding: 7px 12px; border-radius: 999px; font-family: inherit;
+    font-size: 11px; color: rgba(233, 233, 246, 0.62); background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09); cursor: pointer;
+}
+.tf-fchip b { font-weight: 700; color: rgba(233, 233, 246, 0.9); }
+.tf-fchip.on { color: #06110f; background: rgba(255, 255, 255, 0.92); border-color: transparent; }
+.tf-fchip.on b { color: #06110f; }
+.tf-imp-row { display: flex; margin-bottom: 12px; }
+.tf-imp { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 9.5px; font-weight: 700; }
+.imp-high { color: #ffe9a8; background: rgba(199, 154, 27, 0.18); border: 1px solid rgba(199, 154, 27, 0.45); }
+.imp-med { color: #9bf3e7; background: rgba(127, 231, 218, 0.12); border: 1px solid rgba(127, 231, 218, 0.3); }
+.imp-low { color: rgba(233, 233, 246, 0.6); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); }
+
 </style>
 </head>
 <body>
@@ -315,6 +475,7 @@ body {
   <div class="tf-stars" aria-hidden="true"></div>
   <div id="view"></div>
 </div>
+<script src="content/arabic-1.js"></script>
 <script>
 (function () {
     var SUBJECTS = [
@@ -329,21 +490,28 @@ body {
   {id:'society-issues', name:'قضايا مجتمعية', start:'2027-01-20T12:30:00+02:00', end:'2027-01-20T14:30:00+02:00', size:53, from:'#E9C6FF', mid:'#A855F7', to:'#4A1D7A', glow:'168,85,247'}
     ];
 
-    var STEPS = [
-        { title: 'اقرا الكتاب الأصلي', kind: 'PDF' },
-        { title: 'افهم الشرح المفصل', kind: 'صفحات جوه الموقع' },
-        { title: 'راجع الملخص المفصل', kind: 'صفحات جوه الموقع' },
-        { title: 'الملخص السريع', kind: 'صفحات جوه الموقع' },
-        { title: 'اختبر نفسك', kind: 'امتحانات على أجزاء' }
-    ];
+    var SECTIONS = {
+        explain: { field: 'explanation', title: 'الشرح المفصل' },
+        detailed: { field: 'detailed_summary', title: 'الملخص المفصل' },
+        quick: { field: 'quick_summary', title: 'الملخص السريع' }
+    };
 
-    var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+    var AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+    var STOP = {};
+    ('من في علي على الي إلى عن ان أن إن كان كانت هذا هذه ذلك تلك التي الذي الذين ما لا هو هي هم هن مع او أو ثم قد كل بعض بين بعد قبل عند كما لكن حيث به له بها لها منها منه فيه فيها وهو وهي ولا وما ومن اي أي كذا كذلك غير حيثما منذ خلال حول ضمن دون سوف تم بينما اذا إذا الا إلا حينئذ لذلك كذلك').split(' ').forEach(function (w) { STOP[normArabic(w)] = 1; });
 
     function ar(value, pad) {
         pad = pad || 2;
         var s = String(Math.max(0, Math.floor(value)));
         while (s.length < pad) s = '0' + s;
         return s.split('').map(function (d) { return AR[Number(d)] || d; }).join('');
+    }
+
+    function esc(t) {
+        return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
     }
 
     function parts(target, now) {
@@ -375,12 +543,25 @@ body {
     }
 
     var view = document.getElementById('view');
+    var lastKey = null;
+    var reader = { part: 0, page: 0 };
+    var examState = { part: 0, ei: 0, qi: 0 };
+
+    function contentOf(id) {
+        var all = window.TF_CONTENT || {};
+        return all[id] || null;
+    }
 
     function metaText(s, now) {
         var left = parts(new Date(s.start).getTime(), now);
         return examDayMonth(s.start) + ' · فاضل ' + ar(left.days) + ' يوم';
     }
 
+    function accent(node, color) {
+        if (node && color) node.style.setProperty('--accent', color);
+    }
+
+    /* ---------- welcome ---------- */
     function renderWelcome() {
         view.innerHTML = '<div class="tf-welcome">'
             + '<p class="tf-welcome-kicker">ملخصات الترم في مكان واحد</p>'
@@ -392,6 +573,7 @@ body {
         document.getElementById('enter').addEventListener('click', function () { go('sky'); });
     }
 
+    /* ---------- sky ---------- */
     function renderSky(now) {
         var rows = SUBJECTS.map(function (s, i) {
             var left = parts(new Date(s.start).getTime(), now);
@@ -419,12 +601,36 @@ body {
         });
     }
 
+    /* ---------- subject ---------- */
     function renderSubject(s, now) {
         var left = parts(new Date(s.start).getTime(), now);
-        var steps = STEPS.map(function (step, i) {
-            return '<li><span class="tf-step-num">' + ar(i + 1, 1) + '</span>'
-                + '<span class="tf-step-text"><b>' + step.title + '</b><span>' + step.kind + ' · مستني الملفات</span></span></li>';
+        var c = contentOf(s.id);
+        var partCount = (c && c.parts) ? c.parts.length : 0;
+        var first = s.id + '/explain/1';
+
+        var steps = [
+            {
+                title: 'اقرا الكتاب الأصلي',
+                kind: (c && c.book && c.book.pdf) ? 'PDF' : 'مستني الملف',
+                href: (c && c.book && c.book.pdf) ? c.book.pdf : null
+            },
+            { title: 'افهم الشرح المفصل', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
+            { title: 'راجع الملخص المفصل', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
+            { title: 'الملخص السريع', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
+            { title: 'اختبر نفسك', kind: partCount ? (ar(partCount) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam/1' }
+        ].map(function (step, i) {
+            var live = !!(step.go || step.href);
+            var inner = '<span class="tf-step-num">' + ar(i + 1, 1) + '</span>'
+                + '<span class="tf-step-text"><b>' + step.title + '</b><span>'
+                + (step.imp ? impBadge({ importance: step.imp }) + ' ' : '') + step.kind + '</span></span>';
+            if (!live) return '<li><button type="button" class="tf-step-btn" disabled>' + inner + '</button></li>';
+            if (step.href) return '<li><a class="tf-step-btn live" href="' + esc(step.href) + '" target="_blank" rel="noopener" style="text-decoration:none">' + inner + '</a></li>';
+            return '<li><button type="button" class="tf-step-btn live" data-go="' + step.go + '">' + inner + '</button></li>';
         }).join('');
+
+        var note = partCount
+            ? 'المحتوى جاهز لـ' + ar(partCount) + ' أجزاء. عدّاد الامتحان شغّال على ' + examDate(s.start) + '.'
+            : 'المحتوى بيتحط أول ما توصل ملفات المادة. عدّاد الامتحان شغّال بالفعل على تاريخ ' + examDate(s.start) + '.';
 
         view.innerHTML = '<div class="tf-sky tf-subject-page">'
             + '<button type="button" class="tf-back" id="back">→ السماء</button>'
@@ -437,21 +643,472 @@ body {
             + '<div><b id="c-seconds">' + ar(left.seconds) + '</b><span>ثانية</span></div>'
             + '</div>'
             + '<ol class="tf-path">' + steps + '</ol>'
-            + '<p class="tf-note">المحتوى بيتحط أول ما توصل ملفات المادة. عدّاد الامتحان شغّال بالفعل على تاريخ ' + examDate(s.start) + '.</p>'
+            + '<p class="tf-note">' + note + '</p>'
             + '</div>';
 
+        accent(view.firstChild, s.mid);
         document.getElementById('back').addEventListener('click', function () { go('sky'); });
+        Array.prototype.forEach.call(view.querySelectorAll('[data-go]'), function (btn) {
+            btn.addEventListener('click', function () { go(btn.getAttribute('data-go')); });
+        });
+        void first;
     }
 
-    var route = { name: 'welcome', id: null };
+    /* ---------- parts chips ---------- */
+    function partsHTML(s, c, active, kind) {
+        if (!c || !c.parts || c.parts.length < 2) return '';
+        return '<nav class="tf-parts" aria-label="الأجزاء">' + c.parts.map(function (p, i) {
+            return '<button type="button" class="tf-chip' + (i === active ? ' on' : '') + '" data-part="' + (i + 1) + '">'
+                + esc(p.title || ('الجزء ' + ar(i + 1, 1))) + '</button>';
+        }).join('') + '</nav>';
+    }
+
+    function wireChips(s, kind) {
+        Array.prototype.forEach.call(view.querySelectorAll('[data-part]'), function (chip) {
+            chip.addEventListener('click', function () {
+                go(s.id + '/' + kind + '/' + chip.getAttribute('data-part'));
+            });
+        });
+    }
+
+    /* ---------- reader (flipping pages) ---------- */
+    var IMP = {
+        high: { label: 'مهم جدًا', cls: 'imp-high' },
+        medium: { label: 'مهم', cls: 'imp-med' },
+        low: { label: 'ثانوي', cls: 'imp-low' }
+    };
+
+    function impOf(obj) {
+        var v = obj && obj.importance;
+        if (!v) return 'medium';
+        var s = String(v).replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[\u0623\u0625\u0622]/g, '\u0627').trim();
+        if (s === 'high' || s === 'medium' || s === 'low') return s;
+        if (s.indexOf('\u062b\u0627\u0646\u0648\u064a') !== -1) return 'low';
+        if (s.indexOf('\u062c\u062f\u0627') !== -1) return 'high';
+        if (s.indexOf('\u0645\u0647\u0645') !== -1) return 'medium';
+        return 'medium';
+    }
+
+    function impBadge(obj) {
+        var v = impOf(obj);
+        return '<span class="tf-imp ' + IMP[v].cls + '">' + IMP[v].label + '</span>';
+    }
+
+    function sectionImp(c, field) {
+        if (!c || !c.parts) return null;
+        for (var i = 0; i < c.parts.length; i++) {
+            var sec = c.parts[i][field];
+            if (sec && sec.importance) return sec.importance;
+        }
+        return null;
+    }
+
+    function pageHTML(pg) {
+        var h = '<div class="tf-imp-row">' + impBadge(pg) + '</div>';
+        if (pg.heading) h += '<h2 class="tf-h2">' + esc(pg.heading) + '</h2>';
+        (pg.paragraphs || []).forEach(function (t) { h += '<p class="tf-p">' + esc(t) + '</p>'; });
+        if (pg.bullets && pg.bullets.length) {
+            h += '<ul class="tf-ul">' + pg.bullets.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
+        }
+        if (pg.table && pg.table.head) {
+            h += '<table class="tf-tbl"><thead><tr>' + pg.table.head.map(function (th) { return '<th>' + esc(th) + '</th>'; }).join('')
+                + '</tr></thead><tbody>' + (pg.table.rows || []).map(function (row) {
+                    return '<tr>' + row.map(function (td) { return '<td>' + esc(td) + '</td>'; }).join('') + '</tr>';
+                }).join('') + '</tbody></table>';
+        }
+        (pg.images || []).forEach(function (im) {
+            h += '<figure class="tf-fig"><img class="tf-img" src="' + esc(im.src) + '" alt="' + esc(im.caption || '') + '" loading="lazy">'
+                + (im.caption ? '<figcaption>' + esc(im.caption) + '</figcaption>' : '') + '</figure>';
+        });
+        if (pg.note) h += '<p class="tf-note-box">' + esc(pg.note) + '</p>';
+        return h;
+    }
+
+    function filterHTML(allPages) {
+        if (!allPages.length) return '';
+        var counts = { all: allPages.length, high: 0, medium: 0, low: 0 };
+        allPages.forEach(function (pg) { counts[impOf(pg)]++; });
+        var order = [['all', 'الكل'], ['high', 'مهم جدًا'], ['medium', 'مهم'], ['low', 'ثانوي']];
+        var active = reader.filter || 'all';
+        return '<nav class="tf-filters" aria-label="فلتر الأهمية">' + order.map(function (pair) {
+            if (pair[0] !== 'all' && !counts[pair[0]]) return '';
+            return '<button type="button" class="tf-fchip' + (active === pair[0] ? ' on' : '') + '" data-f="' + pair[0] + '">'
+                + pair[1] + ' <b>' + ar(counts[pair[0]], 1) + '</b></button>';
+        }).join('') + '</nav>';
+    }
+
+    function renderReader(s, route) {
+        var c = contentOf(s.id);
+        var sec = SECTIONS[route.kind];
+        var part = c && c.parts ? c.parts[route.part] : null;
+        var data = part ? part[sec.field] : null;
+        var allPages = (data && data.pages) ? data.pages : [];
+        var filter = reader.filter || 'all';
+        var pages = filter === 'all' ? allPages : allPages.filter(function (pg) { return impOf(pg) === filter; });
+
+        var head = '<div class="tf-reader">'
+            + '<div class="tf-reader-head">'
+            + '<button type="button" class="tf-back" id="back">→ المادة</button>'
+            + '<h1 class="tf-reader-title">' + sec.title + '</h1>'
+            + '<p class="tf-reader-sub">' + esc(s.name) + (part ? ' · ' + esc(part.title || '') : '') + '</p>'
+            + '</div>'
+            + partsHTML(s, c, route.part, route.kind)
+            + filterHTML(allPages);
+
+        if (!pages.length) {
+            view.innerHTML = head + '<div class="tf-sheet"><p class="tf-p">'
+                + (allPages.length ? 'مفيش صفحات بالدرجة دي في الجزء ده.' : 'الصفحات دي لسه مجتش.')
+                + '</p></div></div>';
+            accent(view.firstChild, s.mid);
+            document.getElementById('back').addEventListener('click', function () { go(s.id); });
+            wireChips(s, route.kind);
+            wireFilters();
+            return;
+        }
+
+        if (reader.page > pages.length - 1) reader.page = 0;
+
+        view.innerHTML = head
+            + '<div class="tf-book"><div class="tf-sheet" id="sheet">' + pageHTML(pages[reader.page]) + '</div></div>'
+            + '<div class="tf-pager">'
+            + '<button type="button" class="tf-pbtn" id="prev">السابق</button>'
+            + '<span class="tf-pageno" id="pageno"></span>'
+            + '<button type="button" class="tf-pbtn" id="next">التالي</button>'
+            + '</div>'
+            + '<div class="tf-progress"><i id="bar"></i></div>'
+            + '<p class="tf-swipe-hint">اسحب بصباعك أو استخدم الأسهم</p>'
+            + '</div>';
+
+        accent(view.firstChild, s.mid);
+        document.getElementById('back').addEventListener('click', function () { go(s.id); });
+        wireChips(s, route.kind);
+        wireFilters();
+
+        var sheet = document.getElementById('sheet');
+        var pageno = document.getElementById('pageno');
+        var bar = document.getElementById('bar');
+        var prev = document.getElementById('prev');
+        var next = document.getElementById('next');
+
+        function sync() {
+            pageno.textContent = 'صفحة ' + ar(reader.page + 1, 1) + ' من ' + ar(pages.length, 1);
+            bar.style.width = Math.round(((reader.page + 1) / pages.length) * 100) + '%';
+            prev.disabled = reader.page === 0;
+            next.disabled = reader.page === pages.length - 1;
+        }
+
+        function turn(dir) {
+            var target = reader.page + dir;
+            if (target < 0 || target > pages.length - 1) return;
+            sheet.style.opacity = '0';
+            sheet.style.transform = 'translateX(' + (dir > 0 ? -16 : 16) + 'px)';
+            setTimeout(function () {
+                reader.page = target;
+                sheet.innerHTML = pageHTML(pages[reader.page]);
+                sync();
+                sheet.style.opacity = '1';
+                sheet.style.transform = 'translateX(0)';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }, 160);
+        }
+
+        prev.addEventListener('click', function () { turn(-1); });
+        next.addEventListener('click', function () { turn(1); });
+        sync();
+
+        var sx = 0, sy = 0;
+        sheet.addEventListener('touchstart', function (e) {
+            sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+        }, { passive: true });
+        sheet.addEventListener('touchend', function (e) {
+            var dx = e.changedTouches[0].clientX - sx;
+            var dy = e.changedTouches[0].clientY - sy;
+            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? -1 : 1);
+        }, { passive: true });
+    }
+
+    function wireFilters() {
+        Array.prototype.forEach.call(view.querySelectorAll('.tf-fchip'), function (chip) {
+            chip.addEventListener('click', function () {
+                reader.filter = chip.getAttribute('data-f');
+                reader.page = 0;
+                paint();
+            });
+        });
+    }
+
+    /* ---------- Arabic matching ---------- */
+    function normArabic(t) {
+        return String(t || '')
+            .replace(/[\u0617-\u061A\u064B-\u0652\u0670\u0640]/g, '')
+            .replace(/[إأآٱا]/g, 'ا')
+            .replace(/[ىئ]/g, 'ي')
+            .replace(/ؤ/g, 'و')
+            .replace(/ة/g, 'ه')
+            .replace(/[^\u0621-\u064A\u0660-\u06690-9a-zA-Z]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    function tokens(t) {
+        var n = normArabic(t);
+        return n ? n.split(' ') : [];
+    }
+    var PREFIX = ['وال', 'بال', 'كال', 'فال', 'ال', 'و', 'ف', 'ب', 'ك', 'ل'];
+    var SUFFIX = ['ها', 'هم', 'هن', 'ات', 'ون', 'ين', 'ية', 'ه', 'ي'];
+    function stem(w) {
+        var guard = 0;
+        while (guard++ < 4) {
+            var hit = false;
+            for (var i = 0; i < PREFIX.length; i++) {
+                var p = PREFIX[i];
+                if (w.length - p.length >= 3 && w.indexOf(p) === 0) { w = w.slice(p.length); hit = true; break; }
+            }
+            if (!hit) break;
+        }
+        guard = 0;
+        while (guard++ < 4) {
+            var hit2 = false;
+            for (var j = 0; j < SUFFIX.length; j++) {
+                var sf = SUFFIX[j];
+                if (w.length - sf.length >= 3 && w.slice(-sf.length) === sf) { w = w.slice(0, -sf.length); hit2 = true; break; }
+            }
+            if (!hit2) break;
+        }
+        return w;
+    }
+
+    function skeleton(w) {
+        return String(w || '').replace(/[اويه]/g, '');
+    }
+
+    function hasKeyword(ansStems, ansNorm, kw) {
+        var kn = normArabic(kw);
+        if (!kn) return false;
+        if (kn.indexOf(' ') !== -1) {
+            if (ansNorm.indexOf(kn) !== -1) return true;
+            var flat = kn.replace(/ /g, '');
+            return flat.length > 4 && ansNorm.replace(/ /g, '').indexOf(flat) !== -1;
+        }
+        var ks = stem(kn);
+        if (ansStems.indexOf(ks) !== -1) return true;
+        var sk = skeleton(ks);
+        if (sk.length >= 3) {
+            for (var j = 0; j < ansStems.length; j++) {
+                if (skeleton(ansStems[j]) === sk) return true;
+            }
+        }
+        if (ks.length >= 4) {
+            for (var i = 0; i < ansStems.length; i++) {
+                var t = ansStems[i];
+                if (t.length >= 4 && (t.indexOf(ks) !== -1 || ks.indexOf(t) !== -1)) return true;
+            }
+        }
+        return false;
+    }
+
+    function derivePoints(model) {
+        var bits = String(model || '').split(/[.؟!\n؛:]+/).map(function (x) { return x.trim(); })
+            .filter(function (x) { return x.length > 12; });
+        if (!bits.length) bits = [String(model || '')];
+        return bits.slice(0, 8).map(function (sn) {
+            var words = tokens(sn).filter(function (w) { return w.length >= 4 && !STOP[w]; });
+            var uniq = [];
+            words.forEach(function (w) { if (uniq.indexOf(w) === -1) uniq.push(w); });
+            return { text: sn, weight: 1, keywords: uniq.slice(0, 6) };
+        });
+    }
+
+    function gradeAnswer(q, answer) {
+        var ansNorm = normArabic(answer);
+        var ansStems = tokens(answer).map(stem);
+        var points = (q.grading_points && q.grading_points.length) ? q.grading_points : derivePoints(q.model_answer);
+        var derived = !(q.grading_points && q.grading_points.length);
+        var totalW = 0, gotW = 0, rows = [];
+        points.forEach(function (p) {
+            var kws = (p.keywords && p.keywords.length) ? p.keywords : tokens(p.text).filter(function (w) { return w.length >= 3; });
+            var found = [];
+            kws.forEach(function (k) { if (hasKeyword(ansStems, ansNorm, k)) found.push(k); });
+            var cov = kws.length ? found.length / kws.length : 0;
+            var w = Number(p.weight) || 1;
+            totalW += w;
+            gotW += w * cov;
+            rows.push({ text: p.text, weight: w, coverage: cov, covered: cov >= 0.5, keywords: kws, found: found });
+        });
+        var pct = totalW ? Math.round((gotW / totalW) * 100) : 0;
+        var words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
+        var wordNote = '';
+        if (q.min_words && words < q.min_words) wordNote = 'إجابتك ' + ar(words, 1) + ' كلمة، والمطلوب ' + ar(q.min_words, 1) + ' على الأقل.';
+        return { pct: pct, rows: rows, wordNote: wordNote, derived: derived, words: words };
+    }
+
+    /* ---------- exam ---------- */
+    function resultHTML(g, q) {
+        var cls = g.pct >= 70 ? 'tf-v-close' : (g.pct >= 40 ? 'tf-v-mid' : 'tf-v-far');
+        var label = g.pct >= 70 ? 'إجابتك قريبة من الإجابة النموذجية'
+            : (g.pct >= 40 ? 'إجابتك متوسطة · فيه نقط ناقصة' : 'إجابتك بعيدة عن نقاط التصحيح');
+        var h = '<div class="tf-result ' + cls + '" id="result">'
+            + '<div class="tf-verdict">'
+            + '<span class="tf-pct">' + ar(g.pct, 1) + '٪</span>'
+            + '<span class="tf-vtxt">' + label + '</span></div>'
+            + '<div class="tf-bar"><i style="width:' + g.pct + '%"></i></div>'
+            + '<ul class="tf-points">';
+        g.rows.forEach(function (r) {
+            var missing = r.keywords.filter(function (k) { return r.found.indexOf(k) === -1; }).slice(0, 5);
+            h += '<li class="tf-pt ' + (r.covered ? 'ok' : 'miss') + '">'
+                + '<span class="tf-pt-mark">' + (r.covered ? '✓' : '✕') + '</span>'
+                + '<span>' + esc(r.text)
+                + (r.covered ? '' : '<span class="tf-kw">كان لازم تذكر: ' + esc(missing.join(' · ')) + '</span>')
+                + '</span></li>';
+        });
+        h += '</ul>';
+        if (g.wordNote) h += '<p class="tf-wc">' + esc(g.wordNote) + '</p>';
+        h += '<p class="tf-wc">' + (g.derived
+            ? 'التصحيح ده مقارنة كلمات بالإجابة النموذجية، مش تصحيح كامل.'
+            : 'التصحيح ده مقارنة كلمات بنقاط التصحيح، مش تصحيح كامل.') + '</p>';
+        if (q.model_answer) {
+            h += '<details class="tf-model" open><summary>الإجابة النموذجية</summary><p>' + esc(q.model_answer) + '</p></details>';
+        }
+        h += '</div>';
+        return h;
+    }
+
+    function toast(msg) {
+        var el = document.getElementById('tf-toast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'tf-toast';
+            el.className = 'tf-toast';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.classList.add('on');
+        clearTimeout(toast.t);
+        toast.t = setTimeout(function () { el.classList.remove('on'); }, 6000);
+    }
+
+    function ansKey(s, part, q) { return 'tf.ans.' + s.id + '.' + (part.id || 'p') + '.' + (q.id || 'q'); }
+    function loadAns(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function saveAns(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+
+    function examChipsHTML(exams, ei) {
+        if (!exams || exams.length < 2) return '';
+        return '<nav class="tf-parts" aria-label="الامتحانات">' + exams.map(function (e, i) {
+            return '<button type="button" class="tf-chip' + (i === ei ? ' on' : '') + '" data-exam="' + i + '">'
+                + esc(e.title || ('امتحان ' + ar(i + 1, 1))) + '</button>';
+        }).join('') + '</nav>';
+    }
+
+    function wireExams() {
+        Array.prototype.forEach.call(view.querySelectorAll('[data-exam]'), function (chip) {
+            chip.addEventListener('click', function () {
+                examState.ei = parseInt(chip.getAttribute('data-exam'), 10) || 0;
+                examState.qi = 0;
+                paint();
+            });
+        });
+    }
+
+    function renderExam(s, route) {
+        var c = contentOf(s.id);
+        var part = c && c.parts ? c.parts[route.part] : null;
+        var exams = part ? (part.exams || (part.exam ? [part.exam] : [])) : [];
+        if (examState.ei > exams.length - 1) examState.ei = 0;
+        var ei = examState.ei;
+        var exam = exams[ei] || null;
+        var qs = (exam && exam.questions) ? exam.questions : [];
+
+        var head = '<div class="tf-exam">'
+            + '<div class="tf-reader-head">'
+            + '<button type="button" class="tf-back" id="back">→ المادة</button>'
+            + '<h1 class="tf-reader-title">اختبر نفسك</h1>'
+            + '<p class="tf-reader-sub">' + esc(s.name) + (part ? ' · ' + esc(part.title || '') : '') + '</p>'
+            + '</div>'
+            + partsHTML(s, c, route.part, route.kind)
+            + examChipsHTML(exams, ei);
+
+        if (!qs.length) {
+            view.innerHTML = head + '<div class="tf-exam-card"><p class="tf-p">امتحانات الجزء ده لسه مجتش.</p></div></div>';
+            accent(view.firstChild, s.mid);
+            document.getElementById('back').addEventListener('click', function () { go(s.id); });
+            wireChips(s, route.kind);
+            wireExams();
+            return;
+        }
+
+        if (examState.qi > qs.length - 1) examState.qi = 0;
+        var qi = examState.qi;
+        var q = qs[qi];
+        var key = ansKey(s, part, q);
+        var answer = loadAns(key);
+
+        view.innerHTML = head
+            + '<div class="tf-exam-card">'
+            + '<p class="tf-qmeta">سؤال ' + ar(qi + 1, 1) + ' من ' + ar(qs.length, 1)
+            + (exam.title ? ' · ' + esc(exam.title) : '') + (q.importance ? ' ' + impBadge(q) : '') + '</p>'
+            + '<h2 class="tf-q">' + esc(q.question) + '</h2>'
+            + '<textarea class="tf-answer" id="ans" placeholder="اكتب إجابتك هنا...">' + esc(answer) + '</textarea>'
+            + '<p class="tf-lock">الإجابة النموذجية مخفية لحد ما تصحّح إجابتك.</p>'
+            + '<p class="tf-wc" id="wc"></p>'
+            + '<div class="tf-actions">'
+            + '<button type="button" class="tf-btn tf-btn-primary" id="grade">صحّح إجابتي وشوف الإجابة النموذجية</button>'
+            + '</div>'
+            + '<div id="result-wrap"></div>'
+            + '<div class="tf-qnav">'
+            + '<button type="button" class="tf-btn tf-btn-ghost" id="qprev"' + (qi === 0 ? ' disabled' : '') + '>السؤال السابق</button>'
+            + '<button type="button" class="tf-btn tf-btn-ghost" id="qnext"' + (qi === qs.length - 1 ? ' disabled' : '') + '>السؤال التالي</button>'
+            + '</div>'
+            + '</div></div>';
+
+        accent(view.firstChild, s.mid);
+        document.getElementById('back').addEventListener('click', function () { go(s.id); });
+        wireChips(s, route.kind);
+        wireExams();
+
+        var ta = document.getElementById('ans');
+        var wc = document.getElementById('wc');
+        var wrap = document.getElementById('result-wrap');
+
+        function words(t) { return t.trim() ? t.trim().split(/\s+/).length : 0; }
+        function syncWC() {
+            var n = words(ta.value);
+            wc.textContent = n ? (ar(n, 1) + ' كلمة' + (q.min_words ? ' · الأقل ' + ar(q.min_words, 1) : '')) : (q.min_words ? ('الأقل ' + ar(q.min_words, 1) + ' كلمة') : '');
+        }
+        syncWC();
+        ta.addEventListener('input', function () { saveAns(key, ta.value); syncWC(); });
+
+        document.getElementById('grade').addEventListener('click', function () {
+            var a = ta.value.trim();
+            if (!a) { toast('اكتب إجابتك الأول.'); ta.focus(); return; }
+            var g = gradeAnswer(q, a);
+            wrap.innerHTML = resultHTML(g, q);
+            document.getElementById('grade').textContent = 'صحّح تاني';
+            wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        document.getElementById('qprev').addEventListener('click', function () {
+            if (examState.qi > 0) { examState.qi--; paint(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        });
+        document.getElementById('qnext').addEventListener('click', function () {
+            if (examState.qi < qs.length - 1) { examState.qi++; paint(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        });
+    }
+
+    /* ---------- routing ---------- */
+    var route = { name: 'welcome' };
 
     function readRoute() {
-        var hash = (location.hash || '').replace(/^#\/?/, '');
-        if (hash === 'sky') return { name: 'sky', id: null };
-        for (var i = 0; i < SUBJECTS.length; i++) {
-            if (SUBJECTS[i].id === hash) return { name: 'subject', id: hash };
-        }
-        return { name: 'welcome', id: null };
+        var raw = (location.hash || '').replace(/^#\/?/, '');
+        if (!raw) return { name: 'welcome' };
+        var seg = raw.split('/');
+        if (seg[0] === 'sky') return { name: 'sky' };
+        var s = subjectById(seg[0]);
+        if (!s) return { name: 'welcome' };
+        if (seg.length === 1) return { name: 'subject', id: s.id };
+        var kind = seg[1];
+        if (!SECTIONS[kind] && kind !== 'exam') return { name: 'subject', id: s.id };
+        var p = parseInt(seg[2], 10);
+        if (isNaN(p) || p < 1) p = 1;
+        return { name: kind === 'exam' ? 'exam' : 'reader', id: s.id, kind: kind, part: p - 1 };
     }
 
     function subjectById(id) {
@@ -461,12 +1118,16 @@ body {
 
     function paint() {
         var now = Date.now();
+        var key = location.hash || '#';
+        if (key !== lastKey) { reader.page = 0; reader.filter = 'all'; examState.ei = 0; examState.qi = 0; lastKey = key; }
         if (route.name === 'welcome') renderWelcome();
         else if (route.name === 'sky') renderSky(now);
         else {
             var s = subjectById(route.id);
-            if (s) renderSubject(s, now);
-            else renderWelcome();
+            if (!s) { renderWelcome(); return; }
+            if (route.name === 'subject') renderSubject(s, now);
+            else if (route.name === 'reader') { reader.part = route.part; renderReader(s, route); }
+            else if (route.name === 'exam') { examState.part = route.part; renderExam(s, route); }
         }
     }
 
@@ -500,13 +1161,20 @@ body {
         }
     }
 
-    function onEnterKey(e) {
-        if (e.key === 'Enter' && route.name === 'welcome') go('sky');
+    function onKey(e) {
+        if (route.name === 'welcome' && e.key === 'Enter') { go('sky'); return; }
+        if (route.name === 'reader') {
+            var prev = document.getElementById('prev');
+            var next = document.getElementById('next');
+            if (e.key === 'ArrowLeft' && next && !next.disabled) next.click();
+            if (e.key === 'ArrowRight' && prev && !prev.disabled) prev.click();
+        }
     }
 
     window.addEventListener('hashchange', function () { route = readRoute(); paint(); });
-    window.addEventListener('keydown', onEnterKey);
+    window.addEventListener('keydown', onKey);
     route = readRoute();
+    lastKey = location.hash || '#';
     paint();
     setInterval(tick, 1000);
 })();
