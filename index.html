@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.41';
+    var V = '2026-12-13.44';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1623,6 +1623,16 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             rows.push({ text: p.text, weight: w, coverage: cov, covered: cov >= 0.5, keywords: kws, found: found });
         });
         var pct = totalW ? Math.round((gotW / totalW) * 100) : 0;
+        /* إجابة مطابقة للنموذج (أو بتغطي كلامه كله) تاخد الدرجة كاملة */
+        if (pct < 100 && q.model_answer) {
+            var modelStems = tokens(q.model_answer).map(stem).filter(function (w) { return w.length >= 3; });
+            if (modelStems.length) {
+                var seen = {}, hit = 0;
+                ansStems.forEach(function (w) { seen[w] = 1; });
+                modelStems.forEach(function (w) { if (seen[w]) hit++; });
+                if (hit / modelStems.length >= 0.9) pct = 100;
+            }
+        }
         var words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
         var wordNote = '';
         if (q.min_words && words < q.min_words) wordNote = 'إجابتك ' + numOrWord(words) + ' كلمة، والمطلوب ' + numOrWord(q.min_words) + ' على الأقل.';
@@ -1746,8 +1756,16 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         var qs = (e.questions || []).map(normQ).filter(function (q) { return !!q; });
         if (!qs.length) return null;
         var kind = e.kind || (fb && fb.kind) || 'part';
+        if (kind === 'exam' || kind === 'part_exam') kind = 'part';
         var ct = e.content_type || (fb && fb.content_type) || (kind === 'final' ? 'final' : 'explanation');
-        var part = (typeof e.part === 'number') ? e.part : ((fb && fb.part) || 0);
+        if (ct === 'part_exam') ct = 'any';
+        var part = 0;
+        if (typeof e.part === 'number') part = e.part;
+        else if (typeof e.part === 'string') {
+            var pm = e.part.match(/(\d+)/);
+            if (pm) part = parseInt(pm[1], 10);
+        }
+        if (!part && fb && fb.part) part = fb.part;
         return {
             id: e.id || (kind + '-' + ct + '-' + part),
             kind: kind,
@@ -1794,11 +1812,19 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     }
 
     function examForPart(c, partNo, contentType) {
-        var hit = null;
+        var exact = null, list = [];
         allSubjectExams(c).forEach(function (e) {
-            if (e.kind === 'part' && e.part === partNo && e.content_type === contentType) hit = e;
+            if (e.kind !== 'part' || e.part !== partNo) return;
+            if (e.content_type === contentType) exact = e;
+            list.push(e);
         });
-        return hit;
+        if (exact) return exact;
+        /* ملفات بتحط امتحان الجزء كوحدة واحدة (part_exam) من غير ربط بقسم:
+           بنرتّبها زي ما هي (شرح / ملخص مفصل / ملخص سريع). */
+        var order = ['explanation', 'detailed_summary', 'quick_summary'];
+        var idx = order.indexOf(contentType);
+        if (idx < 0) idx = 0;
+        return list[idx] || list[0] || null;
     }
 
     function finalExamsOf(c) {
