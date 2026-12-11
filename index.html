@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-12.6';
+    var V = '2026-12-13.1';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -615,6 +615,29 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
 .ex-total { margin-top: 14px; border: 1px solid rgba(45,212,191,.5); background: rgba(45,212,191,.07); border-radius: 18px; padding: 16px; text-align: center; }
 .ex-total b { display: block; font-size: 24px; color: #5eead4; font-weight: 700; }
 .ex-total span { display: block; margin-top: 6px; font-size: 11.5px; color: rgba(237,234,247,.6); }
+.ex-opts { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ex-opt {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: right;
+    padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.13);
+    background: rgba(255,255,255,.03); color: #e9e9f6; font-family: inherit;
+    font-size: 13.5px; line-height: 1.85; cursor: pointer;
+}
+.ex-opt.on { border-color: #2dd4bf; background: rgba(45,212,191,.13); color: #fff; }
+.ex-optl {
+    flex: 0 0 auto; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; background: rgba(255,255,255,.08); color: rgba(237,234,247,.75);
+}
+.tf-fill { min-height: 0; padding: 14px; }
+.ex-qtype {
+    display: inline-block; margin-inline-start: 8px; font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; background: rgba(94,234,212,.12); color: #5eead4;
+    vertical-align: 2px;
+}
+.tf-mark { font-size: 22px; font-weight: 700; line-height: 1; }
+html.light .ex-opt { background: rgba(20,22,31,.03); border-color: rgba(20,22,31,.12); color: #14161f; }
+html.light .ex-opt.on { border-color: #0f766e; background: rgba(13,148,136,.08); color: #0b1220; }
+html.light .ex-optl { background: rgba(20,22,31,.06); color: rgba(20,22,31,.7); }
+html.light .ex-qtype { background: rgba(13,148,136,.1); color: #0f766e; }
 html.light .ex-tile { background: rgba(20,22,31,.04); }
 html.light .ex-row { background: #fff; box-shadow: 0 8px 22px rgba(15,23,42,.08); }
 html.light .ex-info b { color: #14161f; }
@@ -938,8 +961,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         var partCount = (c && c.parts) ? c.parts.length : 0;
         var first = s.id + '/explain/1';
 
-        var examCount = 0;
-        if (c && c.parts) c.parts.forEach(function (p) { examCount += (p.exams || []).length; });
+        var finCount = finalExamsOf(c).length;
         var bookList = booksOf(c).filter(function (b) { return !!b; });
         var steps = (bookList.length ? bookList.map(function (b, bi) {
             var key = b.data || ('book' + (bi + 1));
@@ -949,7 +971,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             { title: 'افهم الشرح المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
             { title: 'راجع الملخص المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
             { title: 'الملخص السريع', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
-            { title: 'اختبر نفسك', kind: examCount ? (wordAr(examCount) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam' }
+            { title: 'امتحانات نهائية', kind: finCount ? (wordAr(finCount) + ' امتحانات · كل الأنواع · تصحيح فوري') : 'مستني الملفات', go: finCount ? s.id + '/exam' : null }
         ]).map(function (step, i) {
             var live = !!(step.go || step.href || step.bookKey);
             var inner = '<span class="tf-step-num' + (i + 1 === 5 ? ' word' : '') + '">' + ordOrAr(i + 1) + '</span>'
@@ -1184,7 +1206,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
     };
 
     function tabBar(s, active, pct) {
-        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + pctText(pct || 0)], ['exam', 'الاختبارات'], ['night', 'الوضع الليلي']];
+        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + pctText(pct || 0)], ['exam', 'الامتحانات'], ['night', 'الوضع الليلي']];
         return '<nav class="rd-tab">' + items.map(function (it) {
             var cls = (it[0] === active) ? ' on' : '';
             var lbl = (it[0] === 'progress') ? ' id="tabpct"' : '';
@@ -1256,17 +1278,18 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
                 + '</section>';
         }).join('');
 
-        var exams = part ? (part.exams || []) : [];
-        var qs = 0;
-        exams.forEach(function (e) { qs += (e.questions || []).length; });
+        var partExam = examForPart(c, route.part + 1, sec.field);
+        var qs = partExam ? partExam.questions.length : 0;
 
         view.innerHTML = head
             + '<div class="rd-card" id="sheet">' + body + '</div>'
             + '<div class="rd-end">'
             + '<div class="rd-end-t">خلصت ' + esc(partTitle) + '</div>'
             + '<div class="rd-end-p" id="endpct">خلّصت ' + pctText(pct) + ' من المادة</div>'
-            + '<div class="rd-end-s">امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط</div>'
-            + '<button type="button" class="rd-end-b" id="goexam">خش امتحن</button>'
+            + '<div class="rd-end-s">' + (partExam
+                ? ('امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط')
+                : 'امتحان الجزء ده لسه مجاش.') + '</div>'
+            + '<button type="button" class="rd-end-b" id="goexam"' + (partExam ? '' : ' disabled') + '>امتحن على الجزء ده</button>'
             + '</div>'
             + (nextPart
                 ? '<button type="button" class="rd-nextpart" id="nextpart"><span>الجزء اللي بعده</span><b>' + esc(nextPart.title || partLabel(route.part + 1)) + '</b></button>'
@@ -1284,7 +1307,9 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         var bar = document.getElementById('bar');
         var fs = 15;
 
-        document.getElementById('goexam').addEventListener('click', function () { go(s.id + '/exam/' + (route.part + 1)); });
+        document.getElementById('goexam').addEventListener('click', function () {
+            go(s.id + '/partexam/' + (route.part + 1) + '/' + sec.field);
+        });
         if (nextPart) {
             document.getElementById('nextpart').addEventListener('click', function () {
                 go(s.id + '/' + route.kind + '/' + (route.part + 2));
@@ -1542,26 +1567,160 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         toast.t = setTimeout(function () { el.classList.remove('on'); }, 6000);
     }
 
-    function ansKey(s, part, q) { return 'tf.ans.' + s.id + '.' + (part.id || 'p') + '.' + (q.id || 'q'); }
+    function ansKey(s, exam, q, i) {
+        return 'tf.a.' + s.id + '.' + ((exam && exam.id) ? exam.id : 'e') + '.' + ((q && q.id) ? q.id : ('q' + (i + 1)));
+    }
     function loadAns(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function saveAns(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
 
-    function examChipsHTML(exams, ei) {
-        if (!exams || exams.length < 2) return '';
-        return '<nav class="tf-parts" aria-label="الامتحانات">' + exams.map(function (e, i) {
-            return '<button type="button" class="tf-chip' + (i === ei ? ' on' : '') + '" data-exam="' + i + '">'
-                + esc(e.title || ('امتحان ' + ordOrAr(i + 1))) + '</button>';
-        }).join('') + '</nav>';
+    /* ---------- exams: data ---------- */
+    var Q_TYPES = { essay: 'مقالي', mcq: 'اختر', truefalse: 'صح وغلط', fill: 'أكمل' };
+    var CT_ROUTE = { explanation: 'explain', detailed_summary: 'detailed', quick_summary: 'quick' };
+
+    function qType(q) {
+        var t = (q && q.type) ? String(q.type) : 'essay';
+        return Q_TYPES[t] ? t : 'essay';
     }
 
-    function wireExams() {
-        Array.prototype.forEach.call(view.querySelectorAll('[data-exam]'), function (chip) {
-            chip.addEventListener('click', function () {
-                examState.ei = parseInt(chip.getAttribute('data-exam'), 10) || 0;
-                examState.qi = 0;
-                paint();
+    function normQ(q) {
+        if (!q) return null;
+        var t = qType(q);
+        var out = {
+            id: q.id || '',
+            type: t,
+            prompt: q.prompt || q.question || '',
+            explanation: q.explanation || '',
+            model_answer: q.model_answer || '',
+            grading_points: q.grading_points || [],
+            min_words: Number(q.min_words) || 0
+        };
+        if (t === 'mcq') {
+            out.options = (q.options || []).slice();
+            var ai = (typeof q.answer_index === 'number') ? q.answer_index : parseInt(q.answer_index, 10);
+            out.answer_index = isNaN(ai) ? -1 : ai;
+        } else if (t === 'truefalse') {
+            out.answer = (q.answer === true || q.answer === 'true' || q.answer === 1 || q.answer === '1');
+        } else if (t === 'fill') {
+            out.answer = (q.answer === undefined || q.answer === null) ? '' : String(q.answer);
+            out.accept = (q.accept || []).map(function (x) { return String(x); });
+        }
+        return out.prompt ? out : null;
+    }
+
+    function normExam(e, fb) {
+        if (!e) return null;
+        var qs = (e.questions || []).map(normQ).filter(function (q) { return !!q; });
+        if (!qs.length) return null;
+        var kind = e.kind || (fb && fb.kind) || 'part';
+        var ct = e.content_type || (fb && fb.content_type) || (kind === 'final' ? 'final' : 'explanation');
+        var part = (typeof e.part === 'number') ? e.part : ((fb && fb.part) || 0);
+        return {
+            id: e.id || (kind + '-' + ct + '-' + part),
+            kind: kind,
+            content_type: ct,
+            part: part,
+            title: e.title || '',
+            questions: qs
+        };
+    }
+
+    function legacyPartExams(c) {
+        var list = [];
+        ((c && c.parts) || []).forEach(function (p, i) {
+            var arr = p.exams || (p.exam ? [p.exam] : []);
+            arr.forEach(function (e, j) {
+                var n = normExam(e, { kind: 'part', content_type: 'explanation', part: i + 1 });
+                if (!n) return;
+                if (!n.title) n.title = 'امتحان ' + (p.title || partLabel(i));
+                if (!e.id) n.id = 'legacy-' + (i + 1) + '-' + j;
+                list.push(n);
             });
         });
+        return list;
+    }
+
+    function allSubjectExams(c) {
+        var list = [];
+        if (c && c.exams && c.exams.length) {
+            c.exams.forEach(function (e) { var n = normExam(e); if (n) list.push(n); });
+        }
+        if (!list.length) return legacyPartExams(c);
+        legacyPartExams(c).forEach(function (le) {
+            var dup = false;
+            list.forEach(function (e) {
+                if (e.kind === 'part' && e.part === le.part && e.content_type === le.content_type) dup = true;
+            });
+            if (!dup) list.push(le);
+        });
+        return list;
+    }
+
+    function examForPart(c, partNo, contentType) {
+        var hit = null;
+        allSubjectExams(c).forEach(function (e) {
+            if (e.kind === 'part' && e.part === partNo && e.content_type === contentType) hit = e;
+        });
+        return hit;
+    }
+
+    function finalExamsOf(c) {
+        return allSubjectExams(c).filter(function (e) { return e.kind === 'final' || e.content_type === 'final'; });
+    }
+
+    /* ---------- exams: grading ---------- */
+    function normFill(t) {
+        return String(t || '')
+            .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+            .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+            .replace(/\u0649/g, '\u064A')
+            .replace(/\u0629/g, '\u0647')
+            .replace(/[\u060C\u061B\u061F.,!?;:()\[\]{}"'\u00AB\u00BB\-\u2013\u2014]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+    }
+
+    function gradeChoice(q, raw) {
+        if (q.type === 'mcq') {
+            var ok = String(q.answer_index) === String(raw);
+            var right = (q.answer_index >= 0 && q.options[q.answer_index]) ? q.options[q.answer_index] : '';
+            return { pct: ok ? 100 : 0, ok: ok, right: right };
+        }
+        var ok2 = (String(raw) === '1') === (q.answer === true);
+        return { pct: ok2 ? 100 : 0, ok: ok2, right: q.answer ? 'صح' : 'غلط' };
+    }
+
+    function gradeFill(q, raw) {
+        var a = normFill(raw);
+        var pool = [q.answer].concat(q.accept || []);
+        var ok = false;
+        for (var i = 0; i < pool.length; i++) {
+            var t = normFill(pool[i]);
+            if (t && t === a) { ok = true; break; }
+        }
+        return { pct: ok ? 100 : 0, ok: ok, right: q.answer };
+    }
+
+    function choiceHTML(q, i, val) {
+        if (q.type === 'mcq') {
+            return '<div class="ex-opts">' + q.options.map(function (o, oi) {
+                return '<button type="button" class="ex-opt' + (String(oi) === String(val) ? ' on' : '') + '" data-opt="' + oi + '">'
+                    + '<span class="ex-optl">' + ar(oi + 1, 1) + '</span>' + esc(o) + '</button>';
+            }).join('') + '</div>';
+        }
+        return '<div class="ex-opts">'
+            + '<button type="button" class="ex-opt' + (val === '1' ? ' on' : '') + '" data-tf="1">صح</button>'
+            + '<button type="button" class="ex-opt' + (val === '0' ? ' on' : '') + '" data-tf="0">غلط</button>'
+            + '</div>';
+    }
+
+    function simpleResultHTML(q, g) {
+        var h = '<div class="tf-result ' + (g.ok ? 'tf-v-close' : 'tf-v-far') + '">'
+            + '<div class="tf-verdict"><span class="tf-mark">' + (g.ok ? '\u2713' : '\u2715') + '</span>'
+            + '<span class="tf-vtxt">' + (g.ok ? 'إجابة صح' : 'إجابة غلط') + '</span></div>';
+        if (!g.ok && g.right) h += '<p class="tf-wc">الإجابة الصح: <b>' + esc(g.right) + '</b></p>';
+        if (q.explanation) h += '<p class="tf-wc">' + esc(q.explanation) + '</p>';
+        return h + '</div>';
     }
 
     function scoreMap(s) {
@@ -1580,49 +1739,44 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         return b;
     }
 
-    function examsOf(part) {
-        if (!part) return [];
-        return part.exams || (part.exam ? [part.exam] : []);
-    }
-
-    function renderExams(s) {
+    /* ---------- exams: pages ---------- */
+    function renderFinals(s) {
         var c = contentOf(s.id);
-        var parts = (c && c.parts) ? c.parts : [];
+        var list = finalExamsOf(c);
         var sc = scoreMap(s);
-        var done = 0, total = 0;
-        parts.forEach(function (p) {
-            examsOf(p).forEach(function (e) { total++; if (sc[e.id]) done++; });
+        var done = 0, best = 0;
+        list.forEach(function (e) {
+            var v = Number(sc[e.id]) || 0;
+            if (v) done++;
+            if (v > best) best = v;
         });
-        var best = bestScore(s);
         var pct = progressPct(s, c);
 
-        var rows = parts.map(function (p, i) {
-            var ex = examsOf(p);
-            var qs = 0;
-            ex.forEach(function (e) { qs += (e.questions || []).length; });
-            var b = 0;
-            ex.forEach(function (e) { if (Number(sc[e.id]) > b) b = Number(sc[e.id]); });
-            var chip = b ? pctText(b) : 'ابدأ';
-            var cls = b ? 'done' : 'start';
-            var meta = wordAr(qs) + ' أسئلة · ' + (ex.length > 1 ? 'امتحانين' : 'امتحان واحد');
+        var rows = list.map(function (e, i) {
+            var v = Number(sc[e.id]) || 0;
             return '<button type="button" class="ex-row" data-go2="' + s.id + '/exam/' + (i + 1) + '">'
                 + '<span class="ex-num' + (i + 1 === 5 ? ' word' : '') + '">' + ordOrAr(i + 1) + '</span>'
-                + '<span class="ex-info"><b>' + esc(p.title || '') + '</b><span>' + meta + '</span></span>'
-                + '<span class="ex-chip ' + cls + '">' + chip + '</span></button>';
+                + '<span class="ex-info"><b>' + esc(e.title || ('امتحان نهائي ' + ordOrAr(i + 1))) + '</b>'
+                + '<span>' + wordAr(e.questions.length) + ' أسئلة · كل الأنواع</span></span>'
+                + '<span class="ex-chip ' + (v ? 'done' : 'start') + '">' + (v ? pctText(v) : 'ابدأ') + '</span></button>';
         }).join('');
 
         view.innerHTML = '<div class="rd">'
             + '<div class="rd-head">'
             + '<button type="button" class="rd-back" id="back">→</button>'
             + '<h1 class="rd-title">' + esc(s.name) + '</h1>'
-            + '<p class="rd-sub">الاختبارات · ' + wordAr(total) + ' امتحانات</p>'
+            + '<p class="rd-sub">' + (list.length ? ('امتحانات نهائية · ' + wordAr(list.length) + ' امتحانات') : 'امتحانات نهائية') + '</p>'
             + '</div>'
-            + '<div class="ex-tiles">'
-            + '<div class="ex-tile"><b class="sm">خلصت ' + numOrWord(done) + ' من ' + numOrWord(total) + '</b><span>امتحانات المادة</span></div>'
-            + '<div class="ex-tile"><b>' + (best ? pctText(best) : '—') + '</b><span>أفضل نتيجة</span></div>'
-            + '</div>'
-            + '<p class="ex-line">كل امتحان على جزء واحد من المادة، والأسئلة من الجزء ده بس.</p>'
-            + '<div class="ex-rows">' + rows + '</div>'
+            + (list.length
+                ? ('<div class="ex-tiles">'
+                    + '<div class="ex-tile"><b class="sm">خلصت ' + numOrWord(done) + ' من ' + numOrWord(list.length) + '</b><span>امتحانات المادة</span></div>'
+                    + '<div class="ex-tile"><b>' + (best ? pctText(best) : '—') + '</b><span>أفضل نتيجة</span></div>'
+                    + '</div>'
+                    + '<p class="ex-line">كل امتحان فيه كل أنواع الأسئلة على المادة كلها، وتتصحح مرة واحدة.</p>')
+                : '')
+            + (rows
+                ? '<div class="ex-rows">' + rows + '</div>'
+                : '<div class="ex-list"><div class="ex-q"><p class="rd-p">الامتحانات النهائية لسه مجتش.</p></div></div>')
             + '</div>'
             + tabBar(s, 'exam', pct);
 
@@ -1633,42 +1787,43 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         wireTab(s);
     }
 
-    function renderExam(s, route) {
+    function renderExamPage(s, exam, opts) {
         var c = contentOf(s.id);
-        var part = c && c.parts ? c.parts[route.part] : null;
-        var exams = examsOf(part);
-        if (examState.ei > exams.length - 1) examState.ei = 0;
-        var ei = examState.ei;
-        var exam = exams[ei] || null;
-        var qs = (exam && exam.questions) ? exam.questions : [];
         var pct = progressPct(s, c);
+        var qs = exam ? exam.questions : [];
+        var backHash = (opts && opts.back) || s.id;
+        var tab = (opts && opts.tab) || 'exam';
 
         var head = '<div class="rd">'
             + '<div class="rd-head">'
             + '<button type="button" class="rd-back" id="back">→</button>'
-            + '<h1 class="rd-title">' + esc(exam ? exam.title : 'اختبر نفسك') + '</h1>'
+            + '<h1 class="rd-title">' + esc(exam ? (exam.title || 'امتحان') : 'امتحان') + '</h1>'
             + '<p class="rd-sub">' + wordAr(qs.length) + ' أسئلة · صحّح مرة واحدة</p>'
             + '</div>';
 
-        if (exams.length > 1) {
-            head += '<div class="rd-parts">' + exams.map(function (e, i) {
-                return '<button type="button" data-exam="' + i + '" class="' + (i === ei ? 'on' : '') + '">امتحان ' + (i === 0 ? 'أ' : 'ب') + '</button>';
-            }).join('') + '</div>';
-        }
-
         if (!qs.length) {
-            view.innerHTML = head + '<div class="ex-list"><div class="ex-q"><p class="rd-p">امتحانات الجزء ده لسه مجتش.</p></div></div></div>' + tabBar(s, 'exam', pct);
-            document.getElementById('back').addEventListener('click', function () { go(s.id + '/exam'); });
+            view.innerHTML = head + '<div class="ex-list"><div class="ex-q"><p class="rd-p">الامتحان ده لسه مجاش.</p></div></div></div>'
+                + tabBar(s, tab, pct);
+            document.getElementById('back').addEventListener('click', function () { go(backHash); });
             wireTab(s);
             return;
         }
 
         var body = qs.map(function (q, i) {
-            var key = ansKey(s, part, q);
-            return '<div class="ex-q">'
+            var k = ansKey(s, exam, q, i);
+            var val = loadAns(k);
+            var input;
+            if (q.type === 'essay') {
+                input = '<textarea class="tf-answer" id="a' + i + '" placeholder="اكتب إجابتك هنا...">' + esc(val) + '</textarea>';
+            } else if (q.type === 'fill') {
+                input = '<input type="text" class="tf-answer tf-fill" id="a' + i + '" placeholder="اكتب الكلمة الناقصة..." value="' + esc(val) + '">';
+            } else {
+                input = choiceHTML(q, i, val);
+            }
+            return '<div class="ex-q" data-q="' + i + '">'
                 + '<div class="ex-qh"><span class="ex-num' + (i + 1 === 5 ? ' word' : '') + '">' + ordOrAr(i + 1) + '</span>'
-                + '<h2 class="ex-qt">' + esc(q.question) + '</h2></div>'
-                + '<textarea class="tf-answer" id="a' + i + '" placeholder="اكتب إجابتك هنا...">' + esc(loadAns(key)) + '</textarea>'
+                + '<h2 class="ex-qt">' + esc(q.prompt) + '<span class="ex-qtype">' + Q_TYPES[q.type] + '</span></h2></div>'
+                + input
                 + '<div class="ex-res" id="r' + i + '"></div>'
                 + '</div>';
         }).join('');
@@ -1678,38 +1833,62 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             + '<button type="button" class="rd-end-b" id="gradeall" style="margin-top:16px">صحّح كل الأسئلة</button>'
             + '<div id="total"></div>'
             + '</div>'
-            + tabBar(s, 'exam', pct);
+            + tabBar(s, tab, pct);
 
-        document.getElementById('back').addEventListener('click', function () { go(s.id + '/exam'); });
-        Array.prototype.forEach.call(view.querySelectorAll('[data-exam]'), function (btn) {
-            btn.addEventListener('click', function () {
-                examState.ei = parseInt(btn.getAttribute('data-exam'), 10) || 0;
-                paint();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            });
-        });
+        document.getElementById('back').addEventListener('click', function () { go(backHash); });
         wireTab(s);
 
         qs.forEach(function (q, i) {
-            var ta = document.getElementById('a' + i);
-            var key = ansKey(s, part, q);
-            ta.addEventListener('input', function () { saveAns(key, ta.value); });
+            var k = ansKey(s, exam, q, i);
+            if (q.type === 'essay' || q.type === 'fill') {
+                var el = document.getElementById('a' + i);
+                if (el) el.addEventListener('input', function () { saveAns(k, el.value); });
+                return;
+            }
+            var wrap = view.querySelector('.ex-q[data-q="' + i + '"]');
+            Array.prototype.forEach.call(wrap.querySelectorAll('.ex-opt'), function (btn) {
+                btn.addEventListener('click', function () {
+                    var v = btn.getAttribute('data-opt');
+                    if (v === null) v = btn.getAttribute('data-tf');
+                    saveAns(k, v);
+                    Array.prototype.forEach.call(wrap.querySelectorAll('.ex-opt'), function (b) { b.classList.remove('on'); });
+                    btn.classList.add('on');
+                    document.getElementById('r' + i).innerHTML = '';
+                });
+            });
         });
 
         document.getElementById('gradeall').addEventListener('click', function () {
             var graded = 0, sum = 0;
             qs.forEach(function (q, i) {
-                var ta = document.getElementById('a' + i);
                 var wrap = document.getElementById('r' + i);
-                var a = ta.value.trim();
-                if (!a) { wrap.innerHTML = '<p class="tf-lock">مفيش إجابة على السؤال ده.</p>'; return; }
-                var g = gradeAnswer(q, a);
-                graded++;
-                sum += g.pct;
-                wrap.innerHTML = resultHTML(g, q);
+                var raw = '';
+                if (q.type === 'essay' || q.type === 'fill') {
+                    var el = document.getElementById('a' + i);
+                    raw = el ? el.value.trim() : '';
+                } else {
+                    raw = loadAns(ansKey(s, exam, q, i));
+                }
+                if (!raw && raw !== '0') { wrap.innerHTML = '<p class="tf-lock">مفيش إجابة على السؤال ده.</p>'; return; }
+                if (q.type === 'essay') {
+                    var g = gradeAnswer(q, raw);
+                    graded++;
+                    sum += g.pct;
+                    wrap.innerHTML = resultHTML(g, q);
+                } else if (q.type === 'fill') {
+                    var gf = gradeFill(q, raw);
+                    graded++;
+                    sum += gf.pct;
+                    wrap.innerHTML = simpleResultHTML(q, gf);
+                } else {
+                    var gc = gradeChoice(q, raw);
+                    graded++;
+                    sum += gc.pct;
+                    wrap.innerHTML = simpleResultHTML(q, gc);
+                }
             });
             var out = document.getElementById('total');
-            if (!graded) { toast('اكتب إجابة على سؤال واحد على الأقل.'); return; }
+            if (!graded) { toast('جاوب على سؤال واحد على الأقل.'); return; }
             var avg = Math.round(sum / graded);
             if (exam && exam.id) saveScore(s, exam.id, avg);
             out.innerHTML = '<div class="ex-total"><b>' + pctText(avg) + '</b>'
@@ -1731,11 +1910,19 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         if (!s) return { name: 'welcome' };
         if (seg.length === 1) return { name: 'subject', id: s.id };
         var kind = seg[1];
+        if (kind === 'partexam') {
+            var pp = parseInt(seg[2], 10);
+            if (isNaN(pp) || pp < 1) pp = 1;
+            var ct = seg[3] || 'explanation';
+            if (!SECTIONS[CT_ROUTE[ct] || '']) ct = 'explanation';
+            return { name: 'partexam', id: s.id, part: pp - 1, ctype: ct };
+        }
         if (!SECTIONS[kind] && kind !== 'exam') return { name: 'subject', id: s.id };
-        if (kind === 'exam' && seg.length === 2) return { name: 'exams', id: s.id };
+        if (kind === 'exam' && seg.length === 2) return { name: 'finals', id: s.id };
         var p = parseInt(seg[2], 10);
         if (isNaN(p) || p < 1) p = 1;
-        return { name: kind === 'exam' ? 'exam' : 'reader', id: s.id, kind: kind, part: p - 1 };
+        if (kind === 'exam') return { name: 'final', id: s.id, part: p - 1 };
+        return { name: 'reader', id: s.id, kind: kind, part: p - 1 };
     }
 
     function subjectById(id) {
@@ -1754,8 +1941,17 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             if (!s) { renderWelcome(); return; }
             if (route.name === 'subject') renderSubject(s, now);
             else if (route.name === 'reader') { reader.part = route.part; renderReader(s, route); }
-            else if (route.name === 'exams') { renderExams(s); }
-            else if (route.name === 'exam') { examState.part = route.part; renderExam(s, route); }
+            else if (route.name === 'finals') { renderFinals(s); }
+            else if (route.name === 'final') {
+                var fl = finalExamsOf(contentOf(s.id));
+                renderExamPage(s, fl[route.part] || null, { back: s.id + '/exam', tab: 'exam' });
+            }
+            else if (route.name === 'partexam') {
+                renderExamPage(s, examForPart(contentOf(s.id), route.part + 1, route.ctype), {
+                    back: s.id + '/' + (CT_ROUTE[route.ctype] || 'explain') + '/' + (route.part + 1),
+                    tab: 'sky'
+                });
+            }
         }
     }
 
