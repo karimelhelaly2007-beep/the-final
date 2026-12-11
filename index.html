@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.46';
+    var V = '2026-12-13.47';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1097,6 +1097,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             if (idx >= total) return Promise.resolve();
             var f = BOOK_FILES[idx++];
             return fetch(f, { cache: 'no-store' }).then(function (r) {
+                if (r && r.status === 404) { done++; paint(); return; }
                 if (!r || !r.ok) { fail++; paint(); return; }
                 return r.clone().blob().then(function (b) { bytes += b.size; }).then(function () {
                     return cacheP.then(function (c) { return c ? c.put(f, r) : null; });
