@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.85';
+    var V = '2026-12-13.86';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1913,6 +1913,7 @@ html.light .tf-link { color: #0f766e; }
                         body: [{ student_id: ADMDET, subject_id: sid, allowed: allow }]
                     }).then(function (r4) {
                         if (!r4.ok) { b.disabled = false; return; }
+                        logAct(allow ? 'subject_open' : 'subject_close', { student: ADMDET, subject: sid });
                         admStudent(ADMDET);
                     });
                 });
@@ -2070,6 +2071,12 @@ html.light .tf-link { color: #0f766e; }
                 admExams();
             });
         });
+    }
+
+    function logAct(action, detail) {
+        try {
+            admCall('/rest/v1/rpc/admin_log', { method: 'POST', body: { p_action: action, p_detail: detail || {} } }).catch(function () {});
+        } catch (e) {}
     }
 
     function admStats() {
@@ -2274,6 +2281,7 @@ html.light .tf-link { color: #0f766e; }
             admCall('/rest/v1/broadcast', { method: 'POST', prefer: 'return=minimal', body: [{ body: txt }] }).then(function (r) {
                 b.disabled = false;
                 if (!r.ok) { err.textContent = 'مش قادر أنشر — جرّب تاني'; return; }
+                logAct('broadcast', { body: txt.slice(0, 80) });
                 document.getElementById('bc-body').value = '';
                 err.textContent = 'اتنشرت';
                 loadList();
@@ -2363,6 +2371,7 @@ html.light .tf-link { color: #0f766e; }
                     er2.textContent = 'بيحفظ…';
                     admCall('/rest/v1/rpc/admin_student_update', { method: 'POST', body: { target: ADMEDIT, new_name: nm, new_phone: ph } }).then(function (r3) {
                         if (!r3.ok) { edSave.disabled = false; er2.textContent = (r3.data && r3.data.message) || 'مش قادر أحفظ — جرّب تاني'; return; }
+                        logAct('student_edit', { name: nm, phone: ph });
                         ADMEDIT = ''; admUsers();
                     });
                 });
@@ -3065,6 +3074,88 @@ html.light .tf-link { color: #0f766e; }
         return out;
     }
 
+    function planKindWord(k) {
+        return ({ study: 'مذاكرة', lecture: 'محاضرة', gym: 'جيم', exam: 'امتحان', other: 'حاجة تانية' })[k] || 'حاجة';
+    }
+    function planWhen(iso) {
+        var d = new Date(iso);
+        var days = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+        var h = d.getHours(), m = d.getMinutes();
+        var ap = h < 12 ? 'ص' : 'م';
+        var hh = h % 12; if (!hh) hh = 12;
+        return days[d.getDay()] + ' · ' + ar(hh) + ':' + ar(m) + ' ' + ap;
+    }
+    function renderPlan() {
+        var sess = getSess();
+        var pct = progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id));
+        if (!sess || !sess.token) {
+            view.innerHTML = '<div class="tf-prog"><header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">جدولي</h1>'
+                + '<p>سجّل دخولك الأول عشان نحفظ جدولك.</p></header>'
+                + '<button type="button" class="tf-save" id="pl-login">ادخل</button></div>' + tabBar(SUBJECTS[0], 'account', pct);
+            wireTab(SUBJECTS[0]);
+            document.getElementById('pl-login').addEventListener('click', function () { go('login'); });
+            return;
+        }
+        view.innerHTML = '<div class="tf-prog"><header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">جدولي</h1>'
+            + '<p>محاضرات، جيم، مذاكرة — ونفكّرك بكل حاجة</p></header>'
+            + '<div class="ad-row" style="display:block">'
+            + '<label class="tf-field"><span>النوع</span><select id="pl-kind" style="width:100%">'
+            + '<option value="study">مذاكرة</option><option value="lecture">محاضرة</option><option value="gym">جيم</option>'
+            + '<option value="exam">امتحان</option><option value="other">حاجة تانية</option></select></label>'
+            + '<label class="tf-field"><span>الاسم</span><input id="pl-title" type="text" placeholder="مثال: مذاكرة السياسة — الجزء ٢"></label>'
+            + '<label class="tf-field"><span>الميعاد</span><input id="pl-when" type="datetime-local"></label>'
+            + '<button type="button" class="tf-save" id="pl-add" style="margin-top:8px">ضيف للجدول</button>'
+            + '<p class="tf-err" id="pl-err"></p></div>'
+            + '<div id="pl-list"></div></div>' + tabBar(SUBJECTS[0], 'account', pct);
+        wireTab(SUBJECTS[0]);
+        function loadList() {
+            sbCall('/rest/v1/schedule?select=id,kind,title,starts_at&order=starts_at.asc&limit=100', { token: sess.token }).then(function (r) {
+                var host = document.getElementById('pl-list');
+                if (!host) return;
+                var rows = (r && r.data) || [];
+                var now = Date.now();
+                var up = rows.filter(function (x) { return new Date(x.starts_at).getTime() > now - 3600000; });
+                host.innerHTML = up.length
+                    ? '<p class="ad-count">اللي جاي</p>' + up.map(function (x) {
+                        return '<div class="ad-row"><div class="ad-main"><b>' + esc(x.title || planKindWord(x.kind)) + '</b>'
+                            + '<span>' + planKindWord(x.kind) + ' · ' + planWhen(x.starts_at) + '</span></div>'
+                            + '<div class="ad-acts"><button type="button" class="ad-btn danger" data-pldel="' + x.id + '">شيل</button></div></div>';
+                    }).join('')
+                    : '<p class="tf-sub">جدولك فاضي — ضيف أول حاجة فوق.</p>';
+                Array.prototype.forEach.call(host.querySelectorAll('[data-pldel]'), function (b) {
+                    b.addEventListener('click', function () {
+                        b.disabled = true;
+                        sbCall('/rest/v1/schedule?id=eq.' + encodeURIComponent(b.getAttribute('data-pldel')), { method: 'DELETE', token: sess.token, prefer: 'return=minimal' })
+                            .then(function () { loadList(); });
+                    });
+                });
+            });
+        }
+        loadList();
+        document.getElementById('pl-add').addEventListener('click', function () {
+            var kind = document.getElementById('pl-kind').value;
+            var title = (document.getElementById('pl-title').value || '').trim();
+            var when = document.getElementById('pl-when').value;
+            var err = document.getElementById('pl-err');
+            if (!when) { err.textContent = 'حدد الميعاد'; return; }
+            var iso = new Date(when).toISOString();
+            var b = document.getElementById('pl-add');
+            b.disabled = true;
+            err.textContent = 'بيحفظ…';
+            sbCall('/rest/v1/schedule', {
+                method: 'POST', token: sess.token, prefer: 'return=minimal',
+                body: [{ student_id: sess.uid, kind: kind, title: title, starts_at: iso }]
+            }).then(function (r) {
+                b.disabled = false;
+                if (!r.ok) { err.textContent = 'مش قادر أحفظ — جرّب تاني'; return; }
+                document.getElementById('pl-title').value = '';
+                document.getElementById('pl-when').value = '';
+                err.textContent = 'اتضاف';
+                loadList();
+            });
+        });
+    }
+
     function renderAccount() {
         var missing = SUBJECTS.filter(function (x) { return !contentOf(x.id); });
         if (missing.length) {
@@ -3115,6 +3206,7 @@ html.light .tf-link { color: #0f766e; }
             + '<div class="ad-row" style="display:block;margin-top:14px"><b>تذكير المذاكرة</b>'
             + '<p class="tf-sub">لما يبقى فيه امتحان قريب ونسبتك فيه لسه قليلة، هنفكّرك أول ما تفتح الموقع أو التطبيق.</p>'
             + '<button type="button" class="tf-save" id="rem-toggle" style="margin-top:8px">' + (on ? 'التذكير شغال — اقفله' : 'التذكير مقفول — شغّله') + '</button></div>'
+            + '<button type="button" class="tf-save" id="go-plan" style="margin-top:12px" onclick="location.hash=\'#plan\'">جدولي · مواعيدك وتفكيراتك</button>'
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
             + tabBar(SUBJECTS[0], 'account', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
@@ -3236,6 +3328,28 @@ html.light .tf-link { color: #0f766e; }
         wireTab(SUBJECTS[0]);
     }
 
+    function mountPlanNudge() {
+        var old = document.getElementById('planNudge');
+        if (old) old.remove();
+        var sess = getSess();
+        if (!sess || !sess.token) return;
+        sbCall('/rest/v1/schedule?select=kind,title,starts_at&order=starts_at.asc&limit=20', { token: sess.token }).then(function (r) {
+            var rows = (r && r.data) || [];
+            var now = Date.now();
+            var next = rows.filter(function (x) { return new Date(x.starts_at).getTime() > now; })[0];
+            if (!next) return;
+            var mins = Math.round((new Date(next.starts_at).getTime() - now) / 60000);
+            if (mins > 180) return;
+            if (document.getElementById('planNudge')) return;
+            var d = document.createElement('div');
+            d.id = 'planNudge';
+            d.style.cssText = 'margin:10px 0;padding:12px 14px;border-radius:14px;background:rgba(123,92,255,.16);border:1px solid rgba(123,92,255,.35);font-size:14px;line-height:1.7';
+            d.textContent = (mins <= 60 ? 'فاضلك ' + numOrWord(Math.max(1, mins)) + ' دقيقة و' : 'بعد شوية عندك ') + (next.title || planKindWord(next.kind)) + ' — ' + planWhen(next.starts_at);
+            var host = document.querySelector('.tf-prog') || document.body;
+            host.insertBefore(d, host.firstChild ? host.firstChild.nextSibling : null);
+        }).catch(function () {});
+    }
+
     function mountBroadcast() {
         var old = document.getElementById('bcBanner');
         if (old) old.remove();
@@ -3320,6 +3434,7 @@ html.light .tf-link { color: #0f766e; }
         }
         wireTab(SUBJECTS[0]);
         mountBroadcast();
+        mountPlanNudge();
     }
 
     /* ---------- subject ---------- */
@@ -4393,6 +4508,7 @@ html.light .tf-link { color: #0f766e; }
         if (seg[0] === 'exams') return { name: 'exams' };
         if (seg[0] === 'login') return { name: 'login' };
         if (seg[0] === 'account') return { name: 'account' };
+        if (seg[0] === 'plan') return { name: 'plan' };
         var s = subjectById(seg[0]);
         if (!s) return { name: 'welcome' };
         if (seg.length === 1) return { name: 'subject', id: s.id };
@@ -4443,6 +4559,7 @@ html.light .tf-link { color: #0f766e; }
         else if (route.name === 'progress') renderProgress();
         else if (route.name === 'exams') renderExams();
         else if (route.name === 'account') renderAccount();
+        else if (route.name === 'plan') renderPlan();
         else if (route.name === 'login') renderLogin();
         else if (route.name === 'sky') renderSky(now);
         else {
