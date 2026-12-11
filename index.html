@@ -280,6 +280,7 @@ body {
     border-color: #eafffb;
     box-shadow: 0 0 0 6px rgba(127, 231, 218, 0.14);
 }
+.tf-step-num.word { width: auto; min-width: 32px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; white-space: nowrap; }
 .tf-step-text { display: flex; flex-direction: column; gap: 5px; padding-top: 5px; }
 .tf-step-text b { font-size: 13px; font-weight: 700; }
 .tf-step-text span { font-size: 10.5px; color: rgba(233, 233, 246, 0.45); }
@@ -531,6 +532,7 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
 .ex-rows { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
 .ex-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: right; background: linear-gradient(180deg, rgba(24,27,44,.92), rgba(13,15,26,.94)); border: 0; border-radius: 18px; padding: 14px 14px; font-family: inherit; cursor: pointer; box-shadow: 0 10px 26px rgba(0,0,0,.32); }
 .ex-num { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: rgba(45,212,191,.14); color: #5eead4; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.ex-num.word { width: auto; min-width: 30px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; }
 .ex-info { flex: 1 1 auto; min-width: 0; }
 .ex-info b { display: block; font-size: 13.5px; color: #f2f0fb; font-weight: 700; line-height: 1.6; }
 .ex-info span { display: block; margin-top: 4px; font-size: 11px; color: rgba(237,234,247,.45); }
@@ -696,6 +698,21 @@ html.light .ex-total b { color: #0f766e; }
         return s.split('').map(function (d) { return AR[Number(d)] || d; }).join('');
     }
 
+    /* ٥ reads like ٠ at small sizes, so a lone five is spelled out. */
+    function numOrWord(n) {
+        n = Math.floor(n);
+        return n === 5 ? 'خمسة' : ar(n, 1);
+    }
+    function ordOrAr(n) {
+        return n === 5 ? 'الخامس' : ar(n, 1);
+    }
+    function partLabel(i) {
+        return 'الجزء ' + ordOrAr(i + 1);
+    }
+    function pctText(v) {
+        return numOrWord(v) + '٪';
+    }
+
     function esc(t) {
         return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -812,7 +829,7 @@ html.light .ex-total b { color: #0f766e; }
             { title: 'اختبر نفسك', kind: examCount ? (wordAr(examCount) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam' }
         ]).map(function (step, i) {
             var live = !!(step.go || step.href || step.bookKey);
-            var inner = '<span class="tf-step-num">' + ar(i + 1, 1) + '</span>'
+            var inner = '<span class="tf-step-num' + (i + 1 === 5 ? ' word' : '') + '">' + ordOrAr(i + 1) + '</span>'
                 + '<span class="tf-step-text"><b>' + step.title + '</b><span>'
                 + (step.imp ? impBadge({ importance: step.imp }) + ' ' : '') + step.kind + '</span></span>';
             if (!live) return '<li><button type="button" class="tf-step-btn" disabled>' + inner + '</button></li>';
@@ -857,7 +874,7 @@ html.light .ex-total b { color: #0f766e; }
         if (!c || !c.parts || c.parts.length < 2) return '';
         return '<nav class="tf-parts" aria-label="الأجزاء">' + c.parts.map(function (p, i) {
             return '<button type="button" class="tf-chip' + (i === active ? ' on' : '') + '" data-part="' + (i + 1) + '">'
-                + esc(p.title || ('الجزء ' + ar(i + 1, 1))) + '</button>';
+                + esc(p.title || partLabel(i)) + '</button>';
         }).join('') + '</nav>';
     }
 
@@ -970,7 +987,7 @@ html.light .ex-total b { color: #0f766e; }
         return '<nav class="tf-filters" aria-label="فلتر الأهمية">' + order.map(function (pair) {
             if (pair[0] !== 'all' && !counts[pair[0]]) return '';
             return '<button type="button" class="tf-fchip' + (active === pair[0] ? ' on' : '') + '" data-f="' + pair[0] + '">'
-                + pair[1] + ' <b>' + ar(counts[pair[0]], 1) + '</b></button>';
+                + pair[1] + ' <b>' + numOrWord(counts[pair[0]]) + '</b></button>';
         }).join('') + '</nav>';
     }
 
@@ -1005,7 +1022,7 @@ html.light .ex-total b { color: #0f766e; }
         return '<nav class="rd-filters" aria-label="فلتر الأهمية">' + order.map(function (pair) {
             if (pair[0] !== 'all' && !counts[pair[0]]) return '';
             return '<button type="button" class="rd-f' + (active === pair[0] ? ' on' : '') + '" data-f="' + pair[0] + '">'
-                + pair[1] + ' ' + ar(counts[pair[0]], 1) + '</button>';
+                + pair[1] + ' ' + numOrWord(counts[pair[0]]) + '</button>';
         }).join('') + '</nav>';
     }
 
@@ -1013,7 +1030,7 @@ html.light .ex-total b { color: #0f766e; }
         if (!c || !c.parts || c.parts.length < 2) return '';
         return '<nav class="rd-parts" aria-label="الأجزاء">' + c.parts.map(function (p, i) {
             return '<button type="button" class="' + (i === active ? 'on' : '') + '" data-part="' + (i + 1) + '">'
-                + 'الجزء ' + ar(i + 1, 1) + '</button>';
+                + partLabel(i) + '</button>';
         }).join('') + '</nav>';
     }
 
@@ -1025,7 +1042,7 @@ html.light .ex-total b { color: #0f766e; }
     };
 
     function tabBar(s, active, pct) {
-        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + ar(pct || 0, 1) + '٪'], ['exam', 'الاختبارات'], ['night', 'الوضع الليلي']];
+        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + pctText(pct || 0)], ['exam', 'الاختبارات'], ['night', 'الوضع الليلي']];
         return '<nav class="rd-tab">' + items.map(function (it) {
             var cls = (it[0] === active) ? ' on' : '';
             var lbl = (it[0] === 'progress') ? ' id="tabpct"' : '';
@@ -1101,7 +1118,7 @@ html.light .ex-total b { color: #0f766e; }
             exams.forEach(function (e) { qs += (e.questions || []).length; });
             return '<div class="rd-end">'
                 + '<div class="rd-end-t">خلصت ' + esc(partTitle) + '</div>'
-                + '<div class="rd-end-p">خلّصت ' + ar(progressPct(s, c), 1) + '٪ من المادة</div>'
+                + '<div class="rd-end-p">خلّصت ' + pctText(progressPct(s, c)) + ' من المادة</div>'
                 + '<div class="rd-end-s">امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط</div>'
                 + '<button type="button" class="rd-end-b" id="goexam">خش امتحن</button>'
                 + '</div>';
@@ -1110,8 +1127,8 @@ html.light .ex-total b { color: #0f766e; }
         function sync() {
             if (part) markRead(s, part.id, route.kind, allPages.indexOf(pages[reader.page]));
             var tp = document.getElementById('tabpct');
-            if (tp) tp.textContent = 'التقدم ' + ar(progressPct(s, c), 1) + '٪';
-            pageno.textContent = 'صفحة ' + ar(reader.page + 1, 1) + ' من ' + ar(pages.length, 1);
+            if (tp) tp.textContent = 'التقدم ' + pctText(progressPct(s, c));
+            pageno.textContent = 'صفحة ' + numOrWord(reader.page + 1) + ' من ' + numOrWord(pages.length);
             hint.textContent = (reader.page === pages.length - 1) ? 'آخر صفحة في الجزء' : '';
             bar.style.width = Math.round(((reader.page + 1) / pages.length) * 100) + '%';
             prev.disabled = reader.page === 0;
@@ -1284,7 +1301,7 @@ html.light .ex-total b { color: #0f766e; }
         var pct = totalW ? Math.round((gotW / totalW) * 100) : 0;
         var words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
         var wordNote = '';
-        if (q.min_words && words < q.min_words) wordNote = 'إجابتك ' + ar(words, 1) + ' كلمة، والمطلوب ' + ar(q.min_words, 1) + ' على الأقل.';
+        if (q.min_words && words < q.min_words) wordNote = 'إجابتك ' + numOrWord(words) + ' كلمة، والمطلوب ' + numOrWord(q.min_words) + ' على الأقل.';
         return { pct: pct, rows: rows, wordNote: wordNote, derived: derived, words: words };
     }
 
@@ -1295,7 +1312,7 @@ html.light .ex-total b { color: #0f766e; }
             : (g.pct >= 40 ? 'إجابتك متوسطة · فيه نقط ناقصة' : 'إجابتك بعيدة عن نقاط التصحيح');
         var h = '<div class="tf-result ' + cls + '" id="result">'
             + '<div class="tf-verdict">'
-            + '<span class="tf-pct">' + ar(g.pct, 1) + '٪</span>'
+            + '<span class="tf-pct">' + pctText(g.pct) + '</span>'
             + '<span class="tf-vtxt">' + label + '</span></div>'
             + '<div class="tf-bar"><i style="width:' + g.pct + '%"></i></div>'
             + '<ul class="tf-points">';
@@ -1341,7 +1358,7 @@ html.light .ex-total b { color: #0f766e; }
         if (!exams || exams.length < 2) return '';
         return '<nav class="tf-parts" aria-label="الامتحانات">' + exams.map(function (e, i) {
             return '<button type="button" class="tf-chip' + (i === ei ? ' on' : '') + '" data-exam="' + i + '">'
-                + esc(e.title || ('امتحان ' + ar(i + 1, 1))) + '</button>';
+                + esc(e.title || ('امتحان ' + ordOrAr(i + 1))) + '</button>';
         }).join('') + '</nav>';
     }
 
@@ -1393,11 +1410,11 @@ html.light .ex-total b { color: #0f766e; }
             ex.forEach(function (e) { qs += (e.questions || []).length; });
             var b = 0;
             ex.forEach(function (e) { if (Number(sc[e.id]) > b) b = Number(sc[e.id]); });
-            var chip = b ? ('٪' + ar(b, 1)) : 'ابدأ';
+            var chip = b ? pctText(b) : 'ابدأ';
             var cls = b ? 'done' : 'start';
             var meta = wordAr(qs) + ' أسئلة · ' + (ex.length > 1 ? 'امتحانين' : 'امتحان واحد');
             return '<button type="button" class="ex-row" data-go2="' + s.id + '/exam/' + (i + 1) + '">'
-                + '<span class="ex-num">' + ar(i + 1, 1) + '</span>'
+                + '<span class="ex-num' + (i + 1 === 5 ? ' word' : '') + '">' + ordOrAr(i + 1) + '</span>'
                 + '<span class="ex-info"><b>' + esc(p.title || '') + '</b><span>' + meta + '</span></span>'
                 + '<span class="ex-chip ' + cls + '">' + chip + '</span></button>';
         }).join('');
@@ -1409,8 +1426,8 @@ html.light .ex-total b { color: #0f766e; }
             + '<p class="rd-sub">الاختبارات · ' + wordAr(total) + ' امتحانات</p>'
             + '</div>'
             + '<div class="ex-tiles">'
-            + '<div class="ex-tile"><b class="sm">خلصت ' + ar(done, 1) + ' من ' + ar(total, 1) + '</b><span>امتحانات المادة</span></div>'
-            + '<div class="ex-tile"><b>' + (best ? '٪' + ar(best, 1) : '—') + '</b><span>أفضل نتيجة</span></div>'
+            + '<div class="ex-tile"><b class="sm">خلصت ' + numOrWord(done) + ' من ' + numOrWord(total) + '</b><span>امتحانات المادة</span></div>'
+            + '<div class="ex-tile"><b>' + (best ? pctText(best) : '—') + '</b><span>أفضل نتيجة</span></div>'
             + '</div>'
             + '<p class="ex-line">كل امتحان على جزء واحد من المادة، والأسئلة من الجزء ده بس.</p>'
             + '<div class="ex-rows">' + rows + '</div>'
@@ -1457,7 +1474,7 @@ html.light .ex-total b { color: #0f766e; }
         var body = qs.map(function (q, i) {
             var key = ansKey(s, part, q);
             return '<div class="ex-q">'
-                + '<div class="ex-qh"><span class="ex-num">' + ar(i + 1, 1) + '</span>'
+                + '<div class="ex-qh"><span class="ex-num' + (i + 1 === 5 ? ' word' : '') + '">' + ordOrAr(i + 1) + '</span>'
                 + '<h2 class="ex-qt">' + esc(q.question) + '</h2></div>'
                 + '<textarea class="tf-answer" id="a' + i + '" placeholder="اكتب إجابتك هنا...">' + esc(loadAns(key)) + '</textarea>'
                 + '<div class="ex-res" id="r' + i + '"></div>'
@@ -1503,8 +1520,8 @@ html.light .ex-total b { color: #0f766e; }
             if (!graded) { toast('اكتب إجابة على سؤال واحد على الأقل.'); return; }
             var avg = Math.round(sum / graded);
             if (exam && exam.id) saveScore(s, exam.id, avg);
-            out.innerHTML = '<div class="ex-total"><b>' + ar(avg, 1) + '٪</b>'
-                + '<span>نتيجتك في الامتحان ده · ' + ar(graded, 1) + ' من ' + ar(qs.length, 1) + ' سؤال</span></div>';
+            out.innerHTML = '<div class="ex-total"><b>' + pctText(avg) + '</b>'
+                + '<span>نتيجتك في الامتحان ده · ' + numOrWord(graded) + ' من ' + numOrWord(qs.length) + ' سؤال</span></div>';
             document.getElementById('gradeall').textContent = 'صحّح تاني';
             out.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
