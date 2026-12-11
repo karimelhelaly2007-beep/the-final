@@ -427,7 +427,7 @@ body {
 .tf-model summary { font-size: 12px; cursor: pointer; color: #edeaf7; }
 .tf-model p { margin: 11px 0 0; font-size: 12.5px; line-height: 2; color: rgba(237, 234, 247, 0.8); }
 .tf-toast {
-    position: fixed; inset-inline: 16px; bottom: 20px; z-index: 50; padding: 13px 16px; border-radius: 14px;
+    position: fixed; inset-inline: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 50; padding: 13px 16px; border-radius: 14px;
     background: #101728; border: 1px solid rgba(255, 255, 255, 0.16); color: #edeaf7;
     font-size: 12.5px; line-height: 1.7; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
     opacity: 0; transform: translateY(10px); transition: opacity 0.2s, transform 0.2s;
@@ -620,6 +620,30 @@ html.light .ex-total b { color: #0f766e; }
 html.light .ex-total span { color: rgba(20,22,31,.55); }
 html.light .ex-total b { color: #0f766e; }
 
+/* ---------- one part on one page ---------- */
+.rd-page { padding-top: 2px; }
+.rd-page + .rd-page { border-top: 1px solid rgba(255,255,255,.07); margin-top: 26px; padding-top: 22px; }
+.rd-phead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.rd-pnum { font-size: 10.5px; color: rgba(237,234,247,.42); }
+.rd-bm { width: 30px; height: 30px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: rgba(237,234,247,.55); cursor: pointer; }
+.rd-bm svg { width: 15px; height: 15px; }
+.rd-bm.on { color: #06302b; background: linear-gradient(180deg,#5eead4,#2dd4bf); border-color: transparent; }
+.rd-nextpart { width: 100%; margin-top: 14px; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; padding: 15px 16px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); color: #edeaf7; font-family: inherit; text-align: start; cursor: pointer; }
+.rd-nextpart span { font-size: 10.5px; color: rgba(237,234,247,.45); }
+.rd-nextpart b { font-size: 13px; font-weight: 700; }
+.tf-resume { display: flex; flex-direction: column; gap: 5px; width: 100%; margin: 16px 0 0; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(45,212,191,.45); background: rgba(45,212,191,.07); color: #edeaf7; font-family: inherit; text-align: start; cursor: pointer; }
+.tf-resume b { font-size: 13.5px; font-weight: 700; color: #5eead4; }
+.tf-resume span { font-size: 11px; color: rgba(237,234,247,.55); line-height: 1.7; }
+html.light .rd-page + .rd-page { border-top-color: rgba(20,22,31,.08); }
+html.light .rd-pnum { color: rgba(20,22,31,.45); }
+html.light .rd-bm { background: rgba(20,22,31,.04); border-color: rgba(20,22,31,.12); color: rgba(20,22,31,.5); }
+html.light .rd-bm.on { color: #fff; background: #0d9488; border-color: transparent; }
+html.light .rd-nextpart { background: #fff; border-color: rgba(20,22,31,.1); color: #14161f; box-shadow: 0 8px 22px rgba(15,23,42,.06); }
+html.light .rd-nextpart span { color: rgba(20,22,31,.5); }
+html.light .tf-resume { background: rgba(13,148,136,.06); border-color: rgba(13,148,136,.4); color: #14161f; }
+html.light .tf-resume b { color: #0f766e; }
+html.light .tf-resume span { color: rgba(20,22,31,.55); }
+
 </style>
 </head>
 <body>
@@ -749,7 +773,8 @@ html.light .ex-total b { color: #0f766e; }
 
     var view = document.getElementById('view');
     var lastKey = null;
-    var reader = { part: 0, page: 0 };
+    var reader = { part: 0, page: 0, filter: 'all' };
+    var pendingScroll = null;
     var examState = { part: 0, ei: 0, qi: 0 };
 
     function contentOf(id) {
@@ -792,11 +817,20 @@ html.light .ex-total b { color: #0f766e; }
                 + '</span></button></li>';
         }).join('');
 
+        var lastId = null;
+        try { lastId = localStorage.getItem('tf-mark-last'); } catch (e) {}
+        var lastS = lastId ? subjectById(lastId) : null;
+        var lastMark = lastS ? loadMark(lastS) : null;
+        var skyResume = (lastS && lastMark)
+            ? '<button type="button" class="tf-resume" id="resume"><b>كمّل من حيث ما وقفت</b><span>' + esc(lastS.name) + ' · ' + esc(lastMark.label || '') + '</span></button>'
+            : '';
+
         view.innerHTML = '<div class="tf-sky">'
             + '<header class="tf-sky-head">'
             + '<h1 class="tf-wordmark tf-wordmark-small">The Final</h1>'
             + '<p>٩ مواد · مرتّبة بالأقرب للامتحان</p>'
             + '</header>'
+            + skyResume
             + '<ul class="tf-flow">' + rows + '</ul>'
             + '<p class="tf-note">التواريخ من جدول الكلية، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
             + '</div>'
@@ -805,6 +839,13 @@ html.light .ex-total b { color: #0f766e; }
         Array.prototype.forEach.call(view.querySelectorAll('.tf-row-btn'), function (btn) {
             btn.addEventListener('click', function () { go(btn.getAttribute('data-id')); });
         });
+        var rb = document.getElementById('resume');
+        if (rb && lastS && lastMark) {
+            rb.addEventListener('click', function () {
+                pendingScroll = lastMark.idx;
+                go(lastS.id + '/' + lastMark.kind + '/' + (lastMark.part + 1));
+            });
+        }
         wireTab(SUBJECTS[0]);
     }
 
@@ -838,6 +879,11 @@ html.light .ex-total b { color: #0f766e; }
             return '<li><button type="button" class="tf-step-btn live" data-go="' + step.go + '">' + inner + '</button></li>';
         }).join('');
 
+        var mk = loadMark(s);
+        var resumeHTML = mk
+            ? '<button type="button" class="tf-resume" id="resume"><b>كمّل من حيث ما وقفت</b><span>' + esc(mk.label || '') + '</span></button>'
+            : '';
+
         var note = partCount
             ? 'المحتوى جاهز لـ' + ar(partCount) + ' أجزاء. عدّاد الامتحان شغّال على ' + examDate(s.start) + '.'
             : 'المحتوى بيتحط أول ما توصل ملفات المادة. عدّاد الامتحان شغّال بالفعل على تاريخ ' + examDate(s.start) + '.';
@@ -852,6 +898,7 @@ html.light .ex-total b { color: #0f766e; }
             + '<div><b id="c-minutes">' + ar(left.minutes) + '</b><span>دقيقة</span></div>'
             + '<div><b id="c-seconds">' + ar(left.seconds) + '</b><span>ثانية</span></div>'
             + '</div>'
+            + resumeHTML
             + '<ol class="tf-path">' + steps + '</ol>'
             + '<p class="tf-note">' + note + '</p>'
             + '</div>'
@@ -865,6 +912,13 @@ html.light .ex-total b { color: #0f766e; }
         Array.prototype.forEach.call(view.querySelectorAll('[data-book]'), function (btn) {
             btn.addEventListener('click', function () { openBook(btn.getAttribute('data-book'), btn); });
         });
+        var rb = document.getElementById('resume');
+        if (rb && mk) {
+            rb.addEventListener('click', function () {
+                pendingScroll = mk.idx;
+                go(s.id + '/' + mk.kind + '/' + (mk.part + 1));
+            });
+        }
         wireTab(s);
         void first;
     }
@@ -1051,6 +1105,22 @@ html.light .ex-total b { color: #0f766e; }
         }).join('') + '</nav>';
     }
 
+    var BM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z"/></svg>';
+
+    function loadMark(s) {
+        try {
+            var m = JSON.parse(localStorage.getItem('tf-mark:' + s.id) || 'null');
+            return (m && typeof m.idx === 'number') ? m : null;
+        } catch (e) { return null; }
+    }
+
+    function saveMark(s, m) {
+        try {
+            localStorage.setItem('tf-mark:' + s.id, JSON.stringify(m));
+            localStorage.setItem('tf-mark-last', s.id);
+        } catch (e) {}
+    }
+
     function renderReader(s, route) {
         var c = contentOf(s.id);
         var sec = SECTIONS[route.kind];
@@ -1061,6 +1131,8 @@ html.light .ex-total b { color: #0f766e; }
         var pages = filter === 'all' ? allPages : allPages.filter(function (pg) { return impOf(pg) === filter; });
         var partTitle = part ? (part.title || '') : '';
         var pct = progressPct(s, c);
+        var mark = loadMark(s);
+        var nextPart = (c && c.parts) ? c.parts[route.part + 1] : null;
 
         var head = '<div class="rd">'
             + '<div class="rd-head">'
@@ -1069,7 +1141,7 @@ html.light .ex-total b { color: #0f766e; }
             + '<p class="rd-sub">' + sec.title + (partTitle ? ' · ' + esc(partTitle) : '') + '</p>'
             + '</div>'
             + '<div class="rd-bar"><i id="bar"></i></div>'
-            + '<div class="rd-meta"><span id="pageno">صفحة ١ من ١</span><span id="hint"></span></div>'
+            + '<div class="rd-meta"><span id="pageno">' + wordAr(pages.length) + ' صفحة في الجزء</span><span id="hint">الجزء كله في صفحة واحدة</span></div>'
             + filtersRow(allPages)
             + partsRow(s, c, route.part, route.kind);
 
@@ -1084,15 +1156,31 @@ html.light .ex-total b { color: #0f766e; }
             return;
         }
 
-        if (reader.page > pages.length - 1) reader.page = 0;
+        var body = pages.map(function (pg, i) {
+            var idx = allPages.indexOf(pg);
+            var on = (mark && mark.kind === route.kind && mark.part === route.part && mark.idx === idx) ? ' on' : '';
+            return '<section class="rd-page" id="pg' + idx + '">'
+                + '<div class="rd-phead"><span class="rd-pnum">صفحة ' + numOrWord(i + 1) + ' من ' + numOrWord(pages.length) + '</span>'
+                + '<button type="button" class="rd-bm' + on + '" data-bm="' + idx + '" data-pg="' + (i + 1) + '" aria-label="حط علامة على الصفحة دي">' + BM_ICON + '</button></div>'
+                + cardHTML(pg, '')
+                + '</section>';
+        }).join('');
+
+        var exams = part ? (part.exams || []) : [];
+        var qs = 0;
+        exams.forEach(function (e) { qs += (e.questions || []).length; });
 
         view.innerHTML = head
-            + '<div class="rd-card" id="sheet">' + cardHTML(pages[reader.page], partTitle) + '</div>'
-            + '<div id="endwrap"></div>'
-            + '<div class="rd-nav">'
-            + '<button type="button" class="rd-next" id="next">الصفحة الجاية</button>'
-            + '<button type="button" class="rd-prev" id="prev">الصفحة اللي فاتت</button>'
+            + '<div class="rd-card" id="sheet">' + body + '</div>'
+            + '<div class="rd-end">'
+            + '<div class="rd-end-t">خلصت ' + esc(partTitle) + '</div>'
+            + '<div class="rd-end-p" id="endpct">خلّصت ' + pctText(pct) + ' من المادة</div>'
+            + '<div class="rd-end-s">امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط</div>'
+            + '<button type="button" class="rd-end-b" id="goexam">خش امتحن</button>'
             + '</div>'
+            + (nextPart
+                ? '<button type="button" class="rd-nextpart" id="nextpart"><span>الجزء اللي بعده</span><b>' + esc(nextPart.title || partLabel(route.part + 1)) + '</b></button>'
+                : '')
             + '<div class="rd-font"><button type="button" id="fplus">A+</button><button type="button" id="fminus">A−</button></div>'
             + '</div>'
             + tabBar(s, 'sky', pct);
@@ -1103,75 +1191,86 @@ html.light .ex-total b { color: #0f766e; }
         wireTab(s);
 
         var sheet = document.getElementById('sheet');
-        var pageno = document.getElementById('pageno');
-        var hint = document.getElementById('hint');
         var bar = document.getElementById('bar');
-        var prev = document.getElementById('prev');
-        var next = document.getElementById('next');
-        var endwrap = document.getElementById('endwrap');
         var fs = 15;
 
-        function endCard() {
-            if (reader.page !== pages.length - 1 || !part) return '';
-            var exams = part.exams || [];
-            var qs = 0;
-            exams.forEach(function (e) { qs += (e.questions || []).length; });
-            return '<div class="rd-end">'
-                + '<div class="rd-end-t">خلصت ' + esc(partTitle) + '</div>'
-                + '<div class="rd-end-p">خلّصت ' + pctText(progressPct(s, c)) + ' من المادة</div>'
-                + '<div class="rd-end-s">امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط</div>'
-                + '<button type="button" class="rd-end-b" id="goexam">خش امتحن</button>'
-                + '</div>';
+        document.getElementById('goexam').addEventListener('click', function () { go(s.id + '/exam/' + (route.part + 1)); });
+        if (nextPart) {
+            document.getElementById('nextpart').addEventListener('click', function () {
+                go(s.id + '/' + route.kind + '/' + (route.part + 2));
+                window.scrollTo({ top: 0 });
+            });
         }
-
-        function sync() {
-            if (part) markRead(s, part.id, route.kind, allPages.indexOf(pages[reader.page]));
-            var tp = document.getElementById('tabpct');
-            if (tp) tp.textContent = 'التقدم ' + pctText(progressPct(s, c));
-            pageno.textContent = 'صفحة ' + numOrWord(reader.page + 1) + ' من ' + numOrWord(pages.length);
-            hint.textContent = (reader.page === pages.length - 1) ? 'آخر صفحة في الجزء' : '';
-            bar.style.width = Math.round(((reader.page + 1) / pages.length) * 100) + '%';
-            prev.disabled = reader.page === 0;
-            next.disabled = reader.page === pages.length - 1;
-            endwrap.innerHTML = endCard();
-            var ge = document.getElementById('goexam');
-            if (ge) ge.addEventListener('click', function () { go(s.id + '/exam/' + (route.part + 1)); });
-        }
-
-        function turn(dir) {
-            var target = reader.page + dir;
-            if (target < 0 || target > pages.length - 1) return;
-            sheet.style.opacity = '0';
-            sheet.style.transform = 'translateX(' + (dir > 0 ? -14 : 14) + 'px)';
-            setTimeout(function () {
-                reader.page = target;
-                sheet.innerHTML = cardHTML(pages[reader.page], partTitle);
-                sync();
-                sheet.style.opacity = '1';
-                sheet.style.transform = 'translateX(0)';
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }, 150);
-        }
-
-        prev.addEventListener('click', function () { turn(-1); });
-        next.addEventListener('click', function () { turn(1); });
         document.getElementById('fplus').addEventListener('click', function () {
             fs = Math.min(21, fs + 1); sheet.style.setProperty('--rd-fs', fs + 'px');
         });
         document.getElementById('fminus').addEventListener('click', function () {
             fs = Math.max(12, fs - 1); sheet.style.setProperty('--rd-fs', fs + 'px');
         });
-        sync();
 
-        var sx = 0, sy = 0;
-        sheet.addEventListener('touchstart', function (e) {
-            sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-        }, { passive: true });
-        sheet.addEventListener('touchend', function (e) {
-            var dx = e.changedTouches[0].clientX - sx;
-            var dy = e.changedTouches[0].clientY - sy;
-            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? -1 : 1);
-        }, { passive: true });
+        function refreshPct() {
+            var tp = document.getElementById('tabpct');
+            if (tp) tp.textContent = 'التقدم ' + pctText(progressPct(s, c));
+            var ep = document.getElementById('endpct');
+            if (ep) ep.textContent = 'خلّصت ' + pctText(progressPct(s, c)) + ' من المادة';
+        }
+
+        /* pages count as read as they come into view, so the progress number stays honest */
+        var order = pages.map(function (pg) { return allPages.indexOf(pg); });
+        var upto = -1;
+        function markUpTo(pos) {
+            if (!part || pos <= upto) return;
+            for (var j = Math.max(upto + 1, 0); j <= pos; j++) markRead(s, part.id, route.kind, order[j]);
+            upto = pos;
+            refreshPct();
+        }
+        if (window.IntersectionObserver) {
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (!en.isIntersecting) return;
+                    var pos = parseInt(en.target.getAttribute('data-pos'), 10);
+                    if (!isNaN(pos)) markUpTo(pos);
+                });
+            }, { threshold: 0.25 });
+            Array.prototype.forEach.call(sheet.querySelectorAll('.rd-page'), function (el, i) {
+                el.setAttribute('data-pos', i);
+                io.observe(el);
+            });
+        }
+
+        /* the thin line under the header follows the scroll through the part */
+        function onScroll() {
+            var r = sheet.getBoundingClientRect();
+            var h = r.height || 1;
+            var done = (window.innerHeight - r.top) / h;
+            bar.style.width = Math.max(0, Math.min(100, Math.round(done * 100))) + '%';
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        Array.prototype.forEach.call(sheet.querySelectorAll('[data-bm]'), function (btn) {
+            btn.addEventListener('click', function () {
+                var idx = parseInt(btn.getAttribute('data-bm'), 10);
+                var n = parseInt(btn.getAttribute('data-pg'), 10);
+                saveMark(s, {
+                    kind: route.kind,
+                    part: route.part,
+                    idx: idx,
+                    page: n,
+                    pages: pages.length,
+                    label: sec.title + ' · ' + partTitle + ' · صفحة ' + numOrWord(n)
+                });
+                Array.prototype.forEach.call(sheet.querySelectorAll('.rd-bm'), function (b) { b.classList.remove('on'); });
+                btn.classList.add('on');
+                toast('العلامة اتحطت على صفحة ' + numOrWord(n) + ' — هتلاقي زرار «كمّل من حيث ما وقفت» في صفحة المادة');
+            });
+        });
+
+        if (pendingScroll !== null) {
+            var target = document.getElementById('pg' + pendingScroll);
+            pendingScroll = null;
+            if (target) setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 120);
+        }
     }
 
     function wireTab(s) {
@@ -1192,7 +1291,7 @@ html.light .ex-total b { color: #0f766e; }
     }
 
     function wireFilters() {
-        Array.prototype.forEach.call(view.querySelectorAll('.tf-fchip'), function (chip) {
+        Array.prototype.forEach.call(view.querySelectorAll('[data-f]'), function (chip) {
             chip.addEventListener('click', function () {
                 reader.filter = chip.getAttribute('data-f');
                 reader.page = 0;
@@ -1599,12 +1698,6 @@ html.light .ex-total b { color: #0f766e; }
 
     function onKey(e) {
         if (route.name === 'welcome' && e.key === 'Enter') { go('sky'); return; }
-        if (route.name === 'reader') {
-            var prev = document.getElementById('prev');
-            var next = document.getElementById('next');
-            if (e.key === 'ArrowLeft' && next && !next.disabled) next.click();
-            if (e.key === 'ArrowRight' && prev && !prev.disabled) prev.click();
-        }
     }
 
     try { if (localStorage.getItem('tf-light') === '1') document.documentElement.classList.add('light'); } catch (e) {}
