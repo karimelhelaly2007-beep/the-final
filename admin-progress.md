@@ -1,102 +1,91 @@
-# The Final — admin panel: state + handoff (updated 2026-12-11 22:06)
+# The Final — admin panel: state + handoff (updated 2026-12-11 22:32)
 
 ## What the user asked for
 Admin (Karim) can do everything from inside the site and the app, no code: see every registered
-account (names + phones), block/remove accounts, and manage the content (subjects, books/PDFs,
-exams, questions, page text). Only exception: student passwords are hashed and nobody sees them.
-Karim wants ONE report when everything is 100% done and self-verified on the live site + app.
+account (names + phones), block/remove accounts, reset a student's password, and manage all content
+(subjects, parts, pages, exams, questions, books/PDFs). Only exception: student passwords are hashed
+and nobody sees them — the admin can only *set* a new one.
 
 ## Live
 - Site https://karimelhelaly2007-beep.github.io/the-final/ — repo `karimelhelaly2007-beep/the-final`, main, Pages root
-- **Live build now: 2026-12-13.68**
-- Local source of truth: /downloads/the-final-pages/index.html (+ build.json). Keep them in sync with what is live.
-- Admin login: choose screen → Admin → username `admin` + password from vault entry "The Final admin login"
-  (copy_url already given to main). Admin auth email `admin@admins.thefinal.app`, row in public.admins.
+- **Live build now: 2026-12-13.69** (commit `426e8614`)
+- Local source of truth: this folder (`index.html` + `build.json`). Keep them in sync with what is live.
+- Admin login: choose screen → Admin → username `admin` + password from vault entry "The Final admin login".
+  Admin auth email `admin@admins.thefinal.app`, row in public.admins.
+- Android app: Capacitor WebView, `server.url` = the live site, so it picks up every deploy automatically.
+  Release asset: releases/download/apk-latest/The-Final.apk
 
 ## Supabase (project ngscdufatjsbqfqbnzsj)
-publishable key is inline in index.html (SB_KEY).
+publishable key inline in index.html (SB_KEY). No service key anywhere in the client.
 - `students` (id uuid -> auth.users, name, phone unique, blocked bool, created_at)
 - `progress` (student_id, subject_id, marks jsonb) — marks = {read:[keys], mark:{...}, score:{...}}
 - `admins` (user_id)
-- Content tables (seeded 2026-12-11, whole site content): `subjects`(id text, name, sort, exam_date, meta jsonb
-  {size,from,mid,to,glow,book}), `parts`(subject_id, sort, title, importance),
+- Content: `subjects`(id text, name, sort, exam_date, meta), `parts`(subject_id, sort, title, importance, **pid**),
   `blocks`(part_id, kind explanation|detailed_summary|quick_summary, body jsonb {importance, pages[]}),
-  `exams`(subject_id, kind final|part, part_sort, sort, title, importance, content_type, questions jsonb),
-  `books`(empty so far).
-- RLS: public read on content tables; write only for admins (exists in public.admins). students/progress:
-  admin read/update/delete policies + grants for `authenticated`.
+  `exams`(subject_id, kind final|part, part_sort, sort, title, importance, content_type, questions jsonb, **pid**, **part_pid**),
+  `books`(subject_id, title, url, size_bytes, sort)
+- Storage bucket `books` (public read, admin-only write).
 
-## Site now reads content from the DB (build .62+)
-- `loadSubjects()` at boot fetches subjects (falls back to the static SUBJECTS array; only replaces when
-  name/date/count differ). `loadContent(id)` fetches parts+blocks+exams for a subject on first open
-  (paint() shows «بيحمّل…»), cached in `DBC`; `contentOf()` prefers `DBC` then the static `window.TF_CONTENT`
-  (so the site still works if Supabase is unreachable).
-- Part ids are derived as `p1..pN` and exam ids as `final-N` / `pN-xM`, matching the old static ids, so
-  existing student progress and exam scores still line up. **If a part is inserted in the middle, ids shift.**
-- Admin token refresh: `admCall` retries once after `admRefresh()` on 401 (access tokens expire after 1h).
+### Stable ids (added build .69)
+Part ids used to be positional (`p1..pN`) and exam ids derived from `sort`, so reordering or deleting
+shifted them and students' saved progress/exam scores pointed at the wrong thing. Now:
+- `parts.pid` — stable, backfilled `p1..pN`; new parts get `p<epoch-ms>`.
+- `exams.pid` — backfilled `final-N` / `<partpid>-x<N>` (identical to the old ids), new exams get `f<epoch-ms>` / `x<epoch-ms>`.
+- `exams.part_pid` — which part a part-exam belongs to. `part_sort` is kept in sync as a denormalized index.
+- `dbShape()` uses pid/part_pid with a fallback to position, so old static content still works.
 
-## Admin panel — built and verified LIVE (build .68)
-Tabs: المستخدمين | الامتحانات | المواد | المحتوى | الكتب
-1. **Users**: lists every student (name, phone, join date, how many subjects they have progress in),
-   «إيقاف/تشغيل» sets `blocked` (login then says «الحساب ده موقوف — كلّم المسؤول»), «شيل» = two-tap delete of
-   their progress rows + student row (the auth user stays but can no longer sign in: no student row).
-2. **Exams**: subject chips → exam list (finals + part exams, question counts) → open an exam → edit its
-   title, edit a question (prompt + model answer, or options + correct index for mcq), delete a question,
-   save. Verified: an edited question showed up on the student exam page, then the edit was reverted;
-   content re-checked: 174 exams / 2122 questions / 0 test markers.
-3. **Subjects**: rename a subject, change its exam date, delete it (two-tap, cascades its parts/exams),
-   add a new subject (auto id `sub-<ts>`, default purple planet). Verified: created «مادة تجربة» (9 subjects),
-   deleted it (back to 8).
-4. **Content** (build .66): subject chips → parts list (page counts) → open a part → three kind chips
-   (الشرح المفصل / الملخص المفصل / الملخص السريع) → page list → edit a page (heading, importance,
-   paragraphs one per line, bullets one per line, table as `head | head` then `cell | cell` rows, note),
-   delete a page (two-tap), add a page. Saves by PATCHing `blocks.body` (creates the block row if the part
-   has none). Verified live: edited a page heading, it showed in the reader, then reverted; DB re-checked
-   (150 blocks / 958 pages / 0 test markers).
+### Admin RPCs (security definer, owner postgres, guard `public.tf_is_admin()` = auth.uid() in admins)
+- `admin_reset_password(target uuid, newpass text)` — bcrypt-updates `auth.users.encrypted_password`
+  via `extensions.crypt`/`gen_salt('bf')`. Verified: new password logs in, old one returns invalid_credentials.
+- `admin_part_add(subject text, title text)` — inserts a part with the next sort and a fresh pid.
+- `admin_part_move(part uuid, dir int)` — swaps sort with the neighbour and re-syncs exams.part_sort.
+- `admin_part_delete(part uuid)` — deletes its blocks + its part-exams + the part, then renumbers.
+- PUBLIC execute revoked on all four; granted to `authenticated` only. Anonymous calls are refused
+  (`permission denied` / `not_admin`).
 
+## Admin panel (build .69) — tabs
+المستخدمين | الامتحانات | المواد | المحتوى | الكتب
+1. **Users**: every student (name, phone, join date, subjects with progress), «إيقاف/تشغيل» (login then says
+   «الحساب ده موقوف»), «ريسيت» (generated 8-char password, editable; on save shows the new password once so
+   the admin can pass it on), «شيل» (two-tap: deletes progress + student row; the auth user remains but can't sign in).
+2. **Exams**: subject chips → exam list → edit title / edit a question / delete a question / add a question;
+   «+ امتحان نهائي جديد»; and from the content tab «+ امتحان الجزء» per part.
+3. **Subjects**: rename, exam date, delete (two-tap, cascades), add.
+4. **Content**: subject → parts list with ▲▼ reorder, «اسم» rename, «حذف» (two-tap), «فتح»;
+   «+ جزء جديد». Inside a part: three kind chips → page list with ▲▼ reorder, edit, delete, «+ صفحة جديدة».
+5. **Books**: subject → list (title, size, فتح, حذف) → upload (title + PDF). Deleting a book now also deletes
+   the storage object (it used to leave the PDF orphaned in the bucket). Multiple books per subject supported.
 
-5. **Books** (build .67): subject chips → list of books (title, size, فتح / حذف) → upload form (title + PDF).
-   Upload goes to the Storage bucket `books` (public read, created 2026-12-11; admin-only write policy
-   `books_admin_all` on storage.objects), then a row in `books`. `loadContent` now also fetches books and, when
-   any exist, the subject page's book step becomes a real link to the public PDF (opens in a new tab) for
-   logged-in students; with no rows it falls back to the old embedded base64 book. Verified live: uploaded a
-   test PDF, the row appeared, the public URL answered HEAD 200, deleted it (back to 0 books).
-   Caveat: deleting a book row does not delete the storage object — add that if it matters.
-6. **Add exam / add question** (build .68): «+ امتحان نهائي جديد» in the exams tab creates a draft exam and opens
-   it; «+ سؤال جديد» adds an empty question to edit. An exam with zero questions is filtered out of the student
-   content (`dbShape` skips it), so a draft never shows to students. Verified live: created «امتحان تجربة» with
-   one question, it showed as a 4th final exam for students, then deleted it (back to 174 exams / 2122 questions).
+## Deploy recipe (index.html is too big for the GitHub web editor)
+1. `https://github.com/karimelhelaly2007-beep/the-final/upload/main`.
+   The page's own file input path (`tools cloud_browser upload-file`) stages the files but the commit then
+   fails with **HTTP 400**; what works is dispatching a `drop` DragEvent with a DataTransfer on
+   `document.querySelector('file-attachment')` (File built in-page from the file's text, gzip+base64 if the
+   script has to travel through a tool call). Then fill "Commit summary" and click "Commit changes".
+2. Bump BOTH `var V` in index.html and build.json in the same commit (a mismatch makes clients reload in a loop).
+3. Verify: `https://api.github.com/repos/karimelhelaly2007-beep/the-final/commits` and
+   `build.json` on the live URL. Pages serves the new build in ~45-90s.
 
-## Remaining work (in priority order)
-2. **Student password reset** — the client cannot set another user's password (needs the service role).
-   Build one Supabase Edge Function (dashboard → Edge Functions) with SUPABASE_SERVICE_ROLE_KEY that takes
-   {student_id, new_password} and calls the admin auth API; the panel calls it with the admin JWT and the
-   function re-checks the caller is in `public.admins`. Then the admin can type/generate a new password.
-3. Part title rename + reorder parts/pages from the content tab; deleting a part; adding a part.
-4. Books: delete the storage object with the row; allow multiple books per subject (already supported by the
-   content shape: `book` can be an array).
-5. Final: full live review at 390px + one report to main.
+## SQL access (for maintenance)
+The project's DB password is in vault ("Supabase DB the-final"); a scoped Supabase PAT (project the-final,
+Database read/write, 7 days) can run SQL through `POST https://api.supabase.com/v1/projects/ngscdufatjsbqfqbnzsj/database/query`.
+Delete any PAT you create when you are done.
 
-## Deploy recipe (index.html is too big for the GitHub editor)
-1. Rebuild the drop payload:
-   python3: base64 the local index.html, emit /downloads/dropidx.js (File + DataTransfer + drop on
-   `document.querySelector('file-attachment')`), run it on https://github.com/<repo>/upload/main, then
-   click the "Commit changes" button.
-2. Small files (build.json) still work with /tmp/deploy.py <lease> edit build.json <local> "<msg>".
-3. Verify the commit: https://api.github.com/repos/karimelhelaly2007-beep/the-final/commits (raw on main
-   can serve a stale CDN copy; pin the sha). Pages serves the new build in ~60-90s.
-4. Always bump BOTH `var V` in index.html and build.json.
+## Security notes (checked 2026-12-11)
+- anon cannot read `students`/`progress` (permission denied) and cannot execute the admin RPCs.
+- `admins` has only a "read own row" policy: an authenticated user cannot insert themselves as admin.
+- Removed the old `student updates own row` UPDATE policy on `students`: it let a blocked student PATCH
+  their own row (e.g. `blocked=false`) through the API. The app never updates `students` as a student.
+- Content tables: public SELECT, writes only for rows in `admins`.
 
 ## Test/verification tools
-- /tmp/livedb.mjs — headless Chrome smoke test against the LIVE site (subject page, reader, exams, finals,
-  console errors). Start chrome on port 9340 first.
-- /tmp/admtest.mjs — local admin panel render test (fake admin session).
-- /downloads/seed.js — re-seeds all content from the live page's window.TF_CONTENT (safe to re-run: deletes
-  the subject first, cascades). /downloads/fix-subjects.js — fixed subject names/dates after the first seed.
-- /downloads/tf-<subject>.json + /downloads/tf-subjects.json — dumps of the original static content.
+- /downloads/seed.js re-seeds content from the live page's window.TF_CONTENT; /downloads/fix-subjects.js
+  fixed subject names/dates after the first seed.
 
-## Clean-up / notes
-- Test auth user 01000000041 deleted; DB has only the admin auth user.
-- Test students used for verification were removed from `students` and `progress`.
-- The admin panel's exam list order ties finals and part exams at part_sort=0; add `&order=kind,sort` if it
-  ever looks unstable.
+## State after the 2026-12-11 22:30 pass
+8 subjects · 50 parts · 150 blocks · 174 exams · 0 books · 0 students · 0 progress rows · 1 auth user (admin).
+Every admin action above was exercised on the live site and reverted; the DB was re-checked afterwards.
+
+## Nice-to-haves not built
+- Reordering final exams; editing a book's title; per-student detail page (subject-by-subject progress);
+  viewing exam results per student. Nothing blocks daily use.
