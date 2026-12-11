@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.47';
+    var V = '2026-12-13.48';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1301,13 +1301,21 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     };
 
     function openBook(key, btn) {
-        var tab = window.open('about:blank', '_blank');
+        var native = !!(window.Capacitor && window.Capacitor.Plugins);
+        var tab = native ? null : window.open('about:blank', '_blank');
         var show = function (b64) {
             if (btn) btn.classList.remove('busy');
             if (!b64) { if (tab) tab.close(); if (btn) btn.setAttribute('aria-disabled', 'true'); return; }
             var bin = atob(b64);
             var u8 = new Uint8Array(bin.length);
             for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            if (native && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
+                var FS = window.Capacitor.Plugins.Filesystem, SH = window.Capacitor.Plugins.Share;
+                FS.writeFile({ path: 'book.pdf', data: b64, directory: 'CACHE' })
+                    .then(function (res) { return SH.share({ title: 'The Final', files: [res.uri] }); })
+                    .catch(function () { toast('مش قادر أفتح الكتاب ده جوه التطبيق'); });
+                return;
+            }
             var url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
             if (tab && !tab.closed) tab.location.href = url;
             else window.location.href = url;
