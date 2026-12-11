@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.88';
+    var V = '2026-12-13.89';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -975,6 +975,9 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
 .tf-link { display: block; width: 100%; margin: 14px 0 0; padding: 10px; background: none;
     border: 0; color: #9d94d6; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
 html.light .tf-link { color: #0f766e; }
+.cap-grid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cap-chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#cfd2e6;border-radius:999px;padding:6px 10px;font-size:12px;font-family:inherit;cursor:pointer}
+.cap-chip.on{background:linear-gradient(90deg,#2f7bff,#2fd0c8);border-color:transparent;color:#06121a;font-weight:700}
 </style>
 </head>
 <body>
@@ -1732,6 +1735,38 @@ html.light .tf-link { color: #0f766e; }
     var ADMBOOK = null, ADMDET = '';
     var ADMEDIT = '', ADMANS = '';
 
+    var MYCAPS = null, MYROLE = '';
+    var CAPDEF = [
+        ['view_users', 'عرض المستخدمين'],
+        ['view_progress', 'عرض تقدم الطلاب'],
+        ['view_results', 'عرض نتايج الطلبة'],
+        ['view_stats', 'الإحصائيات'],
+        ['edit_content', 'تعديل المحتوى'],
+        ['manage_exams', 'إدارة الامتحانات'],
+        ['manage_books', 'إدارة الكتب'],
+        ['broadcast', 'رسالة للطلبة'],
+        ['manage_users', 'إيقاف/حذف مستخدم'],
+        ['manage_access', 'فتح/قفل مادة لطالب'],
+        ['backup', 'نسخة احتياطية'],
+        ['theme', 'التصميم'],
+        ['view_log', 'السجل']
+    ];
+    function capHas(c) { if (MYROLE === 'owner') return true; return !!MYCAPS && MYCAPS.indexOf(c) >= 0; }
+    function loadCaps(cb) {
+        admCall('/rest/v1/rpc/admin_my_caps', { method: 'POST', body: {} }).then(function (r) {
+            var d = (r && r.data) || {};
+            MYCAPS = (d && d.caps) || [];
+            MYROLE = (d && d.role) || '';
+            if (cb) cb();
+        }).catch(function () { MYCAPS = []; if (cb) cb(); });
+    }
+    function capChips(on, attr) {
+        return CAPDEF.map(function (c) {
+            var is = on.indexOf(c[0]) >= 0;
+            return '<button type="button" class="cap-chip' + (is ? ' on' : '') + '" ' + attr + '="' + c[0] + '">' + c[1] + '</button>';
+        }).join('');
+    }
+
     function admExportAccounts(list, per) {
         var rows = [['الاسم', 'الموبايل', 'موقوف', 'مواد فيها تقدم', 'تاريخ التسجيل']];
         list.forEach(function (u) {
@@ -1778,6 +1813,11 @@ html.light .tf-link { color: #0f766e; }
             + '<button type="button" class="tf-link" id="a-out">خروج</button>'
             + '</div>';
         document.getElementById('back').addEventListener('click', function () { go('choose'); });
+        Array.prototype.forEach.call(view.querySelectorAll('[data-tab]'), function (b) {
+            var map = { users: 'view_users', exams: 'manage_exams', subs: 'edit_content', content: 'edit_content', books: 'manage_books' };
+            var c = map[b.getAttribute('data-tab')];
+            if (c && !capHas(c)) b.remove();
+        });
         document.getElementById('a-out').addEventListener('click', function () { setAdm(null); paint(); });
         Array.prototype.forEach.call(view.querySelectorAll('[data-tab]'), function (b) {
             b.addEventListener('click', function () {
@@ -1791,6 +1831,7 @@ html.light .tf-link { color: #0f766e; }
     function renderAdmin() {
         var adm = getAdm();
         if (adm && adm.token) {
+            if (MYCAPS === null) { loadCaps(function () { renderAdmin(); }); return; }
             admShell('');
             if (ADMTAB === 'home') admHome();
             else if (ADMTAB === 'exams') admExams();
@@ -1955,19 +1996,20 @@ html.light .tf-link { color: #0f766e; }
     function admHome() {
         var box = document.getElementById('ad-body');
         if (!box) return;
-        var cards = [
-            ['users', 'المستخدمين', 'كل الحسابات، إيقاف، ريسيت باسورد، وتفاصيل تقدم كل طالب'],
-            ['subs', 'المواد', 'إضافة مادة، تعديل اسمها وتاريخ امتحانها، أو حذفها'],
-            ['content', 'المحتوى', 'الأجزاء والصفحات: تعديل نص الشرح والملخصات وترتيبها'],
-            ['exams', 'الامتحانات', 'إضافة امتحان بخطوات، تعديل الأسئلة والإجابات، حذف'],
-            ['books', 'الكتب', 'رفع كتب PDF، تغيير الاسم، حذف'],
-            ['msg', 'رسالة للطلبة', 'رسالة تظهر لكل الطلبة أول ما يفتحوا التطبيق'],
-            ['stats', 'الإحصائيات', 'كام طالب فتح كل مادة، متوسط الدرجات، وأصعب الأسئلة'],
-            ['admins', 'الأدمنز', 'مين معاه صلاحية، وكامل / محرر / مشرف يشوف بس'],
-            ['log', 'السجل', 'مين عدّل إيه وامتى'],
-            ['backup', 'نسخة احتياطية', 'تنزيل كل المحتوى في ملف، واسترجاعه بعدين'],
-            ['theme', 'التصميم', 'ألوان الموقع والتطبيق']
+        var all = [
+            ['users', 'المستخدمين', 'كل الحسابات، إيقاف، ريسيت باسورد، وتفاصيل تقدم كل طالب', 'view_users'],
+            ['subs', 'المواد', 'إضافة مادة، تعديل اسمها وتاريخ امتحانها، أو حذفها', 'edit_content'],
+            ['content', 'المحتوى', 'الأجزاء والصفحات: تعديل نص الشرح والملخصات وترتيبها', 'edit_content'],
+            ['exams', 'الامتحانات', 'إضافة امتحان بخطوات، تعديل الأسئلة والإجابات، حذف', 'manage_exams'],
+            ['books', 'الكتب', 'رفع كتب PDF، تغيير الاسم، حذف', 'manage_books'],
+            ['msg', 'رسالة للطلبة', 'رسالة تظهر لكل الطلبة أول ما يفتحوا التطبيق', 'broadcast'],
+            ['stats', 'الإحصائيات', 'كام طالب فتح كل مادة، متوسط الدرجات، وأصعب الأسئلة', 'view_stats'],
+            ['admins', 'الأدمنز', 'مين معاه صلاحية، وصلاحيات كل واحد بالتفصيل', 'manage_admins'],
+            ['log', 'السجل', 'مين عدّل إيه وامتى', 'view_log'],
+            ['backup', 'نسخة احتياطية', 'تنزيل كل المحتوى في ملف، واسترجاعه بعدين', 'backup'],
+            ['theme', 'التصميم', 'ألوان الموقع والتطبيق', 'theme']
         ];
+        var cards = all.filter(function (c) { return capHas(c[3]); });
         box.innerHTML = '<p class="ad-count">لوحة التحكم</p><div class="ex-tiles" style="flex-wrap:wrap">'
             + cards.map(function (c) {
                 return '<button type="button" class="ex-tile" data-home="' + c[0] + '" style="flex:1 1 44%;text-align:right;cursor:pointer">'
