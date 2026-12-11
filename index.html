@@ -126,7 +126,7 @@ body {
     position: relative;
     max-width: 640px;
     margin: 0 auto;
-    padding: 42px 20px 24px;
+    padding: 42px 20px 100px;
 }
 .tf-sky-head { text-align: center; margin-bottom: 18px; }
 .tf-sky-head p {
@@ -293,7 +293,7 @@ body {
 
 /* Wider screens: same layout, bigger planets and type so it reads on a laptop or iPad. */
 @media (min-width: 768px) {
-    .tf-sky { max-width: 720px; padding: 56px 28px 32px; }
+    .tf-sky { max-width: 720px; padding: 56px 28px 104px; }
     .tf-row { height: 158px; }
     .tf-row-btn { gap: 22px; padding: 0 26px; }
     .tf-cellp { min-width: 132px; }
@@ -525,6 +525,7 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
 .ex-tiles { display: flex; gap: 10px; margin-top: 16px; }
 .ex-tile { flex: 1; background: rgba(255,255,255,.04); border-radius: 18px; padding: 16px 14px; text-align: center; }
 .ex-tile b { display: block; font-size: 20px; font-weight: 700; color: #5eead4; }
+.ex-tile b.sm { font-size: 15px; letter-spacing: 0; }
 .ex-tile span { display: block; margin-top: 6px; font-size: 11px; color: rgba(237,234,247,.5); }
 .ex-line { margin: 14px 0 0; font-size: 11.5px; line-height: 1.9; color: rgba(237,234,247,.45); }
 .ex-rows { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -550,6 +551,72 @@ html.light .ex-row { background: #fff; box-shadow: 0 8px 22px rgba(15,23,42,.08)
 html.light .ex-info b { color: #14161f; }
 html.light .ex-q { background: #fff; box-shadow: 0 8px 22px rgba(15,23,42,.08); }
 html.light .ex-qt { color: #14161f; }
+
+/* ---------- light mode: full page, every screen ---------- */
+html.light .tf-page {
+    background:
+        radial-gradient(70% 40% at 82% 2%, rgba(139, 92, 246, 0.10), transparent 62%),
+        radial-gradient(60% 38% at 12% 58%, rgba(13, 148, 136, 0.09), transparent 62%),
+        #eef1f7;
+    color: #14161f;
+}
+html.light .tf-stars { display: none; }
+html.light .tf-wordmark { color: #14161f; }
+html.light .tf-welcome-kicker { color: #0f766e; }
+html.light .tf-welcome-line { color: rgba(20,22,31,.62); }
+html.light .tf-welcome-hint { color: rgba(20,22,31,.42); }
+html.light .tf-enter { color: #fff; background: linear-gradient(150deg,#14b8a6,#0f766e); border-color: rgba(13,148,136,.5); box-shadow: 0 12px 26px rgba(13,148,136,.22); }
+html.light .tf-sky-head p, html.light .tf-note { color: rgba(20,22,31,.5); }
+html.light .tf-tx-name { color: #14161f; }
+html.light .tf-tx-meta { color: rgba(20,22,31,.5); }
+html.light .tf-badge { color: #0f766e; background: rgba(13,148,136,.10); border-color: rgba(13,148,136,.32); }
+html.light .tf-back { color: #0f766e; background: rgba(13,148,136,.08); border-color: rgba(13,148,136,.24); }
+html.light .tf-subject-head h1 { color: #14161f; }
+html.light .tf-subject-head p { color: rgba(20,22,31,.55); }
+html.light .tf-count div { background: #fff; border-color: rgba(15,23,42,.08); box-shadow: 0 6px 18px rgba(15,23,42,.06); }
+html.light .tf-count b { color: #0f766e; text-shadow: none; }
+html.light .tf-count span { color: rgba(20,22,31,.5); }
+html.light .tf-path li::before { background: linear-gradient(rgba(13,148,136,.42), rgba(20,22,31,.08)); }
+html.light .tf-step-num { background: #fff; color: rgba(20,22,31,.6); border-color: rgba(20,22,31,.14); }
+html.light .tf-path li:first-child .tf-step-num { color: #fff; background: #0d9488; border-color: #0d9488; box-shadow: 0 0 0 6px rgba(13,148,136,.12); }
+html.light .tf-step-btn.live .tf-step-num { color: #fff; background: #0d9488; border-color: #0d9488; }
+html.light .tf-step-text b, html.light .tf-step-btn.live .tf-step-text b { color: #14161f; }
+html.light .tf-step-text span { color: rgba(20,22,31,.52); }
+html.light .rd-bar { background: rgba(20,22,31,.1); }
+html.light .rd-f.on, html.light .rd-parts button.on { color: #0d9488; }
+html.light .rd-xnote { background: rgba(13,148,136,.07); border-color: rgba(13,148,136,.4); color: #0f3f3a; }
+html.light .rd-xnote b { color: #0f766e; }
+html.light .rd-font button { background: #fff; border-color: rgba(20,22,31,.12); color: #0f766e; }
+html.light .rd-end { border-color: rgba(13,148,136,.35); background: rgba(13,148,136,.06); }
+html.light .rd-end-p { color: #0f766e; }
+html.light .tf-tbl th, html.light .tf-tbl td { border-color: rgba(20,22,31,.14); }
+html.light .tf-tbl th { background: rgba(20,22,31,.04); }
+html.light .tf-fig figcaption { color: rgba(20,22,31,.5); }
+html.light .tf-answer { background: #fff; color: #14161f; border-color: rgba(20,22,31,.15); }
+html.light .tf-wc, html.light .tf-lock, html.light .tf-kw { color: rgba(20,22,31,.5); }
+html.light .tf-result { border-top-color: rgba(20,22,31,.1); }
+html.light .tf-vtxt { color: rgba(20,22,31,.6); }
+html.light .tf-v-close .tf-pct { color: #0f766e; }
+html.light .tf-v-mid .tf-pct { color: #b45309; }
+html.light .tf-v-far .tf-pct { color: #b91c1c; }
+html.light .tf-bar { background: rgba(20,22,31,.1); }
+html.light .tf-pt { color: rgba(20,22,31,.85); }
+html.light .tf-pt.miss { color: rgba(20,22,31,.55); }
+html.light .tf-pt.ok .tf-pt-mark { background: rgba(13,148,136,.14); color: #0f766e; }
+html.light .tf-pt.miss .tf-pt-mark { background: rgba(220,38,38,.12); color: #b91c1c; }
+html.light .tf-model { background: rgba(20,22,31,.035); border-color: rgba(20,22,31,.1); }
+html.light .tf-model summary { color: #14161f; }
+html.light .tf-model p { color: rgba(20,22,31,.8); }
+html.light .tf-toast { background: #fff; border-color: rgba(20,22,31,.12); color: #14161f; }
+html.light .ex-tile b { color: #0f766e; }
+html.light .ex-tile span, html.light .ex-info span, html.light .ex-line { color: rgba(20,22,31,.52); }
+html.light .ex-num { background: rgba(13,148,136,.12); color: #0f766e; }
+html.light .ex-chip.start { color: #fff; background: linear-gradient(180deg,#14b8a6,#0f766e); }
+html.light .ex-chip.done { background: rgba(13,148,136,.12); color: #0f766e; }
+html.light .ex-total { border-color: rgba(13,148,136,.4); background: rgba(13,148,136,.06); }
+html.light .ex-total b { color: #0f766e; }
+html.light .ex-total span { color: rgba(20,22,31,.55); }
+html.light .ex-total b { color: #0f766e; }
 
 </style>
 </head>
@@ -715,11 +782,13 @@ html.light .ex-qt { color: #14161f; }
             + '</header>'
             + '<ul class="tf-flow">' + rows + '</ul>'
             + '<p class="tf-note">التواريخ من جدول الكلية، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
-            + '</div>';
+            + '</div>'
+            + tabBar(SUBJECTS[0], 'sky', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
 
         Array.prototype.forEach.call(view.querySelectorAll('.tf-row-btn'), function (btn) {
             btn.addEventListener('click', function () { go(btn.getAttribute('data-id')); });
         });
+        wireTab(SUBJECTS[0]);
     }
 
     /* ---------- subject ---------- */
@@ -768,7 +837,8 @@ html.light .ex-qt { color: #14161f; }
             + '</div>'
             + '<ol class="tf-path">' + steps + '</ol>'
             + '<p class="tf-note">' + note + '</p>'
-            + '</div>';
+            + '</div>'
+            + tabBar(s, 'progress', progressPct(s, c));
 
         accent(view.firstChild, s.mid);
         document.getElementById('back').addEventListener('click', function () { go('sky'); });
@@ -778,6 +848,7 @@ html.light .ex-qt { color: #14161f; }
         Array.prototype.forEach.call(view.querySelectorAll('[data-book]'), function (btn) {
             btn.addEventListener('click', function () { openBook(btn.getAttribute('data-book'), btn); });
         });
+        wireTab(s);
         void first;
     }
 
@@ -957,8 +1028,9 @@ html.light .ex-qt { color: #14161f; }
         var items = [['sky', 'المواد'], ['progress', 'التقدم ' + ar(pct || 0, 1) + '٪'], ['exam', 'الاختبارات'], ['night', 'الوضع الليلي']];
         return '<nav class="rd-tab">' + items.map(function (it) {
             var cls = (it[0] === active) ? ' on' : '';
+            var lbl = (it[0] === 'progress') ? ' id="tabpct"' : '';
             return '<button type="button" data-tab="' + it[0] + '" class="' + cls.trim() + '">'
-                + TAB_ICONS[it[0]] + '<span>' + it[1] + '</span></button>';
+                + TAB_ICONS[it[0]] + '<span' + lbl + '>' + it[1] + '</span></button>';
         }).join('') + '</nav>';
     }
 
@@ -1037,6 +1109,8 @@ html.light .ex-qt { color: #14161f; }
 
         function sync() {
             if (part) markRead(s, part.id, route.kind, allPages.indexOf(pages[reader.page]));
+            var tp = document.getElementById('tabpct');
+            if (tp) tp.textContent = 'التقدم ' + ar(progressPct(s, c), 1) + '٪';
             pageno.textContent = 'صفحة ' + ar(reader.page + 1, 1) + ' من ' + ar(pages.length, 1);
             hint.textContent = (reader.page === pages.length - 1) ? 'آخر صفحة في الجزء' : '';
             bar.style.width = Math.round(((reader.page + 1) / pages.length) * 100) + '%';
@@ -1084,12 +1158,13 @@ html.light .ex-qt { color: #14161f; }
     }
 
     function wireTab(s) {
+        var sid = (s && s.id) ? s.id : (SUBJECTS[0] ? SUBJECTS[0].id : null);
         Array.prototype.forEach.call(view.querySelectorAll('[data-tab]'), function (btn) {
             btn.addEventListener('click', function () {
                 var t = btn.getAttribute('data-tab');
                 if (t === 'sky') go('sky');
-                else if (t === 'progress') go(s.id);
-                else if (t === 'exam') go(s.id + '/exam');
+                else if (t === 'progress') go(sid);
+                else if (t === 'exam') go(sid + '/exam');
                 else if (t === 'night') {
                     var on = document.documentElement.classList.toggle('light');
                     try { localStorage.setItem('tf-light', on ? '1' : '0'); } catch (e) {}
@@ -1334,7 +1409,7 @@ html.light .ex-qt { color: #14161f; }
             + '<p class="rd-sub">الاختبارات · ' + wordAr(total) + ' امتحانات</p>'
             + '</div>'
             + '<div class="ex-tiles">'
-            + '<div class="ex-tile"><b>' + ar(done, 1) + ' / ' + ar(total, 1) + '</b><span>خلّصتهم من ' + wordAr(total) + '</span></div>'
+            + '<div class="ex-tile"><b class="sm">خلصت ' + ar(done, 1) + ' من ' + ar(total, 1) + '</b><span>امتحانات المادة</span></div>'
             + '<div class="ex-tile"><b>' + (best ? '٪' + ar(best, 1) : '—') + '</b><span>أفضل نتيجة</span></div>'
             + '</div>'
             + '<p class="ex-line">كل امتحان على جزء واحد من المادة، والأسئلة من الجزء ده بس.</p>'
