@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.66';
+    var V = '2026-12-13.67';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1164,11 +1164,15 @@ html.light .tf-link { color: #0f766e; }
     function loadContent(id) {
         return Promise.all([
             sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(id) + '&select=sort,title,importance,blocks(kind,body)&order=sort'),
-            sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(id) + '&select=kind,part_sort,sort,title,importance,content_type,questions&order=part_sort,sort')
+            sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(id) + '&select=kind,part_sort,sort,title,importance,content_type,questions&order=part_sort,sort'),
+            sbCall('/rest/v1/books?subject_id=eq.' + encodeURIComponent(id) + '&select=title,url,sort&order=sort')
         ]).then(function (res) {
             if (!res[0].ok || !res[1].ok) throw new Error('db');
-            DBC[id] = dbShape(id, res[0].data || [], res[1].data || []);
-            return DBC[id];
+            var c = dbShape(id, res[0].data || [], res[1].data || []);
+            var bk = res[2] && res[2].ok ? (res[2].data || []) : [];
+            if (bk.length) c.book = bk.map(function (b) { return { title: b.title || 'الكتاب', pdf: b.url }; });
+            DBC[id] = c;
+            return c;
         });
     }
 
@@ -1538,6 +1542,7 @@ html.light .tf-link { color: #0f766e; }
             + '<button type="button" class="ad-tab' + (ADMTAB === 'exams' ? ' on' : '') + '" data-tab="exams">الامتحانات</button>'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'subs' ? ' on' : '') + '" data-tab="subs">المواد</button>'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'content' ? ' on' : '') + '" data-tab="content">المحتوى</button>'
+            + '<button type="button" class="ad-tab' + (ADMTAB === 'books' ? ' on' : '') + '" data-tab="books">الكتب</button>'
             + '</div>'
             + '<div id="ad-body">' + (body || '<p class="tf-sub">بيحمّل…</p>') + '</div>'
             + '<button type="button" class="tf-link" id="a-out">خروج</button>'
@@ -1560,6 +1565,7 @@ html.light .tf-link { color: #0f766e; }
             if (ADMTAB === 'exams') admExams();
             else if (ADMTAB === 'subs') admSubjects();
             else if (ADMTAB === 'content') admContent();
+            else if (ADMTAB === 'books') admBooks();
             else admUsers();
             return;
         }
@@ -1824,6 +1830,74 @@ html.light .tf-link { color: #0f766e; }
                 note: document.getElementById('pg-note').value || ''
             };
             admSavePages(part, block, pages, function () { ADMPAGE = -1; admContent(); });
+        });
+    }
+
+
+    function admBooks() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        if (!ADMSUB) ADMSUB = (SUBJECTS[0] || {}).id || '';
+        var chips = SUBJECTS.map(function (s) {
+            return '<button type="button" class="ad-tab' + (s.id === ADMSUB ? ' on' : '') + '" data-sub="' + s.id + '">' + esc(s.name) + '</button>';
+        }).join('');
+        box.innerHTML = '<div class="ad-tabs">' + chips + '</div><div id="ad-b"></div>';
+        Array.prototype.forEach.call(box.querySelectorAll('[data-sub]'), function (b) {
+            b.addEventListener('click', function () { ADMSUB = b.getAttribute('data-sub'); renderAdmin(); });
+        });
+        var bbox = document.getElementById('ad-b');
+        bbox.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
+        admCall('/rest/v1/books?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,title,url,size_bytes&order=sort').then(function (r) {
+            if (!r.ok) { bbox.innerHTML = '<p class="tf-err">مش قادر أجيب الكتب</p>'; return; }
+            var rows = r.data || [];
+            var h = '<p class="ad-count">' + wordAr(rows.length) + ' كتاب</p>';
+            rows.forEach(function (b) {
+                var mb = b.size_bytes ? (Math.round((b.size_bytes / 1048576) * 10) / 10) + ' ميجا' : '';
+                h += '<div class="ad-row"><div class="ad-main"><b>' + esc(b.title || 'كتاب') + '</b><span>' + mb + '</span></div>'
+                    + '<div class="ad-acts"><a class="ad-btn" href="' + esc(b.url) + '" target="_blank" rel="noopener" style="text-decoration:none">فتح</a>'
+                    + '<button type="button" class="ad-btn danger" data-bdel="' + b.id + '" data-burl="' + esc(b.url) + '">حذف</button></div></div>';
+            });
+            h += '<div class="ad-row" style="display:block"><label class="tf-field"><span>اسم الكتاب</span><input id="b-title" type="text" placeholder="الكتاب الأصلي"></label>'
+                + '<label class="tf-field"><span>ملف PDF</span><input id="b-file" type="file" accept="application/pdf"></label>'
+                + '<button type="button" class="tf-save" id="b-up" style="margin-top:8px">ارفع الكتاب</button></div>'
+                + '<p class="tf-err" id="b-err"></p>';
+            bbox.innerHTML = h;
+            Array.prototype.forEach.call(bbox.querySelectorAll('[data-bdel]'), function (b) {
+                b.addEventListener('click', function () {
+                    if (b.getAttribute('data-armed') !== '1') {
+                        b.setAttribute('data-armed', '1'); b.className = 'ad-btn armed'; b.textContent = 'متأكد؟'; return;
+                    }
+                    b.disabled = true;
+                    admCall('/rest/v1/books?id=eq.' + encodeURIComponent(b.getAttribute('data-bdel')), { method: 'DELETE', prefer: 'return=minimal' })
+                        .then(function () { delete DBC[ADMSUB]; delete DBFAIL[ADMSUB]; renderAdmin(); });
+                });
+            });
+            document.getElementById('b-up').addEventListener('click', function () {
+                var f = document.getElementById('b-file').files[0];
+                var err = document.getElementById('b-err');
+                if (!f) { err.textContent = 'اختار ملف PDF الأول'; return; }
+                var title = (document.getElementById('b-title').value || '').trim() || f.name.replace(/\.pdf$/i, '');
+                err.textContent = 'بيرفع…';
+                var path = ADMSUB + '/' + Date.now() + '-' + f.name.replace(/[^A-Za-z0-9._-]/g, '_');
+                var adm = getAdm();
+                fetch(SB + '/storage/v1/object/books/' + path, {
+                    method: 'POST',
+                    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + adm.token, 'Content-Type': f.type || 'application/pdf', 'x-upsert': 'true' },
+                    body: f
+                }).then(function (res) {
+                    if (!res.ok) throw new Error('upload ' + res.status);
+                    return admCall('/rest/v1/books', {
+                        method: 'POST', prefer: 'return=minimal',
+                        body: [{ subject_id: ADMSUB, title: title, url: SB + '/storage/v1/object/public/books/' + path, size_bytes: f.size, sort: rows.length }]
+                    });
+                }).then(function (r2) {
+                    if (!r2 || !r2.ok) throw new Error('row');
+                    delete DBC[ADMSUB]; delete DBFAIL[ADMSUB];
+                    renderAdmin();
+                }).catch(function (e) {
+                    err.textContent = 'مش قادر أرفع الملف — ' + String(e.message || e);
+                });
+            });
         });
     }
 
