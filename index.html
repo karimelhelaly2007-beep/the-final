@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.34';
+    var V = '2026-12-13.35';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -899,6 +899,22 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         });
     }
 
+    /* عزل النص الإنجليزي جوه الصفحات العربي: مادة English (1) بس */
+    var ISO_SUBJECTS = { 'english-1': 1 };
+    var isoOn = false;
+    var EN_RUN = /[A-Za-z][A-Za-z0-9'\u2019\-&\/()\[\].,;:!?"%]*(?:[ \u00A0]+[A-Za-z0-9][A-Za-z0-9'\u2019\-&\/()\[\].,;:!?"%]*)*/g;
+    function txt(t) {
+        var v = String(t == null ? '' : t);
+        if (!isoOn) return esc(v);
+        var marked = v.replace(EN_RUN, function (m) { return '\u0001' + m + '\u0001'; });
+        var segs = marked.split('\u0001');
+        var out = '';
+        for (var i = 0; i < segs.length; i++) {
+            out += (i % 2) ? '<bdi dir="ltr">' + esc(segs[i]) + '</bdi>' : esc(segs[i]);
+        }
+        return out;
+    }
+
     function parts(target, now) {
         var diff = Math.max(0, target - now);
         return {
@@ -1198,22 +1214,22 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
 
     function pageHTML(pg) {
         var h = '<div class="tf-imp-row">' + impBadge(pg) + '</div>';
-        if (pg.heading) h += '<h2 class="tf-h2">' + esc(pg.heading) + '</h2>';
-        (pg.paragraphs || []).forEach(function (t) { h += '<p class="tf-p">' + esc(t) + '</p>'; });
+        if (pg.heading) h += '<h2 class="tf-h2">' + txt(pg.heading) + '</h2>';
+        (pg.paragraphs || []).forEach(function (t) { h += '<p class="tf-p">' + txt(t) + '</p>'; });
         if (pg.bullets && pg.bullets.length) {
-            h += '<ul class="tf-ul">' + pg.bullets.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
+            h += '<ul class="tf-ul">' + pg.bullets.map(function (b) { return '<li>' + txt(b) + '</li>'; }).join('') + '</ul>';
         }
         if (pg.table && pg.table.head) {
-            h += '<table class="tf-tbl"><thead><tr>' + pg.table.head.map(function (th) { return '<th>' + esc(th) + '</th>'; }).join('')
+            h += '<table class="tf-tbl"><thead><tr>' + pg.table.head.map(function (th) { return '<th>' + txt(th) + '</th>'; }).join('')
                 + '</tr></thead><tbody>' + (pg.table.rows || []).map(function (row) {
-                    return '<tr>' + row.map(function (td) { return '<td>' + esc(td) + '</td>'; }).join('') + '</tr>';
+                    return '<tr>' + row.map(function (td) { return '<td>' + txt(td) + '</td>'; }).join('') + '</tr>';
                 }).join('') + '</tbody></table>';
         }
         (pg.images || []).forEach(function (im) {
             h += '<figure class="tf-fig"><img class="tf-img" src="' + esc(im.src) + '" alt="' + esc(im.caption || '') + '" loading="lazy">'
                 + (im.caption ? '<figcaption>' + esc(im.caption) + '</figcaption>' : '') + '</figure>';
         });
-        if (pg.note) h += '<p class="tf-note-box">' + esc(pg.note) + '</p>';
+        if (pg.note) h += '<p class="tf-note-box">' + txt(pg.note) + '</p>';
         return h;
     }
 
@@ -1233,22 +1249,22 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
     function cardHTML(pg, partTitle) {
         var h = '<div class="rd-card-in">';
         if (partTitle) h += '<div class="rd-kicker">' + esc(partTitle) + '</div>';
-        if (pg.heading) h += '<h2 class="rd-h2">' + esc(pg.heading) + '</h2>';
-        (pg.paragraphs || []).forEach(function (t) { h += '<p class="rd-p">' + esc(t) + '</p>'; });
+        if (pg.heading) h += '<h2 class="rd-h2">' + txt(pg.heading) + '</h2>';
+        (pg.paragraphs || []).forEach(function (t) { h += '<p class="rd-p">' + txt(t) + '</p>'; });
         if (pg.bullets && pg.bullets.length) {
-            h += '<ul class="rd-ul">' + pg.bullets.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>';
+            h += '<ul class="rd-ul">' + pg.bullets.map(function (b) { return '<li>' + txt(b) + '</li>'; }).join('') + '</ul>';
         }
         if (pg.table && pg.table.head) {
-            h += '<table class="tf-tbl"><thead><tr>' + pg.table.head.map(function (th) { return '<th>' + esc(th) + '</th>'; }).join('')
+            h += '<table class="tf-tbl"><thead><tr>' + pg.table.head.map(function (th) { return '<th>' + txt(th) + '</th>'; }).join('')
                 + '</tr></thead><tbody>' + (pg.table.rows || []).map(function (row) {
-                    return '<tr>' + row.map(function (td) { return '<td>' + esc(td) + '</td>'; }).join('') + '</tr>';
+                    return '<tr>' + row.map(function (td) { return '<td>' + txt(td) + '</td>'; }).join('') + '</tr>';
                 }).join('') + '</tbody></table>';
         }
         (pg.images || []).forEach(function (im) {
             h += '<figure class="tf-fig"><img class="tf-img" src="' + esc(im.src) + '" alt="' + esc(im.caption || '') + '" loading="lazy">'
                 + (im.caption ? '<figcaption>' + esc(im.caption) + '</figcaption>' : '') + '</figure>';
         });
-        if (pg.note) h += '<div class="rd-xnote"><b>النقطة اللي بتتكرر في الامتحان:</b> ' + esc(pg.note) + '</div>';
+        if (pg.note) h += '<div class="rd-xnote"><b>النقطة اللي بتتكرر في الامتحان:</b> ' + txt(pg.note) + '</div>';
         return h + '</div>';
     }
 
@@ -1309,6 +1325,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
     }
 
     function renderReader(s, route) {
+        isoOn = !!ISO_SUBJECTS[s.id];
         var c = contentOf(s.id);
         var sec = SECTIONS[route.kind];
         var part = c && c.parts ? c.parts[route.part] : null;
@@ -1811,7 +1828,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
         if (q.type === 'mcq') {
             return '<div class="ex-opts">' + q.options.map(function (o, oi) {
                 return '<button type="button" class="ex-opt' + (String(oi) === String(val) ? ' on' : '') + '" data-opt="' + oi + '">'
-                    + '<span class="ex-optl">' + ar(oi + 1, 1) + '</span>' + esc(o) + '</button>';
+                    + '<span class="ex-optl">' + ar(oi + 1, 1) + '</span>' + txt(o) + '</button>';
             }).join('') + '</div>';
         }
         return '<div class="ex-opts">'
@@ -1825,7 +1842,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             + '<div class="tf-verdict"><span class="tf-mark">' + (g.ok ? '\u2713' : '\u2715') + '</span>'
             + '<span class="tf-vtxt">' + (g.ok ? 'إجابة صح' : 'إجابة غلط') + '</span></div>';
         if (!g.ok && g.right) h += '<p class="tf-wc">الإجابة الصح: <b>' + esc(g.right) + '</b></p>';
-        if (q.explanation) h += '<p class="tf-wc">' + esc(q.explanation) + '</p>';
+        if (q.explanation) h += '<p class="tf-wc">' + txt(q.explanation) + '</p>';
         return h + '</div>';
     }
 
@@ -1847,6 +1864,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
 
     /* ---------- exams: pages ---------- */
     function renderFinals(s) {
+        isoOn = !!ISO_SUBJECTS[s.id];
         var c = contentOf(s.id);
         var list = finalExamsOf(c);
         var sc = scoreMap(s);
@@ -1894,6 +1912,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
     }
 
     function renderExamPage(s, exam, opts) {
+        isoOn = !!ISO_SUBJECTS[s.id];
         var c = contentOf(s.id);
         var pct = progressPct(s, c);
         var qs = exam ? exam.questions : [];
@@ -1928,7 +1947,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             }
             return '<div class="ex-q" data-q="' + i + '">'
                 + '<div class="ex-qh"><span class="ex-num' + (i + 1 === 5 ? ' word' : '') + '">' + ordOrAr(i + 1) + '</span>'
-                + '<h2 class="ex-qt">' + esc(q.prompt) + '<span class="ex-qtype">' + Q_TYPES[q.type] + '</span></h2></div>'
+                + '<h2 class="ex-qt">' + txt(q.prompt) + '<span class="ex-qtype">' + Q_TYPES[q.type] + '</span></h2></div>'
                 + input
                 + '<div class="ex-res" id="r' + i + '"></div>'
                 + '</div>';
