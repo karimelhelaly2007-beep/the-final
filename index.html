@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.81';
+    var V = '2026-12-13.83';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -57,6 +57,7 @@
     }
     var maint = '';
     try { maint = localStorage.getItem('tf-maint') || ''; } catch (e) {}
+    try { if (localStorage.getItem('tf-adm')) maint = ''; } catch (e) {}
     if (maint === '1') {
         var MAINT = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
             + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
@@ -1785,6 +1786,7 @@ html.light .tf-link { color: #0f766e; }
             else if (ADMTAB === 'subs') admSubjects();
             else if (ADMTAB === 'content') admContent();
             else if (ADMTAB === 'books') admBooks();
+            else if (ADMTAB === 'msg') admMsg();
             else admUsers();
             return;
         }
@@ -1924,7 +1926,8 @@ html.light .tf-link { color: #0f766e; }
             ['subs', 'المواد', 'إضافة مادة، تعديل اسمها وتاريخ امتحانها، أو حذفها'],
             ['content', 'المحتوى', 'الأجزاء والصفحات: تعديل نص الشرح والملخصات وترتيبها'],
             ['exams', 'الامتحانات', 'إضافة امتحان بخطوات، تعديل الأسئلة والإجابات، حذف'],
-            ['books', 'الكتب', 'رفع كتب PDF، تغيير الاسم، حذف']
+            ['books', 'الكتب', 'رفع كتب PDF، تغيير الاسم، حذف'],
+            ['msg', 'رسالة للطلبة', 'رسالة تظهر لكل الطلبة أول ما يفتحوا التطبيق']
         ];
         box.innerHTML = '<p class="ad-count">لوحة التحكم</p><div class="ex-tiles" style="flex-wrap:wrap">'
             + cards.map(function (c) {
@@ -2040,6 +2043,51 @@ html.light .tf-link { color: #0f766e; }
                 delete DBC[ADMSUB]; delete DBFAIL[ADMSUB];
                 ADMEX = null;
                 admExams();
+            });
+        });
+    }
+
+    function admMsg() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        box.innerHTML = '<p class="tf-sub">بتظهر لكل الطلبة في أول صفحة، وتقدر تشيلها في أي وقت.</p>'
+            + '<label class="tf-field"><span>الرسالة</span><textarea id="bc-body" rows="3" style="width:100%"></textarea></label>'
+            + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="tf-save" id="bc-send" style="flex:1">انشر الرسالة</button></div>'
+            + '<p class="tf-err" id="bc-err"></p><div id="bc-list"></div>';
+        function loadList() {
+            admCall('/rest/v1/broadcast?select=id,body,at&order=at.desc&limit=10').then(function (r) {
+                var list = (r && r.data) || [];
+                var host = document.getElementById('bc-list');
+                if (!host) return;
+                host.innerHTML = list.length
+                    ? '<p class="ad-count">آخر الرسايل</p>' + list.map(function (m) {
+                        return '<div class="ad-row"><div class="ad-main"><b>' + esc(String(m.body || '').slice(0, 90)) + '</b><span>' + admDate(m.at) + '</span></div>'
+                            + '<div class="ad-acts"><button type="button" class="ad-btn danger" data-bcdel="' + m.id + '">شيل</button></div></div>';
+                    }).join('')
+                    : '<p class="tf-sub">مفيش رسايل منشورة.</p>';
+                Array.prototype.forEach.call(host.querySelectorAll('[data-bcdel]'), function (b) {
+                    b.addEventListener('click', function () {
+                        b.disabled = true;
+                        admCall('/rest/v1/broadcast?id=eq.' + encodeURIComponent(b.getAttribute('data-bcdel')), { method: 'DELETE', prefer: 'return=minimal' })
+                            .then(function () { loadList(); });
+                    });
+                });
+            });
+        }
+        loadList();
+        document.getElementById('bc-send').addEventListener('click', function () {
+            var txt = (document.getElementById('bc-body').value || '').trim();
+            var err = document.getElementById('bc-err');
+            if (!txt) { err.textContent = 'اكتب الرسالة'; return; }
+            var b = document.getElementById('bc-send');
+            b.disabled = true;
+            err.textContent = 'بينشر…';
+            admCall('/rest/v1/broadcast', { method: 'POST', prefer: 'return=minimal', body: [{ body: txt }] }).then(function (r) {
+                b.disabled = false;
+                if (!r.ok) { err.textContent = 'مش قادر أنشر — جرّب تاني'; return; }
+                document.getElementById('bc-body').value = '';
+                err.textContent = 'اتنشرت';
+                loadList();
             });
         });
     }
@@ -2999,6 +3047,22 @@ html.light .tf-link { color: #0f766e; }
         wireTab(SUBJECTS[0]);
     }
 
+    function mountBroadcast() {
+        var old = document.getElementById('bcBanner');
+        if (old) old.remove();
+        sbCall('/rest/v1/broadcast?select=body,at&order=at.desc&limit=1').then(function (r) {
+            var m = ((r && r.data) || [])[0];
+            if (!m || !m.body) return;
+            if (document.getElementById('bcBanner')) return;
+            var d = document.createElement('div');
+            d.id = 'bcBanner';
+            d.style.cssText = 'margin:10px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(123,92,255,.25),rgba(62,198,192,.22));border:1px solid rgba(255,255,255,.14);font-size:14px;line-height:1.7';
+            d.textContent = m.body;
+            var host = document.querySelector('.tf-prog') || document.querySelector('.tf-sky') || document.body;
+            host.insertBefore(d, host.firstChild ? host.firstChild.nextSibling : null);
+        }).catch(function () {});
+    }
+
     function renderSky(now) {
         var rows = SUBJECTS.map(function (s, i) {
             var left = parts(new Date(s.start).getTime(), now);
@@ -3045,6 +3109,7 @@ html.light .tf-link { color: #0f766e; }
             });
         }
         wireTab(SUBJECTS[0]);
+        mountBroadcast();
     }
 
     /* ---------- subject ---------- */
@@ -4349,7 +4414,7 @@ html.light .tf-link { color: #0f766e; }
 
 <script>
 (function () {
-    if (!window.__TF_APP) return;
+    var APP = !!window.__TF_APP;
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     var V = window.__TF_BUILD;
     var cmpV = window.__tfCmp;
@@ -4362,6 +4427,7 @@ html.light .tf-link { color: #0f766e; }
         try { window.open(u, '_blank'); } catch (e) {}
     }
     function showMaint() {
+        if (isAdmin()) return;
         try { localStorage.setItem('tf-maint', '1'); } catch (e) {}
         if (box) return;
         box = mk('div', 'position:fixed;inset:0;z-index:2147483600;background:#05060f;color:#e8ecf8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif',
@@ -4414,11 +4480,21 @@ html.light .tf-link { color: #0f766e; }
             })
             .catch(function () {});
     }
+    function isAdmin() {
+        try { return !!localStorage.getItem('tf-adm'); } catch (e) { return false; }
+    }
+    function onAdminRoute() {
+        return String(location.hash || '').indexOf('admin') > -1;
+    }
     function check() {
         return fetch(LIVE + 'build.json?t=' + Date.now(), { cache: 'no-store' })
             .then(function (r) { return r.json(); })
             .then(function (d) {
-                if (d && d.maintenance) { showMaint(); return; }
+                if (d && d.maintenance) {
+                    if (isAdmin() || onAdminRoute()) { hideMaint(); return; }
+                    showMaint();
+                    return;
+                }
                 var wasMaint = !!box;
                 hideMaint();
                 if (wasMaint && applyStored()) return;
@@ -4426,6 +4502,7 @@ html.light .tf-link { color: #0f766e; }
                     pill('فيه نسخة جديدة من التطبيق — نزّلها', function () { openExt(d.apk || ''); });
                     return;
                 }
+                if (!APP) return;
                 var nv = String((d && d.v) || '');
                 if (!nv || nv === V) return;
                 var st = null;
