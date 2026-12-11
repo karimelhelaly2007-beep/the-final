@@ -611,21 +611,23 @@ body {
         var partCount = (c && c.parts) ? c.parts.length : 0;
         var first = s.id + '/explain/1';
 
-        var bookList = booksOf(c).filter(function (b) { return b && b.pdf; });
+        var bookList = booksOf(c).filter(function (b) { return !!b; });
         var steps = (bookList.length ? bookList.map(function (b) {
-            return { title: b.title || 'الكتاب الأصلي', kind: 'PDF · يفتح في تاب جديد', href: b.pdf };
+            var ready = !!(b.pdf || b.data);
+            return { title: b.title || 'الكتاب الأصلي', kind: ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف', href: b.pdf || null, bookKey: (b.pdf || !b.data) ? null : b.data };
         }) : [{ title: 'اقرا الكتاب الأصلي', kind: 'مستني الملف', href: null }]).concat([
             { title: 'افهم الشرح المفصل', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
             { title: 'راجع الملخص المفصل', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
             { title: 'الملخص السريع', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
             { title: 'اختبر نفسك', kind: partCount ? (ar(partCount) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam/1' }
         ]).map(function (step, i) {
-            var live = !!(step.go || step.href);
+            var live = !!(step.go || step.href || step.bookKey);
             var inner = '<span class="tf-step-num">' + ar(i + 1, 1) + '</span>'
                 + '<span class="tf-step-text"><b>' + step.title + '</b><span>'
                 + (step.imp ? impBadge({ importance: step.imp }) + ' ' : '') + step.kind + '</span></span>';
             if (!live) return '<li><button type="button" class="tf-step-btn" disabled>' + inner + '</button></li>';
             if (step.href) return '<li><a class="tf-step-btn live" href="' + esc(step.href) + '" target="_blank" rel="noopener" style="text-decoration:none">' + inner + '</a></li>';
+            if (step.bookKey) return '<li><button type="button" class="tf-step-btn live" data-book="' + esc(step.bookKey) + '">' + inner + '</button></li>';
             return '<li><button type="button" class="tf-step-btn live" data-go="' + step.go + '">' + inner + '</button></li>';
         }).join('');
 
@@ -651,6 +653,9 @@ body {
         document.getElementById('back').addEventListener('click', function () { go('sky'); });
         Array.prototype.forEach.call(view.querySelectorAll('[data-go]'), function (btn) {
             btn.addEventListener('click', function () { go(btn.getAttribute('data-go')); });
+        });
+        Array.prototype.forEach.call(view.querySelectorAll('[data-book]'), function (btn) {
+            btn.addEventListener('click', function () { openBook(btn.getAttribute('data-book'), btn); });
         });
         void first;
     }
@@ -693,6 +698,28 @@ body {
     function impBadge(obj) {
         var v = impOf(obj);
         return '<span class="tf-imp ' + IMP[v].cls + '">' + IMP[v].label + '</span>';
+    }
+
+    function openBook(key, btn) {
+        var tab = window.open('about:blank', '_blank');
+        var show = function () {
+            var b64 = window.TF_BOOKS && window.TF_BOOKS[key];
+            if (btn) btn.classList.remove('busy');
+            if (!b64) { if (tab) tab.close(); if (btn) btn.setAttribute('aria-disabled', 'true'); return; }
+            var bin = atob(b64);
+            var u8 = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            var url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+            if (tab && !tab.closed) tab.location.href = url;
+            else window.location.href = url;
+        };
+        if (window.TF_BOOKS && window.TF_BOOKS[key]) return show();
+        if (btn) btn.classList.add('busy');
+        var sc = document.createElement('script');
+        sc.src = 'books-' + key + '.js';
+        sc.onload = show;
+        sc.onerror = show;
+        document.head.appendChild(sc);
     }
 
     function booksOf(c) {
