@@ -1,7 +1,13 @@
 /* The Final - offline cache. Bump BUILD whenever the site changes. */
-var BUILD = '2026-12-13.49';
+var BUILD = '2026-12-13.50';
 var CORE = 'tf-core-' + BUILD;
 var BOOKS = 'tf-books';
+/* Inside the Android app the page is served from https://localhost (bundled
+   files). There the live site is the source of truth for content, so a newer
+   build on the site is mirrored into the cache and served from then on. */
+var REMOTE = (self.location.origin.indexOf('localhost') !== -1)
+    ? 'https://karimelhelaly2007-beep.github.io/the-final/'
+    : '';
 
 var CORE_FILES = [
     "./",
@@ -88,6 +94,16 @@ self.addEventListener('fetch', function (e) {
     if (u.origin !== self.location.origin) return;
     if (/\/build\.json$/.test(u.pathname)) return;
 
+    if (req.mode === 'navigate' && REMOTE) {
+        e.respondWith(caches.open(CORE).then(function (c) {
+            return c.match('./index.html').then(function (hit) {
+                if (hit) return hit;
+                return fetch(req).then(function (r) { return r; });
+            });
+        }));
+        return;
+    }
+
     if (req.mode === 'navigate') {
         e.respondWith(fetch(req).then(function (r) {
             if (r && r.ok) {
@@ -131,4 +147,53 @@ self.addEventListener('fetch', function (e) {
             }).catch(function () { return new Response('', { status: 504, statusText: 'offline' }); });
         });
     }));
+});
+
+
+/* ---- over the air content refresh (Android app only) ---- */
+async function tfMirror(remote) {
+    var bust = '?t=' + Date.now();
+    var bres = await fetch(remote + 'build.json' + bust, { cache: 'no-store' });
+    if (!bres.ok) return false;
+    var bj = await bres.json();
+    var ver = String((bj && bj.v) || '');
+    if (!ver) return false;
+    var hres = await fetch(remote + 'index.html' + bust, { cache: 'no-store' });
+    if (!hres.ok) return false;
+    var html = await hres.text();
+    if (!html || html.length < 5000) return false;
+    var srcs = [], re = /<script[^>]*\ssrc="([^"]+)"/g, m;
+    while ((m = re.exec(html))) srcs.push(m[1]);
+    if (!srcs.length) return false;
+    var files = [], fail = 0;
+    for (var i = 0; i < srcs.length; i++) {
+        var path = srcs[i].replace(/^\.?\//, '');
+        try {
+            var r = await fetch(remote + path, { cache: 'no-store' });
+            if (!r.ok) { fail++; continue; }
+            files.push([path, await r.text()]);
+        } catch (err) { fail++; }
+    }
+    if (fail) return false;
+    var c = await caches.open(CORE);
+    for (var j = 0; j < files.length; j++) {
+        await c.put('./' + files[j][0], new Response(files[j][1], {
+            headers: { 'Content-Type': 'application/javascript; charset=utf-8' }
+        }));
+    }
+    await c.put('./index.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    await c.put('./', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    await c.put('./ota-version', new Response(ver));
+    return true;
+}
+
+self.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d.type !== 'mirror' || !d.remote) return;
+    var client = e.source;
+    tfMirror(d.remote).then(function (ok) {
+        if (client) client.postMessage({ type: 'ota-done', ok: !!ok });
+    }).catch(function () {
+        if (client) client.postMessage({ type: 'ota-done', ok: false });
+    });
 });
