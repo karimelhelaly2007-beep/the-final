@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.73';
+    var V = '2026-12-13.74';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1533,7 +1533,7 @@ html.light .tf-link { color: #0f766e; }
         }).catch(function () { return { err: 'مش قادر أوصل للسيرفر' }; });
     }
 
-    var ADMTAB = 'users', ADMSUB = '', ADMEX = null;
+    var ADMTAB = 'home', ADMSUB = '', ADMEX = null;
     var ADMPWID = '', ADMPNAME = '', ADMPNAMEIDX = -1;
     var ADMBOOK = null, ADMDET = '';
 
@@ -1554,6 +1554,7 @@ html.light .tf-link { color: #0f766e; }
             + '<h1 class="tf-h1">لوحة الأدمن</h1>'
             + '<p class="tf-sub">داخل كأدمن: ' + esc(adm.user) + '</p>'
             + '<div class="ad-tabs">'
+            + '<button type="button" class="ad-tab' + (ADMTAB === 'home' ? ' on' : '') + '" data-tab="home">الرئيسية</button>'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'users' ? ' on' : '') + '" data-tab="users">المستخدمين</button>'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'exams' ? ' on' : '') + '" data-tab="exams">الامتحانات</button>'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'subs' ? ' on' : '') + '" data-tab="subs">المواد</button>'
@@ -1578,7 +1579,8 @@ html.light .tf-link { color: #0f766e; }
         var adm = getAdm();
         if (adm && adm.token) {
             admShell('');
-            if (ADMTAB === 'exams') admExams();
+            if (ADMTAB === 'home') admHome();
+            else if (ADMTAB === 'exams') admExams();
             else if (ADMTAB === 'subs') admSubjects();
             else if (ADMTAB === 'content') admContent();
             else if (ADMTAB === 'books') admBooks();
@@ -1675,6 +1677,137 @@ html.light .tf-link { color: #0f766e; }
                 + '<p class="ad-count">التقدم الكلي ' + pctText(avg) + '</p>'
                 + (rows || '<p class="tf-sub">مفيش تقدم لسه.</p>');
             document.getElementById('det-back').addEventListener('click', function () { ADMDET = ''; admUsers(); });
+        });
+    }
+
+
+    var ADMWIZ = null;
+
+    function admHome() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        var cards = [
+            ['users', 'المستخدمين', 'كل الحسابات، إيقاف، ريسيت باسورد، وتفاصيل تقدم كل طالب'],
+            ['subs', 'المواد', 'إضافة مادة، تعديل اسمها وتاريخ امتحانها، أو حذفها'],
+            ['content', 'المحتوى', 'الأجزاء والصفحات: تعديل نص الشرح والملخصات وترتيبها'],
+            ['exams', 'الامتحانات', 'إضافة امتحان بخطوات، تعديل الأسئلة والإجابات، حذف'],
+            ['books', 'الكتب', 'رفع كتب PDF، تغيير الاسم، حذف']
+        ];
+        box.innerHTML = '<p class="ad-count">لوحة التحكم</p><div class="ex-tiles" style="flex-wrap:wrap">'
+            + cards.map(function (c) {
+                return '<button type="button" class="ex-tile" data-home="' + c[0] + '" style="flex:1 1 44%;text-align:right;cursor:pointer">'
+                    + '<b class="sm">' + c[1] + '</b><span>' + c[2] + '</span></button>';
+            }).join('') + '</div>';
+        Array.prototype.forEach.call(box.querySelectorAll('[data-home]'), function (b) {
+            b.addEventListener('click', function () { ADMTAB = b.getAttribute('data-home'); ADMEX = null; renderAdmin(); });
+        });
+    }
+
+    function admWizard() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        var w = ADMWIZ;
+        var err = function (id, m) { var e = document.getElementById(id); if (e) e.textContent = m; };
+        if (w.step === 1) {
+            box.innerHTML = '<p class="ad-count">امتحان جديد — خطوة ١ من ٣: تفاصيل الامتحان</p>'
+                + '<div class="ad-row" style="display:block">'
+                + '<label class="tf-field"><span>عنوان الامتحان</span><input id="wz-title" type="text" value="' + esc(w.title || '') + '"></label>'
+                + '<label class="tf-field"><span>عدد أسئلة الاختيار من متعدد</span><input id="wz-mcq" type="number" min="0" value="' + (w.mcq || 0) + '"></label>'
+                + '<label class="tf-field"><span>عدد الأسئلة المقالية</span><input id="wz-essay" type="number" min="0" value="' + (w.essay || 0) + '"></label>'
+                + '<button type="button" class="tf-save" id="wz-next" style="margin-top:8px">التالي: الأسئلة</button>'
+                + '<button type="button" class="ad-btn" id="wz-cancel" style="margin-top:8px">إلغاء</button>'
+                + '<p class="tf-err" id="wz-err"></p></div>';
+            document.getElementById('wz-cancel').addEventListener('click', function () { ADMWIZ = null; admExams(); });
+            document.getElementById('wz-next').addEventListener('click', function () {
+                var t = (document.getElementById('wz-title').value || '').trim();
+                var m = Math.max(0, Number(document.getElementById('wz-mcq').value) || 0);
+                var e2 = Math.max(0, Number(document.getElementById('wz-essay').value) || 0);
+                if (!t) { err('wz-err', 'اكتب عنوان الامتحان'); return; }
+                if (m + e2 === 0) { err('wz-err', 'حدد عدد الأسئلة'); return; }
+                w.title = t; w.mcq = m; w.essay = e2; w.qs = [];
+                var base = Date.now();
+                for (var i = 0; i < m; i++) w.qs.push({ id: 'q' + base + 'm' + i, type: 'mcq', importance: '', prompt: '', options: ['', '', '', ''], answer_index: 0, model_answer: '', grading_points: [], keywords: [] });
+                for (var j = 0; j < e2; j++) w.qs.push({ id: 'q' + base + 'e' + j, type: 'essay', importance: '', prompt: '', model_answer: '', grading_points: [], keywords: [] });
+                w.step = 2; w.i = 0; admWizard();
+            });
+            return;
+        }
+        if (w.step === 2) {
+            var q = w.qs[w.i];
+            var isMcq = q.type === 'mcq';
+            box.innerHTML = '<p class="ad-count">خطوة ٢ من ٣ · السؤال ' + wordAr(w.i + 1) + ' من ' + wordAr(w.qs.length) + ' — ' + (isMcq ? 'اختيار من متعدد' : 'مقالي') + '</p>'
+                + '<div class="ad-row" style="display:block">'
+                + '<label class="tf-field"><span>نص السؤال</span><textarea id="wq-p" rows="3">' + esc(q.prompt || '') + '</textarea></label>'
+                + (isMcq
+                    ? '<label class="tf-field"><span>الاختيارات (كل اختيار في سطر)</span><textarea id="wq-o" rows="4">' + esc((q.options || []).join('\n')) + '</textarea></label>'
+                      + '<label class="tf-field"><span>رقم الاختيار الصح (يبدأ من ١)</span><input id="wq-a" type="number" min="1" value="' + ((q.answer_index || 0) + 1) + '"></label>'
+                    : '<label class="tf-field"><span>الإجابة النموذجية</span><textarea id="wq-m" rows="3">' + esc(q.model_answer || '') + '</textarea></label>')
+                + '<button type="button" class="tf-save" id="wq-next" style="margin-top:8px">' + (w.i + 1 < w.qs.length ? 'التالي' : 'التالي: مراجعة ونشر') + '</button>'
+                + '<button type="button" class="ad-btn" id="wq-back" style="margin-top:8px">رجوع</button>'
+                + '<p class="tf-err" id="wq-err"></p></div>';
+            document.getElementById('wq-back').addEventListener('click', function () {
+                if (w.i === 0) { w.step = 1; } else { w.i--; }
+                admWizard();
+            });
+            document.getElementById('wq-next').addEventListener('click', function () {
+                var p = (document.getElementById('wq-p').value || '').trim();
+                if (!p) { err('wq-err', 'اكتب نص السؤال'); return; }
+                q.prompt = p;
+                if (isMcq) {
+                    var opts = (document.getElementById('wq-o').value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+                    if (opts.length < 2) { err('wq-err', 'لازم اختيارين على الأقل'); return; }
+                    var ai = Math.max(1, Number(document.getElementById('wq-a').value) || 1);
+                    q.options = opts;
+                    q.answer_index = Math.min(opts.length, ai) - 1;
+                } else {
+                    q.model_answer = document.getElementById('wq-m').value || '';
+                }
+                w.qs[w.i] = q;
+                if (w.i + 1 < w.qs.length) { w.i++; admWizard(); return; }
+                w.step = 3; admWizard();
+            });
+            return;
+        }
+        var mcqN = w.qs.filter(function (x) { return x.type === 'mcq'; }).length;
+        var essN = w.qs.length - mcqN;
+        box.innerHTML = '<p class="ad-count">خطوة ٣ من ٣: مراجعة ونشر</p>'
+            + '<div class="ad-row" style="display:block"><b>' + esc(w.title) + '</b>'
+            + '<span>' + wordAr(mcqN) + ' اختيار من متعدد · ' + wordAr(essN) + ' مقالي · ' + wordAr(w.qs.length) + ' سؤال</span></div>'
+            + w.qs.map(function (q, i) {
+                return '<div class="ad-row"><div class="ad-main"><b>' + wordAr(i + 1) + '. ' + esc(String(q.prompt || '').slice(0, 60)) + '</b>'
+                    + '<span>' + (q.type === 'mcq' ? 'اختيار من متعدد · ' + wordAr((q.options || []).length) + ' اختيارات · الصح رقم ' + wordAr((q.answer_index || 0) + 1) : 'مقالي') + '</span></div>'
+                    + '<div class="ad-acts"><button type="button" class="ad-btn" data-wedit="' + i + '">تعديل</button></div></div>';
+            }).join('')
+            + '<button type="button" class="tf-save" id="wz-publish" style="margin-top:10px">انشر الامتحان</button>'
+            + '<button type="button" class="ad-btn" id="wz-back2" style="margin-top:10px">رجوع للأسئلة</button>'
+            + '<p class="tf-err" id="wz-err2"></p>';
+        document.getElementById('wz-back2').addEventListener('click', function () { w.step = 2; w.i = w.qs.length - 1; admWizard(); });
+        Array.prototype.forEach.call(box.querySelectorAll('[data-wedit]'), function (b) {
+            b.addEventListener('click', function () { w.step = 2; w.i = Number(b.getAttribute('data-wedit')); admWizard(); });
+        });
+        document.getElementById('wz-publish').addEventListener('click', function () {
+            var btn = document.getElementById('wz-publish');
+            btn.disabled = true;
+            err('wz-err2', 'بينشر…');
+            admCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&kind=eq.final&select=sort').then(function (r) {
+                var rows = (r && r.data) || [];
+                var next = 0;
+                rows.forEach(function (x) { next = Math.max(next, (x.sort || 0) + 1); });
+                return admCall('/rest/v1/exams', {
+                    method: 'POST', prefer: 'return=minimal',
+                    body: [{
+                        subject_id: ADMSUB, kind: 'final', part_sort: 0, sort: next, pid: 'f' + Date.now(),
+                        title: w.title, importance: '', content_type: 'final', questions: w.qs
+                    }]
+                });
+            }).then(function (r2) {
+                btn.disabled = false;
+                if (!r2 || !r2.ok) { err('wz-err2', 'مش قادر أنشر — جرّب تاني'); return; }
+                ADMWIZ = null;
+                delete DBC[ADMSUB]; delete DBFAIL[ADMSUB];
+                ADMEX = null;
+                admExams();
+            });
         });
     }
 
@@ -2229,6 +2362,7 @@ html.light .tf-link { color: #0f766e; }
         Array.prototype.forEach.call(box.querySelectorAll('[data-sub]'), function (b) {
             b.addEventListener('click', function () { ADMSUB = b.getAttribute('data-sub'); ADMEX = null; renderAdmin(); });
         });
+        if (ADMWIZ) { admWizard(); return; }
         if (ADMEX) { admExamEdit(ADMEX); return; }
         var exBox = document.getElementById('ad-ex');
         exBox.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
@@ -2253,20 +2387,11 @@ html.light .tf-link { color: #0f766e; }
                     + '<button type="button" class="ad-btn" data-ex="' + e.id + '">فتح</button>'
                     + '<button type="button" class="ad-btn danger" data-exdel="' + e.id + '">حذف</button></div></div>';
             });
-            html += '<button type="button" class="ad-btn" id="ad-newex" style="margin-top:10px">+ امتحان نهائي جديد</button>';
+            html += '<button type="button" class="ad-btn" id="ad-newex" style="margin-top:10px">+ امتحان جديد (بخطوات)</button>';
             exBox.innerHTML = html;
             document.getElementById('ad-newex').addEventListener('click', function () {
-                var finals = rows.filter(function (e) { return e.kind === 'final'; });
-                var nextFinal = 0;
-                finals.forEach(function (e) { nextFinal = Math.max(nextFinal, (e.sort || 0) + 1); });
-                admCall('/rest/v1/exams', {
-                    method: 'POST', prefer: 'return=representation',
-                    body: [{ subject_id: ADMSUB, kind: 'final', part_sort: 0, sort: nextFinal, pid: 'f' + Date.now(), title: 'امتحان نهائي جديد', importance: '', content_type: 'final', questions: [] }]
-                }).then(function (r2) {
-                    if (!r2.ok || !r2.data || !r2.data[0]) { document.getElementById('ad-ex').innerHTML = '<p class="tf-err">مش قادر أضيف امتحان</p>'; return; }
-                    ADMEX = { id: r2.data[0].id, title: r2.data[0].title, questions: [], kind: 'final' };
-                    renderAdmin();
-                });
+                ADMWIZ = { step: 1, title: '', mcq: 0, essay: 0, qs: [], i: 0 };
+                admExams();
             });
             Array.prototype.forEach.call(exBox.querySelectorAll('[data-exmv]'), function (b) {
                 b.addEventListener('click', function () {
