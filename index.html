@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-12.2';
+    var V = '2026-12-12.3';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -714,8 +714,9 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
 <script src="arabic-1.js?v=4"></script>
 <script src="arabic-1-b.js?v=4"></script>
 <script src="arabic-1-c.js?v=4"></script>
-<script src="social-psychology.js?v=4"></script>
-<script src="social-psychology-b.js?v=4"></script>
+<script src="social-psychology.js?v=5"></script>
+<script src="social-psychology-b.js?v=5"></script>
+<script src="social-psychology-c.js?v=5"></script>
 <script>
 (function () {
     var SUBJECTS = [
