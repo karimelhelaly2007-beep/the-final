@@ -1,5 +1,5 @@
 /* The Final - offline cache. Bump BUILD whenever the site changes. */
-var BUILD = '2026-12-13.51';
+var BUILD = '2026-12-13.52';
 var CORE = 'tf-core-' + BUILD;
 var BOOKS = 'tf-books';
 /* Inside the Android app the page is served from https://localhost (bundled
