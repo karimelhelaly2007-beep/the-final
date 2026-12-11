@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.68';
+    var V = '2026-12-13.69';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1133,8 +1133,11 @@ html.light .tf-link { color: #0f766e; }
     function dbShape(id, parts, exams) {
         var m = (DBMETA && DBMETA[id] && DBMETA[id].meta) || {};
         var c = { parts: [], exams: [], book: m.book || null };
+        var pos = {};
         (parts || []).forEach(function (p, i) {
-            var o = { id: 'p' + (i + 1), title: p.title || '', importance: p.importance || '', exams: [] };
+            var pid = p.pid || ('p' + (i + 1));
+            pos[pid] = i;
+            var o = { id: pid, title: p.title || '', importance: p.importance || '', exams: [] };
             o.explanation = { importance: '', pages: [] };
             o.detailed_summary = { importance: '', pages: [] };
             o.quick_summary = { importance: '', pages: [] };
@@ -1147,25 +1150,31 @@ html.light .tf-link { color: #0f766e; }
         });
         (exams || []).forEach(function (e) {
             if (!(e.questions || []).length) return;
-            var item = {
-                id: dbExamId(e), kind: e.kind, content_type: e.content_type || '',
-                title: e.title || '', importance: e.importance || '', questions: e.questions || []
-            };
             if (e.kind === 'part') {
-                item.part = (e.part_sort || 0) + 1;
-                var pp = c.parts[e.part_sort || 0];
-                if (pp) pp.exams.push(item);
-            } else {
-                c.exams.push(item);
+                var idx = (e.part_pid && pos[e.part_pid] !== undefined) ? pos[e.part_pid] : (e.part_sort || 0);
+                var pp = c.parts[idx];
+                if (!pp) return;
+                pp.exams.push({
+                    id: e.pid || (pp.id + '-x' + ((e.sort || 0) + 1)),
+                    kind: 'part', content_type: e.content_type || '',
+                    title: e.title || '', importance: e.importance || '', questions: e.questions || [],
+                    part: idx + 1
+                });
+                return;
             }
+            c.exams.push({
+                id: e.pid || ('final-' + ((e.sort || 0) + 1)),
+                kind: 'final', content_type: e.content_type || '',
+                title: e.title || '', importance: e.importance || '', questions: e.questions || []
+            });
         });
         return c;
     }
 
     function loadContent(id) {
         return Promise.all([
-            sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(id) + '&select=sort,title,importance,blocks(kind,body)&order=sort'),
-            sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(id) + '&select=kind,part_sort,sort,title,importance,content_type,questions&order=part_sort,sort'),
+            sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(id) + '&select=sort,title,importance,pid,blocks(kind,body)&order=sort'),
+            sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(id) + '&select=kind,part_sort,sort,title,importance,content_type,questions,pid,part_pid&order=part_sort,sort'),
             sbCall('/rest/v1/books?subject_id=eq.' + encodeURIComponent(id) + '&select=title,url,sort&order=sort')
         ]).then(function (res) {
             if (!res[0].ok || !res[1].ok) throw new Error('db');
@@ -1531,6 +1540,17 @@ html.light .tf-link { color: #0f766e; }
     }
 
     var ADMTAB = 'users', ADMSUB = '', ADMEX = null;
+    var ADMPWID = '', ADMPNAME = '', ADMPNAMEIDX = -1;
+
+    function genPass() {
+        var a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';
+        for (var i = 0; i < 8; i++) {
+            var n = 0;
+            try { n = crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { n = Math.floor(Math.random() * 4294967296); }
+            s += a.charAt(n % a.length);
+        }
+        return s;
+    }
 
     function admShell(body) {
         var adm = getAdm();
@@ -1646,7 +1666,17 @@ html.light .tf-link { color: #0f766e; }
             var per = {};
             ((rp && rp.data) || []).forEach(function (p) { per[p.student_id] = (per[p.student_id] || 0) + 1; });
             if (!list.length) { box.innerHTML = '<p class="tf-sub">مفيش حسابات مسجلة لسه.</p>'; return; }
-            var html = '<p class="ad-count">' + wordAr(list.length) + ' حساب مسجل</p>';
+            var html = '';
+            if (ADMPWID) {
+                var who = list.filter(function (u) { return u.id === ADMPWID; })[0];
+                html += '<div class="ad-row" style="display:block"><b>باسورد جديد' + (who ? ' لـ ' + esc(who.name) : '') + '</b>'
+                    + '<label class="tf-field"><span>الباسورد الجديد (٦ حروف على الأقل)</span><input id="pw-new" type="text" dir="ltr" autocapitalize="none" value="' + genPass() + '"></label>'
+                    + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="tf-save" id="pw-save" style="flex:1">حفظ الباسورد</button>'
+                    + '<button type="button" class="ad-btn" id="pw-gen">توليد تاني</button>'
+                    + '<button type="button" class="ad-btn" id="pw-cancel">إلغاء</button></div>'
+                    + '<p class="tf-err" id="pw-err"></p></div>';
+            }
+            html += '<p class="ad-count">' + wordAr(list.length) + ' حساب مسجل</p>';
             list.forEach(function (u) {
                 var subj = per[u.id] || 0;
                 html += '<div class="ad-row">'
@@ -1655,6 +1685,7 @@ html.light .tf-link { color: #0f766e; }
                     + '<span>' + (subj ? 'فيه تقدم في ' + wordAr(subj) + ' مادة' : 'مفيش تقدم لسه') + ' · ' + admDate(u.created_at) + '</span></div>'
                     + '<div class="ad-acts">'
                     + '<button type="button" class="ad-btn" data-blk="' + u.id + '" data-v="' + (u.blocked ? '0' : '1') + '">' + (u.blocked ? 'تشغيل' : 'إيقاف') + '</button>'
+                    + '<button type="button" class="ad-btn" data-pw="' + u.id + '" data-pwname="' + esc(u.name) + '">ريسيت</button>'
                     + '<button type="button" class="ad-btn danger" data-del="' + u.id + '">شيل</button>'
                     + '</div></div>';
             });
@@ -1672,6 +1703,40 @@ html.light .tf-link { color: #0f766e; }
                     });
                 });
             });
+            Array.prototype.forEach.call(box.querySelectorAll('[data-pw]'), function (b) {
+                b.addEventListener('click', function () {
+                    ADMPWID = b.getAttribute('data-pw');
+                    ADMPNAME = b.getAttribute('data-pwname') || '';
+                    admUsers();
+                });
+            });
+            var pwSave = document.getElementById('pw-save');
+            if (pwSave) {
+                document.getElementById('pw-cancel').addEventListener('click', function () { ADMPWID = ''; admUsers(); });
+                document.getElementById('pw-gen').addEventListener('click', function () {
+                    document.getElementById('pw-new').value = genPass();
+                });
+                pwSave.addEventListener('click', function () {
+                    var np = (document.getElementById('pw-new').value || '').trim();
+                    var perr = document.getElementById('pw-err');
+                    if (np.length < 6) { perr.textContent = 'الباسورد لازم ٦ حروف على الأقل'; return; }
+                    pwSave.disabled = true;
+                    perr.textContent = 'بيحفظ…';
+                    admCall('/rest/v1/rpc/admin_reset_password', { method: 'POST', body: { target: ADMPWID, newpass: np } }).then(function (rr) {
+                        pwSave.disabled = false;
+                        if (!rr.ok) { perr.textContent = 'مش قادر أغيّر الباسورد — جرّب تاني'; return; }
+                        ADMPWID = '';
+                        admUsers();
+                        var bb = document.getElementById('ad-body');
+                        if (bb) {
+                            var note = document.createElement('p');
+                            note.className = 'ad-count';
+                            note.textContent = 'الباسورد اتغيّر. الباسورد الجديد: ' + np;
+                            bb.insertBefore(note, bb.firstChild);
+                        }
+                    });
+                });
+            }
             Array.prototype.forEach.call(box.querySelectorAll('[data-del]'), function (b) {
                 b.addEventListener('click', function () {
                     if (b.getAttribute('data-armed') !== '1') {
@@ -1714,7 +1779,7 @@ html.light .tf-link { color: #0f766e; }
         var cbox = document.getElementById('ad-c');
         if (!ADMPARTS) {
             cbox.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
-            admCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,sort,title,importance,blocks(id,kind,body)&order=sort').then(function (r) {
+            admCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,sort,title,importance,pid,blocks(id,kind,body)&order=sort').then(function (r) {
                 if (!r.ok) { cbox.innerHTML = '<p class="tf-err">مش قادر أجيب الأجزاء</p>'; return; }
                 ADMPARTS = r.data || [];
                 admContent();
@@ -1723,28 +1788,125 @@ html.light .tf-link { color: #0f766e; }
         }
         if (ADMPART < 0 || !ADMPARTS[ADMPART]) {
             var h = '<p class="ad-count">' + wordAr(ADMPARTS.length) + ' جزء</p>';
+            if (ADMPNAMEIDX >= 0 && ADMPARTS[ADMPNAMEIDX]) {
+                h += '<div class="ad-row" style="display:block"><b>اسم الجزء</b>'
+                    + '<label class="tf-field"><span>الاسم</span><input id="pn-val" type="text" value="' + esc(ADMPARTS[ADMPNAMEIDX].title || '') + '"></label>'
+                    + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="tf-save" id="pn-save" style="flex:1">حفظ الاسم</button>'
+                    + '<button type="button" class="ad-btn" id="pn-cancel">إلغاء</button></div><p class="tf-err" id="pn-err"></p></div>';
+            }
             if (!ADMPARTS.length) h += '<p class="tf-sub">المادة دي فيها أجزاء لسه.</p>';
             ADMPARTS.forEach(function (p, i) {
                 var n = 0;
                 (p.blocks || []).forEach(function (b) { n += ((b.body || {}).pages || []).length; });
-                h += '<div class="ad-row"><div class="ad-main"><b>' + esc(p.title || ('الجزء ' + wordAr(i + 1))) + '</b><span>' + wordAr(n) + ' صفحات</span></div>'
-                    + '<div class="ad-acts"><button type="button" class="ad-btn" data-part="' + i + '">فتح</button></div></div>';
+                h += '<div class="ad-row"><div class="ad-main"><b>' + esc(p.title || ('الجزء ' + wordAr(i + 1))) + '</b><span>ترتيب ' + wordAr(i + 1) + ' · ' + wordAr(n) + ' صفحات</span></div>'
+                    + '<div class="ad-acts">'
+                    + (i > 0 ? '<button type="button" class="ad-btn" data-pmv="' + i + '" data-dir="-1">▲</button>' : '')
+                    + (i < ADMPARTS.length - 1 ? '<button type="button" class="ad-btn" data-pmv="' + i + '" data-dir="1">▼</button>' : '')
+                    + '<button type="button" class="ad-btn" data-pnm="' + i + '">اسم</button>'
+                    + '<button type="button" class="ad-btn danger" data-pdeli="' + i + '">حذف</button>'
+                    + '<button type="button" class="ad-btn" data-part="' + i + '">فتح</button></div></div>';
             });
+            h += '<button type="button" class="ad-btn" id="ad-newpart" style="margin-top:10px">+ جزء جديد</button><p class="tf-err" id="p-err2"></p>';
             cbox.innerHTML = h;
             Array.prototype.forEach.call(cbox.querySelectorAll('[data-part]'), function (b) {
                 b.addEventListener('click', function () { ADMPART = Number(b.getAttribute('data-part')); ADMKIND = ''; ADMPAGE = -1; admContent(); });
+            });
+            var reloadParts = function () { ADMPARTS = null; delete DBC[ADMSUB]; delete DBFAIL[ADMSUB]; admContent(); };
+            var pErr = function (m) { var e2 = document.getElementById('p-err2'); if (e2) e2.textContent = m; };
+            Array.prototype.forEach.call(cbox.querySelectorAll('[data-pmv]'), function (b) {
+                b.addEventListener('click', function () {
+                    var idx = Number(b.getAttribute('data-pmv'));
+                    var dir = Number(b.getAttribute('data-dir'));
+                    var row = ADMPARTS[idx];
+                    if (!row) return;
+                    b.disabled = true;
+                    admCall('/rest/v1/rpc/admin_part_move', { method: 'POST', body: { p_id: row.id, dir: dir } }).then(function (r) {
+                        if (!r.ok) { b.disabled = false; pErr('مش قادر أرتّب — جرّب تاني'); return; }
+                        reloadParts();
+                    });
+                });
+            });
+            Array.prototype.forEach.call(cbox.querySelectorAll('[data-pnm]'), function (b) {
+                b.addEventListener('click', function () { ADMPNAMEIDX = Number(b.getAttribute('data-pnm')); admContent(); });
+            });
+            var pnSave = document.getElementById('pn-save');
+            if (pnSave) {
+                document.getElementById('pn-cancel').addEventListener('click', function () { ADMPNAMEIDX = -1; admContent(); });
+                pnSave.addEventListener('click', function () {
+                    var nm = (document.getElementById('pn-val').value || '').trim();
+                    var pe = document.getElementById('pn-err');
+                    var row = ADMPARTS[ADMPNAMEIDX];
+                    if (!row) return;
+                    if (!nm) { pe.textContent = 'اكتب اسم الجزء'; return; }
+                    pnSave.disabled = true;
+                    pe.textContent = 'بيحفظ…';
+                    admCall('/rest/v1/parts?id=eq.' + encodeURIComponent(row.id), { method: 'PATCH', prefer: 'return=minimal', body: { title: nm } }).then(function (r) {
+                        pnSave.disabled = false;
+                        if (!r.ok) { pe.textContent = 'مش قادر أحفظ'; return; }
+                        ADMPNAMEIDX = -1;
+                        reloadParts();
+                    });
+                });
+            }
+            Array.prototype.forEach.call(cbox.querySelectorAll('[data-pdeli]'), function (b) {
+                b.addEventListener('click', function () {
+                    if (b.getAttribute('data-armed') !== '1') {
+                        b.setAttribute('data-armed', '1'); b.className = 'ad-btn armed'; b.textContent = 'متأكد؟'; return;
+                    }
+                    var row = ADMPARTS[Number(b.getAttribute('data-pdeli'))];
+                    if (!row) return;
+                    b.disabled = true;
+                    admCall('/rest/v1/rpc/admin_part_delete', { method: 'POST', body: { p_id: row.id } }).then(function (r) {
+                        if (!r.ok) { b.disabled = false; pErr('مش قادر أحذف الجزء — جرّب تاني'); return; }
+                        reloadParts();
+                    });
+                });
+            });
+            document.getElementById('ad-newpart').addEventListener('click', function () {
+                admCall('/rest/v1/rpc/admin_part_add', { method: 'POST', body: { p_subject: ADMSUB, p_title: 'جزء جديد' } }).then(function (r) {
+                    if (!r.ok) { pErr('مش قادر أضيف جزء'); return; }
+                    ADMPARTS = null;
+                    ADMPNAMEIDX = -1;
+                    delete DBC[ADMSUB]; delete DBFAIL[ADMSUB];
+                    admContent();
+                });
             });
             return;
         }
         var part = ADMPARTS[ADMPART];
         var kinds = [['explanation', 'الشرح المفصل'], ['detailed_summary', 'الملخص المفصل'], ['quick_summary', 'الملخص السريع']];
         var h2 = '<div class="ad-row"><div class="ad-main"><b>' + esc(part.title || '') + '</b><span>اسم الجزء</span></div>'
-            + '<div class="ad-acts"><button type="button" class="ad-btn" id="p-back">رجوع</button></div></div>';
+            + '<div class="ad-acts"><button type="button" class="ad-btn" id="p-exam">+ امتحان الجزء</button><button type="button" class="ad-btn" id="p-back">رجوع</button></div></div>';
         h2 += '<div class="ad-tabs">' + kinds.map(function (k) {
             return '<button type="button" class="ad-tab' + (ADMKIND === k[0] ? ' on' : '') + '" data-kind="' + k[0] + '">' + k[1] + '</button>';
         }).join('') + '</div><div id="ad-p"></div>';
         cbox.innerHTML = h2;
         document.getElementById('p-back').addEventListener('click', function () { ADMPART = -1; ADMKIND = ''; ADMPAGE = -1; admContent(); });
+        document.getElementById('p-exam').addEventListener('click', function () {
+            var pe = document.getElementById('p-err');
+            admCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&kind=eq.part&select=sort,part_pid').then(function (r) {
+                var rows = (r && r.data) || [];
+                var mine = rows.filter(function (x) { return x.part_pid === part.pid; });
+                var nextSort = 0;
+                mine.forEach(function (x) { nextSort = Math.max(nextSort, (x.sort || 0) + 1); });
+                var ct = ADMKIND || 'explanation';
+                return admCall('/rest/v1/exams', {
+                    method: 'POST', prefer: 'return=representation',
+                    body: [{
+                        subject_id: ADMSUB, kind: 'part', part_sort: ADMPART, part_pid: part.pid,
+                        sort: nextSort, pid: 'x' + Date.now(), title: 'امتحان ' + (part.title || '').slice(0, 40),
+                        importance: '', content_type: ct, questions: []
+                    }]
+                });
+            }).then(function (r2) {
+                if (!r2 || !r2.ok || !r2.data || !r2.data[0]) { if (pe) pe.textContent = 'مش قادر أضيف امتحان'; return; }
+                ADMTAB = 'exams';
+                ADMEX = { id: r2.data[0].id, title: r2.data[0].title, questions: [], kind: 'part' };
+                delete DBC[ADMSUB]; delete DBFAIL[ADMSUB];
+                ADMPARTS = null;
+                renderAdmin();
+            });
+        });
         Array.prototype.forEach.call(cbox.querySelectorAll('[data-kind]'), function (b) {
             b.addEventListener('click', function () { ADMKIND = b.getAttribute('data-kind'); ADMPAGE = -1; admContent(); });
         });
@@ -1756,13 +1918,29 @@ html.light .tf-link { color: #0f766e; }
         var h3 = '<p class="ad-count">' + wordAr(pages.length) + ' صفحة</p>';
         pages.forEach(function (pg, i) {
             h3 += '<div class="ad-row"><div class="ad-main"><b>' + esc(String(pg.heading || '').slice(0, 70)) + '</b><span>صفحة ' + wordAr(i + 1) + '</span></div>'
-                + '<div class="ad-acts"><button type="button" class="ad-btn" data-page="' + i + '">تعديل</button>'
+                + '<div class="ad-acts">'
+                + (i > 0 ? '<button type="button" class="ad-btn" data-pgmv="' + i + '" data-dir="-1">▲</button>' : '')
+                + (i < pages.length - 1 ? '<button type="button" class="ad-btn" data-pgmv="' + i + '" data-dir="1">▼</button>' : '')
+                + '<button type="button" class="ad-btn" data-page="' + i + '">تعديل</button>'
                 + '<button type="button" class="ad-btn danger" data-pagedel="' + i + '">حذف</button></div></div>';
         });
         h3 += '<button type="button" class="ad-btn" id="ad-newpage" style="margin-top:10px">+ صفحة جديدة</button><p class="tf-err" id="p-err"></p>';
         pbox.innerHTML = h3;
         Array.prototype.forEach.call(pbox.querySelectorAll('[data-page]'), function (b) {
             b.addEventListener('click', function () { ADMPAGE = Number(b.getAttribute('data-page')); admContent(); });
+        });
+        Array.prototype.forEach.call(pbox.querySelectorAll('[data-pgmv]'), function (b) {
+            b.addEventListener('click', function () {
+                var idx = Number(b.getAttribute('data-pgmv'));
+                var dir = Number(b.getAttribute('data-dir'));
+                var j = idx + dir;
+                if (j < 0 || j >= pages.length) return;
+                var tmp = pages[idx];
+                pages[idx] = pages[j];
+                pages[j] = tmp;
+                b.disabled = true;
+                admSavePages(part, block, pages, function () { ADMPAGE = -1; admContent(); });
+            });
         });
         Array.prototype.forEach.call(pbox.querySelectorAll('[data-pagedel]'), function (b) {
             b.addEventListener('click', function () {
@@ -1869,8 +2047,17 @@ html.light .tf-link { color: #0f766e; }
                         b.setAttribute('data-armed', '1'); b.className = 'ad-btn armed'; b.textContent = 'متأكد؟'; return;
                     }
                     b.disabled = true;
-                    admCall('/rest/v1/books?id=eq.' + encodeURIComponent(b.getAttribute('data-bdel')), { method: 'DELETE', prefer: 'return=minimal' })
-                        .then(function () { delete DBC[ADMSUB]; delete DBFAIL[ADMSUB]; renderAdmin(); });
+                    var burl = b.getAttribute('data-burl') || '';
+                    var mk = '/storage/v1/object/public/books/';
+                    var sp = burl.indexOf(mk) >= 0 ? burl.substring(burl.indexOf(mk) + mk.length) : '';
+                    var admx = getAdm();
+                    var dropFile = (sp && admx && admx.token) ? fetch(SB + '/storage/v1/object/books/' + sp, {
+                        method: 'DELETE',
+                        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + admx.token }
+                    }).catch(function () {}) : Promise.resolve();
+                    dropFile.then(function () {
+                        return admCall('/rest/v1/books?id=eq.' + encodeURIComponent(b.getAttribute('data-bdel')), { method: 'DELETE', prefer: 'return=minimal' });
+                    }).then(function () { delete DBC[ADMSUB]; delete DBFAIL[ADMSUB]; renderAdmin(); });
                 });
             });
             document.getElementById('b-up').addEventListener('click', function () {
@@ -1995,9 +2182,11 @@ html.light .tf-link { color: #0f766e; }
             exBox.innerHTML = html;
             document.getElementById('ad-newex').addEventListener('click', function () {
                 var finals = rows.filter(function (e) { return e.kind === 'final'; });
+                var nextFinal = 0;
+                finals.forEach(function (e) { nextFinal = Math.max(nextFinal, (e.sort || 0) + 1); });
                 admCall('/rest/v1/exams', {
                     method: 'POST', prefer: 'return=representation',
-                    body: [{ subject_id: ADMSUB, kind: 'final', part_sort: 0, sort: finals.length, title: 'امتحان نهائي جديد', importance: '', content_type: 'final', questions: [] }]
+                    body: [{ subject_id: ADMSUB, kind: 'final', part_sort: 0, sort: nextFinal, pid: 'f' + Date.now(), title: 'امتحان نهائي جديد', importance: '', content_type: 'final', questions: [] }]
                 }).then(function (r2) {
                     if (!r2.ok || !r2.data || !r2.data[0]) { document.getElementById('ad-ex').innerHTML = '<p class="tf-err">مش قادر أضيف امتحان</p>'; return; }
                     ADMEX = { id: r2.data[0].id, title: r2.data[0].title, questions: [], kind: 'final' };
