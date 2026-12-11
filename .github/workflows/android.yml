@@ -43,16 +43,19 @@ jobs:
         working-directory: app
         run: |
           npm init -y
-          npm i --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
+          npm i --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/splash-screen@6
           cat > capacitor.config.json <<'CFG'
           {
             "appId": "com.thefinal.app",
             "appName": "The Final",
             "webDir": "www",
-            "server": {
-              "url": "https://karimelhelaly2007-beep.github.io/the-final/",
-              "errorPath": "offline.html",
-              "androidScheme": "https"
+            "androidScheme": "https",
+            "plugins": {
+              "SplashScreen": {
+                "launchShowDuration": 400,
+                "backgroundColor": "#05060f",
+                "showSpinner": false
+              }
             }
           }
           CFG
