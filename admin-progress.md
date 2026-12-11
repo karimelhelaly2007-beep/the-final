@@ -8,7 +8,7 @@ Karim wants ONE report when everything is 100% done and self-verified on the liv
 
 ## Live
 - Site https://karimelhelaly2007-beep.github.io/the-final/ — repo `karimelhelaly2007-beep/the-final`, main, Pages root
-- **Live build now: 2026-12-13.65**
+- **Live build now: 2026-12-13.68**
 - Local source of truth: /downloads/the-final-pages/index.html (+ build.json). Keep them in sync with what is live.
 - Admin login: choose screen → Admin → username `admin` + password from vault entry "The Final admin login"
   (copy_url already given to main). Admin auth email `admin@admins.thefinal.app`, row in public.admins.
@@ -35,8 +35,8 @@ publishable key is inline in index.html (SB_KEY).
   existing student progress and exam scores still line up. **If a part is inserted in the middle, ids shift.**
 - Admin token refresh: `admCall` retries once after `admRefresh()` on 401 (access tokens expire after 1h).
 
-## Admin panel — built and verified LIVE (build .65)
-Tabs: المستخدمين | الامتحانات | المواد
+## Admin panel — built and verified LIVE (build .68)
+Tabs: المستخدمين | الامتحانات | المواد | المحتوى | الكتب
 1. **Users**: lists every student (name, phone, join date, how many subjects they have progress in),
    «إيقاف/تشغيل» sets `blocked` (login then says «الحساب ده موقوف — كلّم المسؤول»), «شيل» = two-tap delete of
    their progress rows + student row (the auth user stays but can no longer sign in: no student row).
@@ -47,24 +47,35 @@ Tabs: المستخدمين | الامتحانات | المواد
 3. **Subjects**: rename a subject, change its exam date, delete it (two-tap, cascades its parts/exams),
    add a new subject (auto id `sub-<ts>`, default purple planet). Verified: created «مادة تجربة» (9 subjects),
    deleted it (back to 8).
+4. **Content** (build .66): subject chips → parts list (page counts) → open a part → three kind chips
+   (الشرح المفصل / الملخص المفصل / الملخص السريع) → page list → edit a page (heading, importance,
+   paragraphs one per line, bullets one per line, table as `head | head` then `cell | cell` rows, note),
+   delete a page (two-tap), add a page. Saves by PATCHing `blocks.body` (creates the block row if the part
+   has none). Verified live: edited a page heading, it showed in the reader, then reverted; DB re-checked
+   (150 blocks / 958 pages / 0 test markers).
+
+
+5. **Books** (build .67): subject chips → list of books (title, size, فتح / حذف) → upload form (title + PDF).
+   Upload goes to the Storage bucket `books` (public read, created 2026-12-11; admin-only write policy
+   `books_admin_all` on storage.objects), then a row in `books`. `loadContent` now also fetches books and, when
+   any exist, the subject page's book step becomes a real link to the public PDF (opens in a new tab) for
+   logged-in students; with no rows it falls back to the old embedded base64 book. Verified live: uploaded a
+   test PDF, the row appeared, the public URL answered HEAD 200, deleted it (back to 0 books).
+   Caveat: deleting a book row does not delete the storage object — add that if it matters.
+6. **Add exam / add question** (build .68): «+ امتحان نهائي جديد» in the exams tab creates a draft exam and opens
+   it; «+ سؤال جديد» adds an empty question to edit. An exam with zero questions is filtered out of the student
+   content (`dbShape` skips it), so a draft never shows to students. Verified live: created «امتحان تجربة» with
+   one question, it showed as a 4th final exam for students, then deleted it (back to 174 exams / 2122 questions).
 
 ## Remaining work (in priority order)
-1. **Books / PDF upload** — create a Supabase Storage bucket (e.g. `books`, public read), add a «الكتب» tab:
-   `<input type=file>` → upload with the admin token → save {subject_id, title, url, size} in `books`, list +
-   delete. Then make the reader open the book from `books.url` (today the book is base64 chunks
-   `books-*.js` referenced by `subjects.meta.book` = [{title, data:'sp1'}]). The APK is a shell around the
-   live site, so this covers the app too.
-2. **Pages editor** — «المحتوى» tab: pick subject → part → kind (explanation / detailed_summary /
-   quick_summary) → edit `blocks.body.pages[]` (heading, importance, paragraphs[], bullets[], table, note),
-   add/delete page, add/rename/delete part. PATCH `/rest/v1/blocks?part_id=eq...&kind=eq...`.
-3. **Student password reset** — the client cannot set another user's password (needs the service role).
+2. **Student password reset** — the client cannot set another user's password (needs the service role).
    Build one Supabase Edge Function (dashboard → Edge Functions) with SUPABASE_SERVICE_ROLE_KEY that takes
    {student_id, new_password} and calls the admin auth API; the panel calls it with the admin JWT and the
    function re-checks the caller is in `public.admins`. Then the admin can type/generate a new password.
-4. **Admin can add a new exam** (now: only edit/delete existing) — create the row with ≥1 question in the
-   same save so an empty exam never shows to students.
-5. Books tab must also appear in the app review (same site).
-6. Final: full live review at 390px + one report to main.
+3. Part title rename + reorder parts/pages from the content tab; deleting a part; adding a part.
+4. Books: delete the storage object with the row; allow multiple books per subject (already supported by the
+   content shape: `book` can be an array).
+5. Final: full live review at 390px + one report to main.
 
 ## Deploy recipe (index.html is too big for the GitHub editor)
 1. Rebuild the drop payload:
