@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.50';
+    var V = '2026-12-13.51';
     window.__TF_BUILD = V;
     if (window.Capacitor) return;
     try {
@@ -770,6 +770,45 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
 .tf-off-bar i { display: block; height: 100%; width: 0; border-radius: 99px;
     background: linear-gradient(90deg, #6d4cff, #2dd4bf); transition: width .25s; }
 
+.tf-choose { padding: 8px 4px 24px; }
+.tf-choose-sub { color: #a9a4c7; font-size: 14px; margin: 6px 0 18px; }
+.tf-role { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box;
+    text-align: right; padding: 16px 18px; margin: 0 0 12px; border-radius: 18px; font: inherit;
+    color: #edeaf7; border: 1px solid rgba(255,255,255,.16); cursor: pointer;
+    background: linear-gradient(180deg, rgba(34,29,72,.92), rgba(12,12,28,.94)); }
+.tf-role b { font-size: 16px; }
+.tf-role span { font-size: 12.5px; color: #a9a4c7; line-height: 1.6; }
+.tf-role-admin { border-color: rgba(255,233,168,.28); }
+.tf-signup { padding: 8px 4px 30px; }
+.tf-h1 { font-size: 22px; margin: 10px 0 6px; }
+.tf-sub { color: #a9a4c7; font-size: 13px; line-height: 1.7; margin: 0 0 18px; }
+.tf-field { display: block; margin: 0 0 12px; }
+.tf-field span { display: block; font-size: 12.5px; color: #b9b3d6; margin: 0 0 6px; }
+.tf-field input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: #edeaf7;
+    font: inherit; font-size: 15px; }
+.tf-field input:focus { outline: none; border-color: rgba(109,76,255,.7); }
+.tf-err { color: #ff9a9a; font-size: 13px; min-height: 18px; margin: 2px 0 10px; }
+.tf-save { width: 100%; padding: 14px; border-radius: 16px; border: 0; font: inherit; font-size: 15px;
+    font-weight: 700; color: #0b0a18; cursor: pointer; background: linear-gradient(90deg, #6d4cff, #2dd4bf); }
+.tf-save[disabled] { opacity: .6; }
+.tf-prog { padding: 6px 4px 30px; }
+.tf-pg-total { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 18px; }
+.tf-pg-total b { font-size: 34px; letter-spacing: -1px; }
+.tf-pg-total span { font-size: 12.5px; color: #a9a4c7; }
+.tf-pg-list { list-style: none; padding: 0; margin: 0 0 20px; }
+.tf-pg-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px;
+    border-bottom: 1px solid rgba(255,255,255,.07); }
+.tf-pg-dot { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; box-shadow: 0 0 12px rgba(255,255,255,.12); }
+.tf-pg-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.tf-pg-tx b { font-size: 14px; font-weight: 600; }
+.tf-pg-bar { display: block; height: 5px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+.tf-pg-bar i { display: block; height: 100%; border-radius: 99px; opacity: .9; }
+.tf-pg-num { font-size: 13px; color: #cfc9ea; flex: 0 0 auto; }
+.tf-switch { width: 100%; padding: 12px; border-radius: 14px; font: inherit; font-size: 13.5px;
+    color: #cfc9ea; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); cursor: pointer; }
+.tf-step-btn.locked { opacity: .75; border-style: dashed; }
+
 </style>
 </head>
 <body>
@@ -1022,10 +1061,137 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             + '<h1 class="tf-wordmark">The Final</h1>'
             + '<button type="button" class="tf-enter" id="enter" dir="ltr">GO KEEPING 💪💪</button>'
             + '</div>';
-        document.getElementById('enter').addEventListener('click', function () { go('sky'); });
+        document.getElementById('enter').addEventListener('click', function () { go(getRole() ? 'sky' : 'choose'); });
     }
 
     /* ---------- sky ---------- */
+    /* ---------- who is using the app ---------- */
+    function getRole() { try { return localStorage.getItem('tf-role') || ''; } catch (e) { return ''; } }
+    function setRole(r) { try { localStorage.setItem('tf-role', r); } catch (e) {} }
+    function getStudent() {
+        try { return JSON.parse(localStorage.getItem('tf-student') || 'null'); } catch (e) { return null; }
+    }
+    function isStudent() { return getRole() === 'student' && !!getStudent(); }
+
+    function hashPass(pass, salt) {
+        var enc = new TextEncoder();
+        return crypto.subtle.importKey('raw', enc.encode(pass), { name: 'PBKDF2' }, false, ['deriveBits'])
+            .then(function (k) {
+                return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 120000, hash: 'SHA-256' }, k, 256);
+            })
+            .then(function (bits) {
+                var b = new Uint8Array(bits), s = '';
+                for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2);
+                return s;
+            });
+    }
+
+    function renderChoose() {
+        view.innerHTML = '<div class="tf-choose">'
+            + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">The Final</h1>'
+            + '<p class="tf-choose-sub">اختار إنت مين</p></header>'
+            + '<button type="button" class="tf-role" data-role="student"><b>طالب</b>'
+            + '<span>كل المحتوى وملفات الكتب والتقدم</span></button>'
+            + '<button type="button" class="tf-role" data-role="guest"><b>زائر</b>'
+            + '<span>الشرح والملخصات والامتحانات، من غير ملفات الكتب</span></button>'
+            + '<button type="button" class="tf-role tf-role-admin" data-role="admin"><b>أدمن</b>'
+            + '<span>لوحة التحكم</span></button>'
+            + '</div>';
+        Array.prototype.forEach.call(view.querySelectorAll('[data-role]'), function (btn) {
+            btn.addEventListener('click', function () {
+                var r = btn.getAttribute('data-role');
+                if (r === 'guest') { setRole('guest'); go('sky'); return; }
+                if (r === 'admin') { go('admin'); return; }
+                if (getStudent()) { setRole('student'); go('sky'); return; }
+                go('signup');
+            });
+        });
+    }
+
+    function renderSignup() {
+        view.innerHTML = '<div class="tf-signup">'
+            + '<button type="button" class="rd-back" id="back">→</button>'
+            + '<h1 class="tf-h1">تسجيل طالب</h1>'
+            + '<p class="tf-sub">الاسم ورقم الموبايل وباسورد ليك. الحساب محفوظ على جهازك في المرحلة دي، ومش بيتبعت لأي مكان.</p>'
+            + '<label class="tf-field"><span>الاسم</span>'
+            + '<input id="s-name" type="text" autocomplete="name" placeholder="اسمك زي ما هو في الكلية"></label>'
+            + '<label class="tf-field"><span>رقم الموبايل</span>'
+            + '<input id="s-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></label>'
+            + '<label class="tf-field"><span>الباسورد</span>'
+            + '<input id="s-pass" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل"></label>'
+            + '<label class="tf-field"><span>الباسورد تاني</span>'
+            + '<input id="s-pass2" type="password" autocomplete="new-password"></label>'
+            + '<p class="tf-err" id="s-err"></p>'
+            + '<button type="button" class="tf-save" id="s-go">سجّل وادخل</button>'
+            + '</div>';
+        document.getElementById('back').addEventListener('click', function () { go('choose'); });
+        var btn = document.getElementById('s-go');
+        btn.addEventListener('click', function () {
+            var name = (document.getElementById('s-name').value || '').trim();
+            var phone = (document.getElementById('s-phone').value || '').replace(/[^0-9]/g, '');
+            var p1 = document.getElementById('s-pass').value || '';
+            var p2 = document.getElementById('s-pass2').value || '';
+            var err = document.getElementById('s-err');
+            var fail = function (m) { err.textContent = m; };
+            if (name.length < 2) { fail('اكتب اسمك'); return; }
+            if (phone.length < 10 || phone.length > 13) { fail('رقم الموبايل مش مظبوط'); return; }
+            if (p1.length < 6) { fail('الباسورد لازم ٦ حروف على الأقل'); return; }
+            if (p1 !== p2) { fail('الباسوردين مش زي بعض'); return; }
+            if (!window.crypto || !crypto.subtle) { fail('المتصفح ده مش بيدعم التشفير'); return; }
+            var salt = '', ab = new Uint8Array(12);
+            crypto.getRandomValues(ab);
+            for (var i = 0; i < ab.length; i++) salt += ('0' + ab[i].toString(16)).slice(-2);
+            btn.disabled = true;
+            fail('');
+            hashPass(p1, salt).then(function (hash) {
+                try {
+                    localStorage.setItem('tf-student', JSON.stringify({
+                        name: name, phone: phone, salt: salt, hash: hash, at: Date.now()
+                    }));
+                    setRole('student');
+                } catch (e) {}
+                go('sky');
+            }).catch(function () { btn.disabled = false; fail('حصلت مشكلة، جرّب تاني'); });
+        });
+    }
+
+    function renderAdmin() {
+        view.innerHTML = '<div class="tf-signup">'
+            + '<button type="button" class="rd-back" id="back">→</button>'
+            + '<h1 class="tf-h1">لوحة الأدمن</h1>'
+            + '<p class="tf-sub">لوحة التحكم الكاملة (امتحانات وأسئلة وإجابات ومستخدمين) محتاجة قاعدة البيانات، وهتتفتح في المرحلة الجاية. مش شغالة قبل ما الحساب يتعمل.</p>'
+            + '</div>';
+        document.getElementById('back').addEventListener('click', function () { go('choose'); });
+    }
+
+    function renderProgress() {
+        var st = getStudent();
+        var rows = SUBJECTS.map(function (s) {
+            var pct = progressPct(s, contentOf(s.id));
+            return '<li class="tf-pg-row">'
+                + '<span class="tf-pg-dot" style="background:radial-gradient(circle at 32% 26%,' + s.from + ' 0%,' + s.mid + ' 55%,' + s.to + ' 100%)"></span>'
+                + '<span class="tf-pg-tx"><b>' + esc(s.name) + '</b>'
+                + '<span class="tf-pg-bar"><i style="width:' + Math.max(2, pct) + '%;background:' + s.mid + '"></i></span></span>'
+                + '<span class="tf-pg-num">' + pctText(pct) + '</span></li>';
+        }).join('');
+        var all = SUBJECTS.map(function (s) { return progressPct(s, contentOf(s.id)); });
+        var total = all.length ? Math.round(all.reduce(function (a, b) { return a + b; }, 0) / all.length) : 0;
+        var who = st ? (esc(st.name) + ' · ' + esc(st.phone)) : 'زائر';
+        view.innerHTML = '<div class="tf-prog">'
+            + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">التقدم</h1>'
+            + '<p>' + who + '</p></header>'
+            + '<div class="tf-pg-total"><b>' + pctText(total) + '</b><span>من كل المواد</span></div>'
+            + '<ul class="tf-pg-list">' + rows + '</ul>'
+            + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
+            + '</div>'
+            + tabBar(SUBJECTS[0], 'progress', total);
+        document.getElementById('switch').addEventListener('click', function () {
+            try { localStorage.removeItem('tf-role'); } catch (e) {}
+            go('choose');
+        });
+        wireTab(SUBJECTS[0]);
+    }
+
     /* ---------- offline ---------- */
     var BOOK_FILES = ["books-an1-1.js", "books-an1-10.js", "books-an1-11.js", "books-an1-12.js", "books-an1-13.js", "books-an1-14.js", "books-an1-15.js", "books-an1-16.js", "books-an1-17.js", "books-an1-18.js", "books-an1-19.js", "books-an1-2.js", "books-an1-20.js", "books-an1-21.js", "books-an1-22.js", "books-an1-23.js", "books-an1-24.js", "books-an1-25.js", "books-an1-26.js", "books-an1-27.js", "books-an1-28.js", "books-an1-29.js", "books-an1-3.js", "books-an1-30.js", "books-an1-31.js", "books-an1-4.js", "books-an1-5.js", "books-an1-6.js", "books-an1-7.js", "books-an1-8.js", "books-an1-9.js", "books-b1-1.js", "books-b1-2.js", "books-b1-3.js", "books-b1-4.js", "books-b1-5.js", "books-b1-6.js", "books-b1-7.js", "books-b1-8.js", "books-book1.js", "books-ch1.js", "books-ch2.js", "books-ch3.js", "books-en1-1.js", "books-en1-2.js", "books-en1-3.js", "books-en1-4.js", "books-en1-5.js", "books-fa1-1.js", "books-fa1-10.js", "books-fa1-11.js", "books-fa1-12.js", "books-fa1-2.js", "books-fa1-3.js", "books-fa1-4.js", "books-fa1-5.js", "books-fa1-6.js", "books-fa1-7.js", "books-fa1-8.js", "books-fa1-9.js", "books-po1-1.js", "books-po1-10.js", "books-po1-2.js", "books-po1-3.js", "books-po1-4.js", "books-po1-5.js", "books-po1-6.js", "books-po1-7.js", "books-po1-8.js", "books-po1-9.js", "books-so1-1.js", "books-so1-2.js", "books-so1-3.js", "books-so1-4.js", "books-so1-5.js", "books-so1-6.js", "books-so1-7.js", "books-so1-8.js", "books-sp1-1.js", "books-sp1-10.js", "books-sp1-11.js", "books-sp1-12.js", "books-sp1-13.js", "books-sp1-14.js", "books-sp1-15.js", "books-sp1-16.js", "books-sp1-2.js", "books-sp1-3.js", "books-sp1-4.js", "books-sp1-5.js", "books-sp1-6.js", "books-sp1-7.js", "books-sp1-8.js", "books-sp1-9.js", "books-sw1-1.js", "books-sw1-10.js", "books-sw1-11.js", "books-sw1-12.js", "books-sw1-2.js", "books-sw1-3.js", "books-sw1-4.js", "books-sw1-5.js", "books-sw1-6.js", "books-sw1-7.js", "books-sw1-8.js", "books-sw1-9.js"];
 
@@ -1184,7 +1350,8 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         var steps = (bookList.length ? bookList.map(function (b, bi) {
             var key = b.data || ('book' + (bi + 1));
             var ready = !!(b.pdf || b.data || bi === 0);
-            return { title: b.title || 'الكتاب الأصلي', kind: ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف', href: b.pdf || null, bookKey: b.pdf ? null : key };
+            var locked = !isStudent();
+            return { title: b.title || 'الكتاب الأصلي', kind: locked ? 'مقفول · للطلبة المسجلين' : (ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف'), href: b.pdf || null, bookKey: b.pdf ? null : key, locked: locked };
         }) : [{ title: 'اقرا الكتاب الأصلي', kind: 'مستني الملف', href: null }]).concat([
             { title: 'افهم الشرح المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
             { title: 'راجع الملخص المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
@@ -1196,6 +1363,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
                 + '<span class="tf-step-text"><b>' + step.title + '</b><span>'
                 + (step.imp ? impBadge({ importance: step.imp }) + ' ' : '') + step.kind + '</span></span>';
             if (!live) return '<li><button type="button" class="tf-step-btn" disabled>' + inner + '</button></li>';
+            if (step.locked) return '<li><button type="button" class="tf-step-btn locked" data-lock="1">' + inner + '</button></li>';
             if (step.href) return '<li><a class="tf-step-btn live" href="' + esc(step.href) + '" target="_blank" rel="noopener" style="text-decoration:none">' + inner + '</a></li>';
             if (step.bookKey) return '<li><button type="button" class="tf-step-btn live" data-book="' + esc(step.bookKey) + '">' + inner + '</button></li>';
             return '<li><button type="button" class="tf-step-btn live" data-go="' + step.go + '">' + inner + '</button></li>';
@@ -1234,6 +1402,12 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         });
         Array.prototype.forEach.call(view.querySelectorAll('[data-book]'), function (btn) {
             btn.addEventListener('click', function () { openBook(btn.getAttribute('data-book'), btn); });
+        });
+        Array.prototype.forEach.call(view.querySelectorAll('[data-lock]'), function (btn) {
+            btn.addEventListener('click', function () {
+                toast('ملفات الكتب للطلبة المسجلين · سجّل باسمك ورقمك');
+                go('signup');
+            });
         });
         var rb = document.getElementById('resume');
         if (rb && mk) {
@@ -1635,7 +1809,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             btn.addEventListener('click', function () {
                 var t = btn.getAttribute('data-tab');
                 if (t === 'sky') go('sky');
-                else if (t === 'progress') go(sid);
+                else if (t === 'progress') go('progress');
                 else if (t === 'exam') go(sid + '/exam');
                 else if (t === 'night') {
                     var on = document.documentElement.classList.toggle('light');
@@ -2203,6 +2377,10 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         if (!raw) return { name: 'welcome' };
         var seg = raw.split('/');
         if (seg[0] === 'sky') return { name: 'sky' };
+        if (seg[0] === 'choose') return { name: 'choose' };
+        if (seg[0] === 'signup') return { name: 'signup' };
+        if (seg[0] === 'admin') return { name: 'admin' };
+        if (seg[0] === 'progress') return { name: 'progress' };
         var s = subjectById(seg[0]);
         if (!s) return { name: 'welcome' };
         if (seg.length === 1) return { name: 'subject', id: s.id };
@@ -2232,6 +2410,10 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         var key = location.hash || '#';
         if (key !== lastKey) { reader.page = 0; reader.filter = 'all'; examState.ei = 0; examState.qi = 0; lastKey = key; }
         if (route.name === 'welcome') renderWelcome();
+        else if (route.name === 'choose') renderChoose();
+        else if (route.name === 'signup') renderSignup();
+        else if (route.name === 'admin') renderAdmin();
+        else if (route.name === 'progress') renderProgress();
         else if (route.name === 'sky') renderSky(now);
         else {
             var s = subjectById(route.id);
