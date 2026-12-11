@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.57';
+    var V = '2026-12-13.59';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -865,6 +865,9 @@ html.light .tf-ex-sub span { color: rgba(20,22,31,.5); }
 html.light .tf-ex-sub { color: #14161f; }
 html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); color: #14161f; }
 
+.tf-link { display: block; width: 100%; margin: 14px 0 0; padding: 10px; background: none;
+    border: 0; color: #9d94d6; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+html.light .tf-link { color: #0f766e; }
 </style>
 </head>
 <body>
@@ -984,6 +987,7 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
         if (list.indexOf(key) !== -1) return;
         list.push(key);
         try { localStorage.setItem('tf-read:' + s.id, JSON.stringify(list)); } catch (e) {}
+        pushSubject(s.id);
     }
 
     function progressPct(s, c) {
@@ -1121,6 +1125,168 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
     }
 
     /* ---------- sky ---------- */
+    /* ---------- accounts (Supabase) ---------- */
+    var SB = 'https://ngscdufatjsbqfqbnzsj.supabase.co';
+    var SB_KEY = 'sb_publishable_7rRV3z12ihfR0BcOC2NOpA_40Bl9JmP';
+    var SB_MAIL = '@students.thefinal.app';
+
+    function sMail(phone) { return phone + SB_MAIL; }
+    function getSess() { try { return JSON.parse(localStorage.getItem('tf-sess') || 'null'); } catch (e) { return null; } }
+    function setSess(v) {
+        try { if (v) localStorage.setItem('tf-sess', JSON.stringify(v)); else localStorage.removeItem('tf-sess'); } catch (e) {}
+    }
+
+    function sbCall(path, opt) {
+        opt = opt || {};
+        var h = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+        if (opt.prefer) h.Prefer = opt.prefer;
+        if (opt.token) h.Authorization = 'Bearer ' + opt.token;
+        return fetch(SB + path, {
+            method: opt.method || 'GET',
+            headers: h,
+            body: opt.body ? JSON.stringify(opt.body) : undefined
+        }).then(function (r) {
+            return r.text().then(function (t) {
+                var j = null;
+                try { j = t ? JSON.parse(t) : null; } catch (e) {}
+                return { ok: r.ok, status: r.status, data: j };
+            });
+        });
+    }
+
+    function collectSubject(id) {
+        var read = [], mark = null, score = null;
+        try { read = JSON.parse(localStorage.getItem('tf-read:' + id) || '[]'); } catch (e) {}
+        try { mark = JSON.parse(localStorage.getItem('tf-mark:' + id) || 'null'); } catch (e) {}
+        try { score = JSON.parse(localStorage.getItem('tf-score:' + id) || 'null'); } catch (e) {}
+        return { read: read, mark: mark, score: score };
+    }
+
+    function applySubject(id, d) {
+        if (!d) return;
+        try {
+            if (d.read && d.read.length) {
+                var cur = [], set = {}, out = [];
+                try { cur = JSON.parse(localStorage.getItem('tf-read:' + id) || '[]'); } catch (e) {}
+                var add = function (x) {
+                    if (typeof x !== 'string' || !x) return;
+                    if (set[x] === 1) return;
+                    set[x] = 1; out.push(x);
+                };
+                cur.forEach(add);
+                d.read.forEach(add);
+                localStorage.setItem('tf-read:' + id, JSON.stringify(out));
+            }
+            if (d.mark) {
+                var curM = null;
+                try { curM = JSON.parse(localStorage.getItem('tf-mark:' + id) || 'null'); } catch (e) {}
+                if (!curM || (d.mark.idx || 0) > (curM.idx || 0)) {
+                    localStorage.setItem('tf-mark:' + id, JSON.stringify(d.mark));
+                }
+            }
+            if (d.score) {
+                var curS = {};
+                try { curS = JSON.parse(localStorage.getItem('tf-score:' + id) || '{}'); } catch (e) {}
+                for (var k in d.score) curS[k] = Math.max(Number(curS[k]) || 0, Number(d.score[k]) || 0);
+                localStorage.setItem('tf-score:' + id, JSON.stringify(curS));
+            }
+        } catch (e) {}
+    }
+
+    function pullProgress(sess) {
+        return sbCall('/rest/v1/progress?select=subject_id,marks', { token: sess.token }).then(function (r) {
+            if (!r.ok || !r.data || !r.data.length) return;
+            r.data.forEach(function (row) { applySubject(row.subject_id, row.marks); });
+        }).catch(function () {});
+    }
+
+    var syncT = {};
+    function pushSubject(id) {
+        var s = getSess();
+        if (!s || !s.token) return;
+        clearTimeout(syncT[id]);
+        syncT[id] = setTimeout(function () {
+            sbCall('/rest/v1/progress?on_conflict=student_id,subject_id', {
+                method: 'POST',
+                token: s.token,
+                prefer: 'resolution=merge-duplicates,return=minimal',
+                body: [{ student_id: s.uid, subject_id: id, marks: collectSubject(id), updated_at: new Date().toISOString() }]
+            }).catch(function () {});
+        }, 1200);
+    }
+
+    function refreshIfNeeded(sess) {
+        if (!sess || !sess.refresh) return Promise.resolve(sess);
+        if (Date.now() < (sess.exp || 0) - 120000) return Promise.resolve(sess);
+        return sbCall('/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST', body: { refresh_token: sess.refresh }
+        }).then(function (r) {
+            if (!r.ok || !r.data || !r.data.access_token) return sess;
+            sess.token = r.data.access_token;
+            sess.refresh = r.data.refresh_token || sess.refresh;
+            sess.exp = Date.now() + ((r.data.expires_in || 3600) * 1000);
+            setSess(sess);
+            return sess;
+        }).catch(function () { return sess; });
+    }
+
+    function sbSignup(name, phone, pass) {
+        return sbCall('/auth/v1/signup', { method: 'POST', body: { email: sMail(phone), password: pass } }).then(function (r) {
+            var d = r.data || {};
+            if (!r.ok) {
+                var m = d.msg || d.message || d.error_description || '';
+                if (/registered|exists/i.test(m)) return { err: 'الرقم ده مسجل قبل كده — جرّب تدخل' };
+                if (/password/i.test(m)) return { err: 'الباسورد لازم ٦ حروف على الأقل' };
+                return { err: 'مش قادر أعمل الحساب دلوقتي' };
+            }
+            if (!d.access_token) return { err: 'الحساب اتعمل بس محتاج تأكيد — قوللي وأنا أظبطه' };
+            var sess = {
+                token: d.access_token, refresh: d.refresh_token, uid: d.user && d.user.id,
+                name: name, phone: phone, exp: Date.now() + ((d.expires_in || 3600) * 1000)
+            };
+            return sbCall('/rest/v1/students', {
+                method: 'POST', token: sess.token, prefer: 'return=minimal',
+                body: [{ id: sess.uid, name: name, phone: phone }]
+            }).then(function (r2) {
+                if (!r2.ok) {
+                    return { err: (r2.status === 409) ? 'الرقم ده مسجل قبل كده' : 'مش قادر أحفظ بياناتك' };
+                }
+                setSess(sess);
+                setRole('student');
+                try { localStorage.setItem('tf-student', JSON.stringify({ name: name, phone: phone })); } catch (e) {}
+                return pullProgress(sess).then(function () { return { ok: true }; });
+            });
+        }).catch(function () { return { err: 'مفيش نت — جرّب تاني' }; });
+    }
+
+    function sbLogin(phone, pass) {
+        return sbCall('/auth/v1/token?grant_type=password', {
+            method: 'POST', body: { email: sMail(phone), password: pass }
+        }).then(function (r) {
+            var d = r.data || {};
+            if (!r.ok || !d.access_token) {
+                if (/invalid/i.test(d.error_description || d.msg || '')) return { err: 'الرقم أو الباسورد غلط' };
+                return { err: 'مش قادر أدخّلك دلوقتي' };
+            }
+            var sess = {
+                token: d.access_token, refresh: d.refresh_token, uid: d.user && d.user.id,
+                phone: phone, exp: Date.now() + ((d.expires_in || 3600) * 1000)
+            };
+            return sbCall('/rest/v1/students?id=eq.' + sess.uid + '&select=name,phone,blocked', { token: sess.token })
+                .then(function (r2) {
+                    var row = (r2.data && r2.data[0]) || null;
+                    if (!row) return { err: 'مفيش حساب بالرقم ده' };
+                    if (row.blocked) return { err: 'الحساب ده موقوف — كلّم المسؤول' };
+                    sess.name = row.name;
+                    sess.phone = row.phone;
+                    setSess(sess);
+                    setRole('student');
+                    try { localStorage.setItem('tf-student', JSON.stringify({ name: row.name, phone: row.phone })); } catch (e) {}
+                    return pullProgress(sess).then(function () { return { ok: true }; });
+                });
+        }).catch(function () { return { err: 'مفيش نت — جرّب تاني' }; });
+    }
+
     /* ---------- who is using the app ---------- */
     function getRole() { try { return localStorage.getItem('tf-role') || ''; } catch (e) { return ''; } }
     function setRole(r) { try { localStorage.setItem('tf-role', r); } catch (e) {} }
@@ -1161,6 +1327,7 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
                 var r = btn.getAttribute('data-role');
                 if (r === 'guest') { setRole('guest'); go('sky'); return; }
                 if (r === 'admin') { go('admin'); return; }
+                if (getSess()) { setRole('student'); go('sky'); return; }
                 if (getStudent()) { setRole('student'); go('sky'); return; }
                 go('signup');
             });
@@ -1182,8 +1349,10 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
             + '<input id="s-pass2" type="password" autocomplete="new-password"></label>'
             + '<p class="tf-err" id="s-err"></p>'
             + '<button type="button" class="tf-save" id="s-go">سجّل وادخل</button>'
+            + '<button type="button" class="tf-link" id="s-login">عندك حساب؟ ادخل من هنا</button>'
             + '</div>';
         document.getElementById('back').addEventListener('click', function () { go('choose'); });
+        document.getElementById('s-login').addEventListener('click', function () { go('login'); });
         var btn = document.getElementById('s-go');
         btn.addEventListener('click', function () {
             var name = (document.getElementById('s-name').value || '').trim();
@@ -1196,21 +1365,45 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
             if (phone.length < 10 || phone.length > 13) { fail('رقم الموبايل مش مظبوط'); return; }
             if (p1.length < 6) { fail('الباسورد لازم ٦ حروف على الأقل'); return; }
             if (p1 !== p2) { fail('الباسوردين مش زي بعض'); return; }
-            if (!window.crypto || !crypto.subtle) { fail('المتصفح ده مش بيدعم التشفير'); return; }
-            var salt = '', ab = new Uint8Array(12);
-            crypto.getRandomValues(ab);
-            for (var i = 0; i < ab.length; i++) salt += ('0' + ab[i].toString(16)).slice(-2);
             btn.disabled = true;
-            fail('');
-            hashPass(p1, salt).then(function (hash) {
-                try {
-                    localStorage.setItem('tf-student', JSON.stringify({
-                        name: name, phone: phone, salt: salt, hash: hash, at: Date.now()
-                    }));
-                    setRole('student');
-                } catch (e) {}
+            fail('بيتم التسجيل…');
+            sbSignup(name, phone, p1).then(function (r) {
+                btn.disabled = false;
+                if (r && r.err) { fail(r.err); return; }
                 go('sky');
-            }).catch(function () { btn.disabled = false; fail('حصلت مشكلة، جرّب تاني'); });
+            });
+        });
+    }
+
+    function renderLogin() {
+        view.innerHTML = '<div class="tf-signup">'
+            + '<button type="button" class="rd-back" id="back">→</button>'
+            + '<h1 class="tf-h1">دخول الطالب</h1>'
+            + '<p class="tf-sub">رقم الموبايل والباسورد اللي سجلت بيهم. تقدمك محفوظ على حسابك وهتلاقيه زي ما هو.</p>'
+            + '<label class="tf-field"><span>رقم الموبايل</span>'
+            + '<input id="l-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></label>'
+            + '<label class="tf-field"><span>الباسورد</span>'
+            + '<input id="l-pass" type="password" autocomplete="current-password"></label>'
+            + '<p class="tf-err" id="l-err"></p>'
+            + '<button type="button" class="tf-save" id="l-go">ادخل</button>'
+            + '<button type="button" class="tf-link" id="l-signup">معندكش حساب؟ سجّل</button>'
+            + '</div>';
+        document.getElementById('back').addEventListener('click', function () { go('choose'); });
+        document.getElementById('l-signup').addEventListener('click', function () { go('signup'); });
+        var btn = document.getElementById('l-go');
+        btn.addEventListener('click', function () {
+            var phone = (document.getElementById('l-phone').value || '').replace(/[^0-9]/g, '');
+            var pass = document.getElementById('l-pass').value || '';
+            var err = document.getElementById('l-err');
+            if (phone.length < 10) { err.textContent = 'رقم الموبايل مش مظبوط'; return; }
+            if (!pass) { err.textContent = 'اكتب الباسورد'; return; }
+            btn.disabled = true;
+            err.textContent = 'بيدخل…';
+            sbLogin(phone, pass).then(function (r) {
+                btn.disabled = false;
+                if (r && r.err) { err.textContent = r.err; return; }
+                go('sky');
+            });
         });
     }
 
@@ -1266,7 +1459,8 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
     }
 
     function renderProgress() {
-        var st = getStudent();
+        var sess = getSess();
+        var st = getStudent() || (sess ? { name: sess.name, phone: sess.phone } : null);
         var rows = SUBJECTS.map(function (s) {
             var pct = progressPct(s, contentOf(s.id));
             return '<li class="tf-pg-row">'
@@ -1288,6 +1482,7 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
             + tabBar(SUBJECTS[0], 'progress', total);
         document.getElementById('switch').addEventListener('click', function () {
             try { localStorage.removeItem('tf-role'); } catch (e) {}
+            setSess(null);
             go('choose');
         });
         wireTab(SUBJECTS[0]);
@@ -1646,6 +1841,7 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
             localStorage.setItem('tf-mark:' + s.id, JSON.stringify(m));
             localStorage.setItem('tf-mark-last', s.id);
         } catch (e) {}
+        pushSubject(s.id);
     }
 
     function renderReader(s, route) {
@@ -2204,6 +2400,7 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
         var m = scoreMap(s);
         m[examId] = Math.max(Number(m[examId]) || 0, pct);
         try { localStorage.setItem('tf-score:' + s.id, JSON.stringify(m)); } catch (e) {}
+        pushSubject(s.id);
     }
 
     function bestScore(s) {
@@ -2386,6 +2583,7 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
         if (seg[0] === 'admin') return { name: 'admin' };
         if (seg[0] === 'progress') return { name: 'progress' };
         if (seg[0] === 'exams') return { name: 'exams' };
+        if (seg[0] === 'login') return { name: 'login' };
         var s = subjectById(seg[0]);
         if (!s) return { name: 'welcome' };
         if (seg.length === 1) return { name: 'subject', id: s.id };
@@ -2420,6 +2618,7 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
         else if (route.name === 'admin') renderAdmin();
         else if (route.name === 'progress') renderProgress();
         else if (route.name === 'exams') renderExams();
+        else if (route.name === 'login') renderLogin();
         else if (route.name === 'sky') renderSky(now);
         else {
             var s = subjectById(route.id);
@@ -2538,6 +2737,13 @@ html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); col
     lastKey = location.hash || '#';
     buildSky();
     paint();
+    (function bootSession() {
+        var s = getSess();
+        if (!s || !s.token) return;
+        refreshIfNeeded(s).then(function (s2) {
+            if (s2 && s2.token) pullProgress(s2);
+        });
+    })();
     setInterval(tick, 1000);
 })();
 </script>
