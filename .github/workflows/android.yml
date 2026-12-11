@@ -1,4 +1,5 @@
 name: Build Android APK
+# rebuild trigger: books open through the system PDF viewer
 
 on:
   workflow_dispatch:
