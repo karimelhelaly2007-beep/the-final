@@ -78,7 +78,10 @@
         var raw = localStorage.getItem('tf-shell');
         if (raw) {
             var s = JSON.parse(raw);
-            if (s && s.html && s.v && cmpV(s.v, V) > 0) {
+            var base = V;
+            try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) {}
+            if (s && s.html && s.v && s.v !== V && cmpV(s.v, base) >= 0) {
+                try { sessionStorage.setItem('tf-bundled', base); } catch (e) {}
                 document.open();
                 document.write(s.html);
                 document.close();
@@ -4115,7 +4118,10 @@ html.light .tf-link { color: #0f766e; }
     function applyStored() {
         try {
             var s = JSON.parse(localStorage.getItem('tf-shell') || 'null');
-            if (s && s.html && s.v && cmpV(s.v, V) > 0) {
+            var base = V;
+            try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) {}
+            if (s && s.html && s.v && s.v !== V && cmpV(s.v, base) >= 0) {
+                try { sessionStorage.setItem('tf-bundled', base); } catch (e) {}
                 document.open();
                 document.write(s.html);
                 document.close();
@@ -4159,14 +4165,13 @@ html.light .tf-link { color: #0f766e; }
                     return;
                 }
                 var nv = String((d && d.v) || '');
-                if (nv && cmpV(nv, V) > 0) {
-                    var s = null;
-                    try { s = JSON.parse(localStorage.getItem('tf-shell') || 'null'); } catch (e) {}
-                    if (s && s.v && cmpV(s.v, V) > 0) {
-                        pill('فيه تحديث جديد — دوس يشتغل حالًا', function () { applyStored(); });
-                    } else {
-                        download(nv);
-                    }
+                if (!nv || nv === V) return;
+                var st = null;
+                try { st = JSON.parse(localStorage.getItem('tf-shell') || 'null'); } catch (e) {}
+                if (st && st.v === nv) {
+                    pill('فيه تحديث جديد — دوس يشتغل حالًا', function () { applyStored(); });
+                } else {
+                    download(nv);
                 }
             })
             .catch(function () {});
@@ -4174,5 +4179,6 @@ html.light .tf-link { color: #0f766e; }
     window.__tfGuard = { check: check, maint: showMaint, hide: hideMaint, apply: applyStored, pill: pill };
     setTimeout(check, 700);
 })();
-</script></body>
+</script>
+</body>
 </html>
