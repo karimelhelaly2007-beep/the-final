@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.67';
+    var V = '2026-12-13.68';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1146,6 +1146,7 @@ html.light .tf-link { color: #0f766e; }
             c.parts.push(o);
         });
         (exams || []).forEach(function (e) {
+            if (!(e.questions || []).length) return;
             var item = {
                 id: dbExamId(e), kind: e.kind, content_type: e.content_type || '',
                 title: e.title || '', importance: e.importance || '', questions: e.questions || []
@@ -1990,7 +1991,19 @@ html.light .tf-link { color: #0f766e; }
                     + '<div class="ad-acts"><button type="button" class="ad-btn" data-ex="' + e.id + '">فتح</button>'
                     + '<button type="button" class="ad-btn danger" data-exdel="' + e.id + '">حذف</button></div></div>';
             });
+            html += '<button type="button" class="ad-btn" id="ad-newex" style="margin-top:10px">+ امتحان نهائي جديد</button>';
             exBox.innerHTML = html;
+            document.getElementById('ad-newex').addEventListener('click', function () {
+                var finals = rows.filter(function (e) { return e.kind === 'final'; });
+                admCall('/rest/v1/exams', {
+                    method: 'POST', prefer: 'return=representation',
+                    body: [{ subject_id: ADMSUB, kind: 'final', part_sort: 0, sort: finals.length, title: 'امتحان نهائي جديد', importance: '', content_type: 'final', questions: [] }]
+                }).then(function (r2) {
+                    if (!r2.ok || !r2.data || !r2.data[0]) { document.getElementById('ad-ex').innerHTML = '<p class="tf-err">مش قادر أضيف امتحان</p>'; return; }
+                    ADMEX = { id: r2.data[0].id, title: r2.data[0].title, questions: [], kind: 'final' };
+                    renderAdmin();
+                });
+            });
             Array.prototype.forEach.call(exBox.querySelectorAll('[data-ex]'), function (b) {
                 b.addEventListener('click', function () {
                     var id = b.getAttribute('data-ex');
@@ -2023,6 +2036,7 @@ html.light .tf-link { color: #0f766e; }
                 + '<div class="ad-acts"><button type="button" class="ad-btn" data-q="' + i + '">تعديل</button>'
                 + '<button type="button" class="ad-btn danger" data-qdel="' + i + '">حذف</button></div></div>';
         });
+        html += '<button type="button" class="ad-btn" id="ad-newq" style="margin-top:8px">+ سؤال جديد</button>';
         html += '<div id="ad-qform"></div>';
         html += '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
             + '<button type="button" class="tf-save" id="ex-save" style="flex:1">حفظ التغييرات</button>'
@@ -2030,6 +2044,11 @@ html.light .tf-link { color: #0f766e; }
         html += '<p class="tf-err" id="ex-err"></p>';
         box.innerHTML = html;
         document.getElementById('ex-back').addEventListener('click', function () { ADMEX = null; renderAdmin(); });
+        document.getElementById('ad-newq').addEventListener('click', function () {
+            ex.questions.push({ id: 'q' + Date.now(), type: 'essay', importance: '', prompt: '', model_answer: '', grading_points: [], keywords: [] });
+            admExamEdit(ex);
+            admQForm(ex, ex.questions.length - 1);
+        });
         Array.prototype.forEach.call(box.querySelectorAll('[data-q]'), function (b) {
             b.addEventListener('click', function () { admQForm(ex, Number(b.getAttribute('data-q'))); });
         });
