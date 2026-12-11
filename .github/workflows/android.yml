@@ -53,10 +53,20 @@ jobs:
       - name: App icon
         working-directory: app
         run: |
-          npm i --no-audit --no-fund @capacitor/assets@3
-          mkdir -p assets
-          if [ -f ../icon-512.png ]; then convert ../icon-512.png -resize 1024x1024! assets/icon-only.png; fi
-          if [ -f assets/icon-only.png ]; then npx capacitor-assets generate --android --iconBackgroundColor '#05060f' --iconBackgroundColorDark '#05060f' --splashBackgroundColor '#05060f' || true; fi
+          set +e
+          ICON=../icon-512.png
+          [ -f "$ICON" ] || ICON=../icon-192.png
+          echo "icon source: $ICON"
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            dir=${pair%%:*}
+            size=${pair##*:}
+            mkdir -p "android/app/src/main/res/mipmap-$dir"
+            convert "$ICON" -resize "${size}x${size}!" "android/app/src/main/res/mipmap-$dir/ic_launcher.png" \
+              && cp "android/app/src/main/res/mipmap-$dir/ic_launcher.png" "android/app/src/main/res/mipmap-$dir/ic_launcher_round.png" \
+              || echo "icon step warning for $dir"
+          done
+          ls -l android/app/src/main/res/mipmap-xxxhdpi || true
 
       - name: Build debug APK
         working-directory: app/android
