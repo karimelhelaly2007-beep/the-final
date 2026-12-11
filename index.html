@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.79';
+    var V = '2026-12-13.80';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1007,6 +1007,107 @@ html.light .tf-link { color: #0f766e; }
     }
 
     /* التقدم بيتقاس على الملخص المفصل بس (مش الشرح المفصل ولا الملخص السريع) */
+    function noteKey(s, part, kind, idx) {
+        return 'tf-note:' + s.id + ':' + (part ? part.id : '') + ':' + kind + ':' + idx;
+    }
+    function noteOf(s, part, kind, idx) {
+        try { return (localStorage.getItem(noteKey(s, part, kind, idx)) || '').trim(); } catch (e) { return ''; }
+    }
+    function openNote(s, part, route, idx) {
+        var k = noteKey(s, part, route.kind, idx);
+        var cur = '';
+        try { cur = localStorage.getItem(k) || ''; } catch (e) {}
+        var old = document.getElementById('noteBox');
+        if (old) old.remove();
+        var box = document.createElement('div');
+        box.id = 'noteBox';
+        box.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99990;background:#0b1020;border-top:1px solid rgba(255,255,255,.14);padding:14px;display:flex;flex-direction:column;gap:8px;font-family:inherit;box-shadow:0 -10px 30px rgba(0,0,0,.5)';
+        box.innerHTML = '<div style="font-size:13px;opacity:.7">ملاحظتك على الصفحة دي</div>'
+            + '<textarea id="noteTxt" rows="4" style="width:100%;box-sizing:border-box;border-radius:12px;padding:10px;background:#131a2e;color:#e8ecf8;border:1px solid rgba(255,255,255,.14);font-family:inherit;font-size:15px"></textarea>'
+            + '<div style="display:flex;gap:8px"><button type="button" id="noteSave" style="flex:1;border:0;border-radius:12px;padding:11px;background:linear-gradient(90deg,#7b5cff,#3ec6c0);color:#fff;font-weight:700;font-family:inherit">حفظ</button>'
+            + '<button type="button" id="noteDel" style="border:0;border-radius:12px;padding:11px 14px;background:#20283f;color:#e8ecf8;font-family:inherit">مسح</button>'
+            + '<button type="button" id="noteClose" style="border:0;border-radius:12px;padding:11px 14px;background:#20283f;color:#e8ecf8;font-family:inherit">إغلاق</button></div>';
+        document.body.appendChild(box);
+        var ta = document.getElementById('noteTxt');
+        ta.value = cur;
+        try { ta.focus(); } catch (e) {}
+        document.getElementById('noteSave').addEventListener('click', function () {
+            try {
+                if (ta.value.trim()) localStorage.setItem(k, ta.value.trim());
+                else localStorage.removeItem(k);
+            } catch (e) {}
+            box.remove();
+            paint();
+        });
+        document.getElementById('noteDel').addEventListener('click', function () {
+            try { localStorage.removeItem(k); } catch (e) {}
+            box.remove();
+            paint();
+        });
+        document.getElementById('noteClose').addEventListener('click', function () { box.remove(); });
+    }
+
+    /* عدّاد المذاكرة: بيعد الوقت اللي التطبيق فاتح فيه وانت في صفحة مذاكرة */
+    var studyT = { on: false, started: 0 };
+    function studyStore() {
+        try { return JSON.parse(localStorage.getItem('tf-study') || 'null') || { day: '', sec: 0 }; } catch (e) { return { day: '', sec: 0 }; }
+    }
+    function studyDay() {
+        var d = new Date();
+        return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    }
+    function studyToday() {
+        var st = studyStore();
+        return (st.day === studyDay() ? Number(st.sec) || 0 : 0);
+    }
+    function studyRunning() {
+        return studyT.on ? Math.floor((Date.now() - studyT.started) / 1000) : 0;
+    }
+    function studyTotal() { return studyToday() + studyRunning(); }
+    function studyFlush() {
+        if (!studyT.on) return;
+        var add = studyRunning();
+        studyT.on = false;
+        studyT.started = 0;
+        if (add < 5) return;
+        var st = studyStore();
+        var sec = (st.day === studyDay() ? Number(st.sec) || 0 : 0) + add;
+        try { localStorage.setItem('tf-study', JSON.stringify({ day: studyDay(), sec: sec })); } catch (e) {}
+    }
+    function studyText(sec) {
+        var t = Number(sec) || 0;
+        if (t < 60) return t + ' ث';
+        var mm = Math.round(t / 60);
+        if (mm < 60) return mm + ' دقيقة';
+        return Math.floor(mm / 60) + ' س ' + (mm % 60) + ' د';
+    }
+    function studyLabel() {
+        var t = studyTotal();
+        var mm = Math.floor(t / 60), ss = t % 60;
+        return (studyT.on ? '⏸ ' : '▶ ') + 'مذاكرة · ' + (mm ? mm + ' د ' : '') + (ss < 10 ? '0' : '') + ss + ' ث';
+    }
+    function mountStudy(s) {
+        var old = document.getElementById('studyBtn');
+        if (old) old.remove();
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.id = 'studyBtn';
+        b.style.cssText = 'position:fixed;left:12px;bottom:86px;z-index:9990;border:0;border-radius:999px;padding:10px 15px;background:#131a2e;color:#e8ecf8;font-weight:700;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.45);font-family:inherit;direction:rtl';
+        b.textContent = studyLabel();
+        document.body.appendChild(b);
+        b.addEventListener('click', function () {
+            if (studyT.on) { studyFlush(); }
+            else { studyT.on = true; studyT.started = Date.now(); }
+            b.textContent = studyLabel();
+        });
+        if (window.__studyTimer) clearInterval(window.__studyTimer);
+        window.__studyTimer = setInterval(function () {
+            var el = document.getElementById('studyBtn');
+            if (!el) { clearInterval(window.__studyTimer); window.__studyTimer = null; return; }
+            if (studyT.on) el.textContent = studyLabel();
+        }, 1000);
+    }
+
     function totalPages(c) {
         var t = 0;
         if (!c || !c.parts) return 0;
@@ -2699,7 +2800,7 @@ html.light .tf-link { color: #0f766e; }
             if (!c) return;
             var read = readSet(s), sc = scoreMap(s);
             var pages = totalPages(c);
-            var readN = read.length;
+            var readN = readSummary(s).length;
             var pct = pages ? Math.min(100, Math.round((readN / pages) * 100)) : 0;
             var partsReadN = 0, partsExamN = 0, parts = c.parts || [];
             parts.forEach(function (p) {
@@ -2754,7 +2855,8 @@ html.light .tf-link { color: #0f766e; }
             + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.partsExam) + '</b><span>جزء امتحنت عليه</span></div>'
             + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.finalsDone) + ' من ' + numOrWord(a.finalsTotal) + '</b><span>امتحان فاينل خلصته</span></div>'
             + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.done100) + '</b><span>مادة خلصتها ١٠٠٪</span></div>'
-            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.pagesLeft) + '</b><span>صفحة باقية</span></div>';
+            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.pagesLeft) + '</b><span>صفحة باقية</span></div>'
+            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + studyText(studyToday()) + '</b><span>مذاكرة النهاردة</span></div>';
         var weakHTML = weak.length
             ? '<h2 class="tf-ex-sub">مواد محتاجة شغل<span>دي اللي نسبتك فيها أقل</span></h2><ul class="tf-pg-list">'
               + weak.map(function (x) { return row(x, 'باقي ' + numOrWord(Math.max(0, x.pages - x.readN)) + ' صفحة'); }).join('') + '</ul>'
@@ -3281,6 +3383,7 @@ html.light .tf-link { color: #0f766e; }
             var on = (mark && mark.kind === route.kind && mark.part === route.part && mark.idx === idx) ? ' on' : '';
             return '<section class="rd-page" id="pg' + idx + '">'
                 + '<div class="rd-phead"><span class="rd-pnum">صفحة ' + numOrWord(i + 1) + ' من ' + numOrWord(pages.length) + '</span>'
+                + '<button type="button" class="rd-bm' + (noteOf(s, part, route.kind, idx) ? ' on' : '') + '" data-note="' + idx + '" aria-label="ملاحظة على الصفحة دي">✎</button>'
                 + '<button type="button" class="rd-bm' + on + '" data-bm="' + idx + '" data-pg="' + (i + 1) + '" aria-label="حط علامة على الصفحة دي">' + BM_ICON + '</button></div>'
                 + cardHTML(pg, '')
                 + '</section>';
@@ -3330,6 +3433,11 @@ html.light .tf-link { color: #0f766e; }
         document.getElementById('fminus').addEventListener('click', function () {
             fs = Math.max(12, fs - 1); sheet.style.setProperty('--rd-fs', fs + 'px');
         });
+
+        Array.prototype.forEach.call(sheet.querySelectorAll('[data-note]'), function (b) {
+            b.addEventListener('click', function () { openNote(s, part, route, Number(b.getAttribute('data-note'))); });
+        });
+        mountStudy(s);
 
         function refreshPct() {
             var tp = document.getElementById('tabpct');
