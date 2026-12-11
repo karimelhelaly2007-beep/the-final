@@ -78,10 +78,7 @@
         var raw = localStorage.getItem('tf-shell');
         if (raw) {
             var s = JSON.parse(raw);
-            var base = V;
-            try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) {}
-            if (s && s.html && s.v && s.v !== V && cmpV(s.v, base) >= 0) {
-                try { sessionStorage.setItem('tf-bundled', base); } catch (e) {}
+            if (s && s.html && s.v && cmpV(s.v, V) > 0) {
                 document.open();
                 document.write(s.html);
                 document.close();
@@ -4118,10 +4115,7 @@ html.light .tf-link { color: #0f766e; }
     function applyStored() {
         try {
             var s = JSON.parse(localStorage.getItem('tf-shell') || 'null');
-            var base = V;
-            try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) {}
-            if (s && s.html && s.v && s.v !== V && cmpV(s.v, base) >= 0) {
-                try { sessionStorage.setItem('tf-bundled', base); } catch (e) {}
+            if (s && s.html && s.v && cmpV(s.v, V) > 0) {
                 document.open();
                 document.write(s.html);
                 document.close();
@@ -4141,6 +4135,8 @@ html.light .tf-link { color: #0f766e; }
             .then(function (r) { return r.text(); })
             .then(function (html) {
                 if (!html || html.length < 2000) return;
+                var m = html.match(/var V = '([^']+)'/);
+                if (!m || m[1] !== nv) return;
                 try {
                     localStorage.setItem('tf-shell', JSON.stringify({ v: nv, html: html, ts: Date.now() }));
                     pill('فيه تحديث جديد — دوس يشتغل حالًا', function () { applyStored(); });
@@ -4163,13 +4159,14 @@ html.light .tf-link { color: #0f766e; }
                     return;
                 }
                 var nv = String((d && d.v) || '');
-                if (!nv || nv === V) return;
-                var st = null;
-                try { st = JSON.parse(localStorage.getItem('tf-shell') || 'null'); } catch (e) {}
-                if (st && st.v === nv) {
-                    pill('فيه تحديث جديد — دوس يشتغل حالًا', function () { applyStored(); });
-                } else {
-                    download(nv);
+                if (nv && cmpV(nv, V) > 0) {
+                    var s = null;
+                    try { s = JSON.parse(localStorage.getItem('tf-shell') || 'null'); } catch (e) {}
+                    if (s && s.v && cmpV(s.v, V) > 0) {
+                        pill('فيه تحديث جديد — دوس يشتغل حالًا', function () { applyStored(); });
+                    } else {
+                        download(nv);
+                    }
                 }
             })
             .catch(function () {});
