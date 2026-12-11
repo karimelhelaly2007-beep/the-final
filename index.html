@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.55';
+    var V = '2026-12-13.57';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -836,6 +836,35 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
 
 .tf-build { text-align: center; font-size: 10.5px; color: rgba(233,233,246,.32);
     margin: 26px 0 0; direction: ltr; letter-spacing: .04em; }
+/* exams overview */
+.tf-ex-block { margin: 0 0 22px; }
+.tf-ex-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    font-size: 14.5px; font-weight: 700; margin: 0 0 10px; }
+.tf-ex-sub span { font-size: 11.5px; font-weight: 500; color: #a9a4c7; }
+/* light mode for the newer screens */
+html.light .tf-ask { color: rgba(20,22,31,.55); }
+html.light .tf-role-ico { color: #14161f; }
+html.light .tf-ico { background: radial-gradient(circle at 34% 26%, rgba(109,76,255,.16), #ffffff 72%);
+    border-color: rgba(20,22,31,.12); box-shadow: 0 10px 24px rgba(15,23,42,.10); color: #5b45d6; }
+html.light .tf-role-ico[data-role="student"] .tf-ico { background: radial-gradient(circle at 34% 26%, rgba(13,148,136,.16), #ffffff 72%);
+    border-color: rgba(13,148,136,.22); box-shadow: 0 10px 24px rgba(13,148,136,.14); color: #0f766e; }
+html.light .tf-role-ico[data-role="admin"] .tf-ico { background: radial-gradient(circle at 34% 26%, rgba(217,150,10,.18), #ffffff 72%);
+    border-color: rgba(180,120,10,.22); box-shadow: 0 10px 24px rgba(180,120,10,.14); color: #a16207; }
+html.light .tf-build { color: rgba(20,22,31,.35); }
+html.light .tf-sub, html.light .tf-choose-sub { color: rgba(20,22,31,.6); }
+html.light .tf-field span { color: rgba(20,22,31,.6); }
+html.light .tf-field input { background: #fff; border-color: rgba(20,22,31,.16); color: #14161f; }
+html.light .tf-err { color: #b91c1c; }
+html.light .tf-pg-row { border-bottom-color: rgba(20,22,31,.1); }
+html.light .tf-pg-tx b { color: #14161f; }
+html.light .tf-pg-bar { background: rgba(20,22,31,.1); }
+html.light .tf-pg-num { color: rgba(20,22,31,.6); }
+html.light .tf-pg-total b { color: #14161f; }
+html.light .tf-switch { background: #fff; border-color: rgba(20,22,31,.14); color: rgba(20,22,31,.7); }
+html.light .tf-ex-sub span { color: rgba(20,22,31,.5); }
+html.light .tf-ex-sub { color: #14161f; }
+html.light .tf-off-btn { background: #fff; border-color: rgba(20,22,31,.14); color: #14161f; }
+
 </style>
 </head>
 <body>
@@ -1194,6 +1223,48 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         document.getElementById('back').addEventListener('click', function () { go('choose'); });
     }
 
+    function doneWord(n) { return n ? numOrWord(n) : 'ولا واحد'; }
+
+    function renderExams() {
+        var total = 0, doneAll = 0;
+        var blocks = SUBJECTS.map(function (s) {
+            var c = contentOf(s.id);
+            var list = finalExamsOf(c);
+            var sc = scoreMap(s);
+            var done = 0;
+            list.forEach(function (e) { if (Number(sc[e.id]) || 0) done++; });
+            total += list.length;
+            doneAll += done;
+            var rows = list.map(function (e, i) {
+                var v = Number(sc[e.id]) || 0;
+                return '<button type="button" class="ex-row" data-go2="' + s.id + '/exam/' + (i + 1) + '">'
+                    + '<span class="ex-num' + (i + 1 === 5 ? ' word' : '') + '">' + ordOrAr(i + 1) + '</span>'
+                    + '<span class="ex-info"><b>' + esc(e.title || ('الامتحان النهائي ' + ordWord(i + 1))) + '</b>'
+                    + '<span>' + wordAr(e.questions.length) + ' أسئلة</span></span>'
+                    + '<span class="ex-chip ' + (v ? 'done' : 'start') + '">' + (v ? pctText(v) : 'ابدأ') + '</span></button>';
+            }).join('');
+            return '<section class="tf-ex-block">'
+                + '<h2 class="tf-ex-sub">' + esc(s.name) + '<span>خلصت ' + doneWord(done) + ' من ' + numOrWord(list.length) + '</span></h2>'
+                + (rows ? '<div class="ex-rows">' + rows + '</div>' : '<p class="tf-note">الامتحانات لسه مجتش.</p>')
+                + '</section>';
+        }).join('');
+        view.innerHTML = '<div class="rd">'
+            + '<div class="rd-head">'
+            + '<button type="button" class="rd-back" id="back">→</button>'
+            + '<h1 class="rd-title">الامتحانات النهائية</h1>'
+            + '<p class="rd-sub">' + numOrWord(total) + ' امتحان في ' + numOrWord(SUBJECTS.length) + ' مواد</p>'
+            + '</div>'
+            + '<div class="ex-tiles"><div class="ex-tile"><b class="sm">خلصت ' + doneWord(doneAll) + ' من ' + numOrWord(total) + '</b><span>امتحانات نهائية</span></div></div>'
+            + blocks
+            + '</div>'
+            + tabBar(SUBJECTS[0], 'exam', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+        document.getElementById('back').addEventListener('click', function () { go('sky'); });
+        Array.prototype.forEach.call(view.querySelectorAll('[data-go2]'), function (btn) {
+            btn.addEventListener('click', function () { go(btn.getAttribute('data-go2')); });
+        });
+        wireTab(SUBJECTS[0]);
+    }
+
     function renderProgress() {
         var st = getStudent();
         var rows = SUBJECTS.map(function (s) {
@@ -1546,13 +1617,16 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         night: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>'
     };
 
+    var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg>';
+
     function tabBar(s, active, pct) {
-        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + pctText(pct || 0)], ['exam', 'الامتحانات'], ['night', 'الوضع الليلي']];
+        var lightOn = document.documentElement.classList.contains('light');
+        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + pctText(pct || 0)], ['exam', 'الامتحانات'], ['night', lightOn ? 'وضع نهاري' : 'الوضع الليلي']];
         return '<nav class="rd-tab">' + items.map(function (it) {
             var cls = (it[0] === active) ? ' on' : '';
             var lbl = (it[0] === 'progress') ? ' id="tabpct"' : '';
             return '<button type="button" data-tab="' + it[0] + '" class="' + cls.trim() + '">'
-                + TAB_ICONS[it[0]] + '<span' + lbl + '>' + it[1] + '</span></button>';
+                + (it[0] === 'night' && lightOn ? SUN_ICON : TAB_ICONS[it[0]]) + '<span' + lbl + '>' + it[1] + '</span></button>';
         }).join('') + '</nav>';
     }
 
@@ -1740,7 +1814,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
                 var t = btn.getAttribute('data-tab');
                 if (t === 'sky') go('sky');
                 else if (t === 'progress') go('progress');
-                else if (t === 'exam') go(sid + '/exam');
+                else if (t === 'exam') go('exams');
                 else if (t === 'night') {
                     var on = document.documentElement.classList.toggle('light');
                     try { localStorage.setItem('tf-light', on ? '1' : '0'); } catch (e) {}
@@ -2169,7 +2243,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             + '</div>'
             + (list.length
                 ? ('<div class="ex-tiles">'
-                    + '<div class="ex-tile"><b class="sm">خلصت ' + numOrWord(done) + ' من ' + numOrWord(list.length) + '</b><span>امتحانات المادة</span></div>'
+                    + '<div class="ex-tile"><b class="sm">خلصت ' + doneWord(done) + ' من ' + numOrWord(list.length) + '</b><span>امتحانات المادة</span></div>'
                     + '<div class="ex-tile"><b>' + (best ? pctText(best) : '—') + '</b><span>أفضل نتيجة</span></div>'
                     + '</div>'
                     + '<p class="ex-line">كل امتحان فيه كل أنواع الأسئلة على المادة كلها، وتتصحح مرة واحدة.</p>')
@@ -2311,6 +2385,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         if (seg[0] === 'signup') return { name: 'signup' };
         if (seg[0] === 'admin') return { name: 'admin' };
         if (seg[0] === 'progress') return { name: 'progress' };
+        if (seg[0] === 'exams') return { name: 'exams' };
         var s = subjectById(seg[0]);
         if (!s) return { name: 'welcome' };
         if (seg.length === 1) return { name: 'subject', id: s.id };
@@ -2344,6 +2419,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
         else if (route.name === 'signup') renderSignup();
         else if (route.name === 'admin') renderAdmin();
         else if (route.name === 'progress') renderProgress();
+        else if (route.name === 'exams') renderExams();
         else if (route.name === 'sky') renderSky(now);
         else {
             var s = subjectById(route.id);
