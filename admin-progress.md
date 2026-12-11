@@ -1,4 +1,4 @@
-# The Final — admin panel: state + handoff (updated 2026-12-11 22:32)
+# The Final — admin panel: state + handoff (updated 2026-12-11 22:50)
 
 ## What the user asked for
 Admin (Karim) can do everything from inside the site and the app, no code: see every registered
@@ -8,7 +8,7 @@ and nobody sees them — the admin can only *set* a new one.
 
 ## Live
 - Site https://karimelhelaly2007-beep.github.io/the-final/ — repo `karimelhelaly2007-beep/the-final`, main, Pages root
-- **Live build now: 2026-12-13.69** (commit `426e8614`)
+- **Live build now: 2026-12-13.71** (commits `b90b5700` then the .71 commit)
 - Local source of truth: this folder (`index.html` + `build.json`). Keep them in sync with what is live.
 - Admin login: choose screen → Admin → username `admin` + password from vault entry "The Final admin login".
   Admin auth email `admin@admins.thefinal.app`, row in public.admins.
@@ -40,6 +40,9 @@ shifted them and students' saved progress/exam scores pointed at the wrong thing
 - `admin_part_add(subject text, title text)` — inserts a part with the next sort and a fresh pid.
 - `admin_part_move(part uuid, dir int)` — swaps sort with the neighbour and re-syncs exams.part_sort.
 - `admin_part_delete(part uuid)` — deletes its blocks + its part-exams + the part, then renumbers.
+- `admin_student_detail(target uuid)` — returns the student row plus, per subject: total pages, pages read
+  (length of `marks.read`), the exam score map and the bookmark. The users tab's «تفاصيل» button renders it.
+  Source kept at `sql-admin-student-detail.sql` in this folder.
 - PUBLIC execute revoked on all four; granted to `authenticated` only. Anonymous calls are refused
   (`permission denied` / `not_admin`).
 
@@ -53,8 +56,16 @@ shifted them and students' saved progress/exam scores pointed at the wrong thing
 3. **Subjects**: rename, exam date, delete (two-tap, cascades), add.
 4. **Content**: subject → parts list with ▲▼ reorder, «اسم» rename, «حذف» (two-tap), «فتح»;
    «+ جزء جديد». Inside a part: three kind chips → page list with ▲▼ reorder, edit, delete, «+ صفحة جديدة».
-5. **Books**: subject → list (title, size, فتح, حذف) → upload (title + PDF). Deleting a book now also deletes
-   the storage object (it used to leave the PDF orphaned in the bucket). Multiple books per subject supported.
+5. **Books**: subject → list (title, size, فتح, اسم, حذف) → upload (title + PDF). «اسم» renames a book after upload.
+   Deleting a book also deletes the storage object (it used to leave the PDF orphaned in the bucket). Multiple books per subject supported.
+6. **Exam order** (build .71): ▲▼ on every exam row — finals swap with the neighbouring final, part exams with the
+   neighbouring exam of the same part. Only `sort` changes; ids are stable so student scores stay attached.
+   The admin exam list is ordered `kind, part_sort, sort`, so finals come first and part exams follow.
+
+## Running SQL without a PAT
+The dashboard SQL editor is Monaco. Pasting a long script through the accessibility textarea truncates it;
+set the model instead: `window.monaco.editor.getModels()[0].setValue(sql)` in the page, then click Run.
+Destructive statements (delete/DDL) pop a confirmation: click «Run query».
 
 ## Deploy recipe (index.html is too big for the GitHub web editor)
 1. `https://github.com/karimelhelaly2007-beep/the-final/upload/main`.
@@ -82,10 +93,12 @@ Delete any PAT you create when you are done.
 - /downloads/seed.js re-seeds content from the live page's window.TF_CONTENT; /downloads/fix-subjects.js
   fixed subject names/dates after the first seed.
 
-## State after the 2026-12-11 22:30 pass
+## State after the 2026-12-11 22:49 pass (build .71)
 8 subjects · 50 parts · 150 blocks · 174 exams · 0 books · 0 students · 0 progress rows · 1 auth user (admin).
 Every admin action above was exercised on the live site and reverted; the DB was re-checked afterwards.
+Note: the progress push is debounced 1.2s — in a *background* browser tab Chrome throttles that timer, so
+progress can look unsaved while testing headlessly. In a real foreground tab it saves normally.
 
 ## Nice-to-haves not built
-- Reordering final exams; editing a book's title; per-student detail page (subject-by-subject progress);
-  viewing exam results per student. Nothing blocks daily use.
+- Editing a student's name/phone from the panel; exporting the accounts list; seeing per-question answers a
+  student gave in an exam. Nothing blocks daily use.
