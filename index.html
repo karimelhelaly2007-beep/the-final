@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.80';
+    var V = '2026-12-13.81';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -2872,6 +2872,8 @@ html.light .tf-link { color: #0f766e; }
         view.innerHTML = '<div class="tf-prog">'
             + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">الأكونت</h1><p>' + who + '</p></header>'
             + '<div class="ex-tiles" style="flex-wrap:wrap">' + tiles + '</div>'
+            + '<h2 class="tf-ex-sub">الترتيب<span>الملخص المفصل + امتحانات الأجزاء + الفاينل</span></h2>'
+            + '<ul class="tf-pg-list" id="lbBox"></ul>'
             + weakHTML + unHTML
             + '<div class="ad-row" style="display:block;margin-top:14px"><b>تذكير المذاكرة</b>'
             + '<p class="tf-sub">لما يبقى فيه امتحان قريب ونسبتك فيه لسه قليلة، هنفكّرك أول ما تفتح الموقع أو التطبيق.</p>'
@@ -2884,6 +2886,20 @@ html.light .tf-link { color: #0f766e; }
             setSess(null);
             go('choose');
         });
+        (function mountBoard() {
+            var sess = getSess();
+            var host = document.getElementById('lbBox');
+            if (!host || !sess || !sess.token) return;
+            sbCall('/rest/v1/rpc/leaderboard', { method: 'POST', token: sess.token, body: { limit_n: 50 } }).then(function (r) {
+                var list = (r && r.data) || [];
+                if (!r.ok || !list.length) { host.innerHTML = '<li class="tf-pg-item"><span class="tf-pg-tx"><b>الترتيب هيظهر أول ما يبقى فيه تقدم</b></span></li>'; return; }
+                host.innerHTML = list.map(function (x, i) {
+                    return '<li class="tf-pg-item"' + (x.me ? ' style="outline:1px solid rgba(123,92,255,.65)"' : '') + '>'
+                        + '<span class="tf-pg-tx"><b>' + numOrWord(i + 1) + '. ' + esc(x.name || '') + '</b></span>'
+                        + '<span class="tf-pg-num">' + pctText(Number(x.score) || 0) + '</span></li>';
+                }).join('');
+            }).catch(function () {});
+        })();
         document.getElementById('rem-toggle').addEventListener('click', function () {
             var now = !remindOn();
             setRemind(now);
