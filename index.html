@@ -12,7 +12,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-12.3';
+    var V = '2026-12-12.4';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -950,7 +950,7 @@ html.light .tf-resume span { color: rgba(20,22,31,.55); }
             : '';
 
         var note = partCount
-            ? 'المحتوى جاهز لـ' + ar(partCount) + ' أجزاء. عدّاد الامتحان شغّال على ' + examDate(s.start) + '.'
+            ? 'المحتوى جاهز لـ' + ar(partCount, 1) + ' أجزاء. عدّاد الامتحان شغّال على ' + examDate(s.start) + '.'
             : 'المحتوى بيتحط أول ما توصل ملفات المادة. عدّاد الامتحان شغّال بالفعل على تاريخ ' + examDate(s.start) + '.';
 
         view.innerHTML = '<div class="tf-sky tf-subject-page">'
