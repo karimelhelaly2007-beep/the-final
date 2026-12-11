@@ -614,9 +614,10 @@ body {
         var examCount = 0;
         if (c && c.parts) c.parts.forEach(function (p) { examCount += (p.exams || []).length; });
         var bookList = booksOf(c).filter(function (b) { return !!b; });
-        var steps = (bookList.length ? bookList.map(function (b) {
-            var ready = !!(b.pdf || b.data);
-            return { title: b.title || 'الكتاب الأصلي', kind: ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف', href: b.pdf || null, bookKey: (b.pdf || !b.data) ? null : b.data };
+        var steps = (bookList.length ? bookList.map(function (b, bi) {
+            var key = b.data || ('book' + (bi + 1));
+            var ready = !!(b.pdf || b.data || bi === 0);
+            return { title: b.title || 'الكتاب الأصلي', kind: ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف', href: b.pdf || null, bookKey: b.pdf ? null : key };
         }) : [{ title: 'اقرا الكتاب الأصلي', kind: 'مستني الملف', href: null }]).concat([
             { title: 'افهم الشرح المفصل', kind: partCount ? (ar(partCount, 1) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
             { title: 'راجع الملخص المفصل', kind: partCount ? (ar(partCount, 1) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
@@ -704,8 +705,7 @@ body {
 
     function openBook(key, btn) {
         var tab = window.open('about:blank', '_blank');
-        var show = function () {
-            var b64 = window.TF_BOOKS && window.TF_BOOKS[key];
+        var show = function (b64) {
             if (btn) btn.classList.remove('busy');
             if (!b64) { if (tab) tab.close(); if (btn) btn.setAttribute('aria-disabled', 'true'); return; }
             var bin = atob(b64);
@@ -715,13 +715,24 @@ body {
             if (tab && !tab.closed) tab.location.href = url;
             else window.location.href = url;
         };
-        if (window.TF_BOOKS && window.TF_BOOKS[key]) return show();
         if (btn) btn.classList.add('busy');
-        var sc = document.createElement('script');
-        sc.src = 'books-' + key + '.js';
-        sc.onload = show;
-        sc.onerror = show;
-        document.head.appendChild(sc);
+        var chunks = (key === 'book1') ? ['b1-1', 'b1-2', 'b1-3', 'b1-4', 'b1-5', 'b1-6', 'b1-7', 'b1-8'] : [key];
+        var i = 0;
+        var next = function () {
+            if (i >= chunks.length) {
+                var b64 = (key === 'book1')
+                    ? ((window.TF_BOOKS && window.TF_BOOKS.parts) ? window.TF_BOOKS.parts.join('') : '')
+                    : (window.TF_BOOKS && window.TF_BOOKS[key]);
+                return show(b64);
+            }
+            var sc = document.createElement('script');
+            sc.src = 'books-' + chunks[i] + '.js';
+            i++;
+            sc.onload = next;
+            sc.onerror = next;
+            document.head.appendChild(sc);
+        };
+        next();
     }
 
     function booksOf(c) {
