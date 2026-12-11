@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.71';
+    var V = '2026-12-13.72';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -897,60 +897,6 @@ html.light .tf-link { color: #0f766e; }
 <div class="tf-page" id="app">
   <div id="view"></div>
 </div>
-<script src="arabic-1.js?v=2026-12-1325"></script>
-<script src="arabic-1-b.js?v=2026-12-1325"></script>
-<script src="arabic-1-c.js?v=2026-12-1325"></script>
-<script src="fikr-arabi.js?v=2026121327"></script>
-<script src="fikr-arabi-b.js?v=2026121327"></script>
-<script src="fikr-arabi-c.js?v=2026121327"></script>
-<script src="fikr-arabi-d.js?v=2026121327"></script>
-<script src="fikr-arabi-e.js?v=2026121327"></script>
-<script src="sociology-intro.js?v=2026121328"></script>
-<script src="sociology-intro-b.js?v=2026121328"></script>
-<script src="sociology-intro-c.js?v=2026121328"></script>
-<script src="sociology-intro-d.js?v=2026121328"></script>
-<script src="sociology-intro-e.js?v=2026121328"></script>
-<script src="social-psychology.js?v=2026-12-1326"></script>
-<script src="social-psychology-b.js?v=2026-12-1326"></script>
-<script src="social-psychology-c.js?v=2026-12-1326"></script>
-<script src="social-psychology-d.js?v=2026-12-1326"></script>
-<script src="social-psychology-e.js?v=2026-12-1326"></script>
-<script src="social-psychology-f.js?v=2026-12-1326"></script>
-<script src="anthropology.js?v=2026121329"></script>
-<script src="anthropology-b.js?v=2026121329"></script>
-<script src="anthropology-c.js?v=2026121329"></script>
-<script src="anthropology-d.js?v=2026121329"></script>
-<script src="anthropology-e.js?v=2026121329"></script>
-<script src="anthropology-f.js?v=2026121329"></script>
-<script src="anthropology-g.js?v=2026121329"></script>
-<script src="politics.js?v=2026121331"></script>
-<script src="politics-b.js?v=2026121331"></script>
-<script src="politics-c.js?v=2026121331"></script>
-<script src="politics-d.js?v=2026121331"></script>
-<script src="politics-e.js?v=2026121331"></script>
-<script src="politics-f.js?v=2026121331"></script>
-<script src="politics-g.js?v=2026121331"></script>
-<script src="politics-h.js?v=2026121331"></script>
-<script src="politics-i.js?v=2026121331"></script>
-<script src="politics-j.js?v=2026121331"></script>
-<script src="social-work.js?v=2026121333"></script>
-<script src="social-work-b.js?v=2026121333"></script>
-<script src="social-work-c.js?v=2026121333"></script>
-<script src="social-work-d.js?v=2026121333"></script>
-<script src="social-work-e.js?v=2026121333"></script>
-<script src="social-work-f.js?v=2026121333"></script>
-<script src="social-work-g.js?v=2026121333"></script>
-<script src="social-work-h.js?v=2026121333"></script>
-<script src="social-work-i.js?v=2026121333"></script>
-<script src="english-1.js?v=2026121341"></script>
-<script src="english-1-b.js?v=2026121341"></script>
-<script src="english-1-c.js?v=2026121341"></script>
-<script src="english-1-d.js?v=2026121341"></script>
-<script src="english-1-e.js?v=2026121341"></script>
-<script src="english-1-f.js?v=2026121341"></script>
-<script src="english-1-g.js?v=2026121341"></script>
-<script src="english-1-h.js?v=2026121341"></script>
-<script src="english-1-i.js?v=2026121341"></script>
 <script>
 (function () {
     /* ===== مصدر التواريخ الوحيد: date لكل مادة + EXAM_TIME للوقت ===== */
@@ -1123,6 +1069,53 @@ html.light .tf-link { color: #0f766e; }
         return ar(n, 1) + ' صفحة';
     }
 
+    var TF_FILES = {
+        'arabic-1': ['arabic-1.js?v=2026-12-1325', 'arabic-1-b.js?v=2026-12-1325', 'arabic-1-c.js?v=2026-12-1325'],
+        'arab-thought': ['fikr-arabi.js?v=2026121327', 'fikr-arabi-b.js?v=2026121327', 'fikr-arabi-c.js?v=2026121327', 'fikr-arabi-d.js?v=2026121327', 'fikr-arabi-e.js?v=2026121327'],
+        'sociology-intro': ['sociology-intro.js?v=2026121328', 'sociology-intro-b.js?v=2026121328', 'sociology-intro-c.js?v=2026121328', 'sociology-intro-d.js?v=2026121328', 'sociology-intro-e.js?v=2026121328'],
+        'social-psych': ['social-psychology.js?v=2026-12-1326', 'social-psychology-b.js?v=2026-12-1326', 'social-psychology-c.js?v=2026-12-1326', 'social-psychology-d.js?v=2026-12-1326', 'social-psychology-e.js?v=2026-12-1326', 'social-psychology-f.js?v=2026-12-1326'],
+        'anthropology': ['anthropology.js?v=2026121329', 'anthropology-b.js?v=2026121329', 'anthropology-c.js?v=2026121329', 'anthropology-d.js?v=2026121329', 'anthropology-e.js?v=2026121329', 'anthropology-f.js?v=2026121329', 'anthropology-g.js?v=2026121329'],
+        'politics': ['politics.js?v=2026121331', 'politics-b.js?v=2026121331', 'politics-c.js?v=2026121331', 'politics-d.js?v=2026121331', 'politics-e.js?v=2026121331', 'politics-f.js?v=2026121331', 'politics-g.js?v=2026121331', 'politics-h.js?v=2026121331', 'politics-i.js?v=2026121331', 'politics-j.js?v=2026121331'],
+        'social-work': ['social-work.js?v=2026121333', 'social-work-b.js?v=2026121333', 'social-work-c.js?v=2026121333', 'social-work-d.js?v=2026121333', 'social-work-e.js?v=2026121333', 'social-work-f.js?v=2026121333', 'social-work-g.js?v=2026121333', 'social-work-h.js?v=2026121333', 'social-work-i.js?v=2026121333'],
+        'english-1': ['english-1.js?v=2026121341', 'english-1-b.js?v=2026121341', 'english-1-c.js?v=2026121341', 'english-1-d.js?v=2026121341', 'english-1-e.js?v=2026121341', 'english-1-f.js?v=2026121341', 'english-1-g.js?v=2026121341', 'english-1-h.js?v=2026121341', 'english-1-i.js?v=2026121341']
+    };
+
+    var STATIC_LOADING = {};
+    function loadStatic(id) {
+        var list = TF_FILES[id];
+        if (!list) return Promise.resolve(false);
+        if (window.TF_CONTENT && window.TF_CONTENT[id]) return Promise.resolve(true);
+        if (STATIC_LOADING[id]) return STATIC_LOADING[id];
+        STATIC_LOADING[id] = Promise.all(list.map(function (src) {
+            return new Promise(function (res) {
+                var sc = document.createElement('script');
+                sc.src = src; sc.onload = res; sc.onerror = res;
+                document.head.appendChild(sc);
+            });
+        })).then(function () { return !!(window.TF_CONTENT && window.TF_CONTENT[id]); });
+        return STATIC_LOADING[id];
+    }
+
+    function cacheKey(id) { return 'tf-c:' + id; }
+    function saveCache(id, c) { try { localStorage.setItem(cacheKey(id), JSON.stringify(c)); } catch (e) {} }
+    function readCache(id) { try { var v = localStorage.getItem(cacheKey(id)); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+    function hydrateCache() {
+        Object.keys(TF_FILES).forEach(function (id) {
+            if (DBC[id]) return;
+            var c = readCache(id);
+            if (c && c.parts) DBC[id] = c;
+        });
+    }
+    function prefetchAll() {
+        var ids = Object.keys(TF_FILES), i = 0;
+        var step = function () {
+            if (i >= ids.length) return;
+            var id = ids[i++];
+            loadContent(id).then(function () { setTimeout(step, 80); }).catch(function () { setTimeout(step, 300); });
+        };
+        setTimeout(step, 300);
+    }
+
     var DBC = {}, DBFAIL = {}, DBMETA = null, LOADING = {};
 
     function dbExamId(e) {
@@ -1182,6 +1175,7 @@ html.light .tf-link { color: #0f766e; }
             var bk = res[2] && res[2].ok ? (res[2].data || []) : [];
             if (bk.length) c.book = bk.map(function (b) { return { title: b.title || 'الكتاب', pdf: b.url }; });
             DBC[id] = c;
+            saveCache(id, c);
             return c;
         });
     }
@@ -3602,9 +3596,15 @@ html.light .tf-link { color: #0f766e; }
         if (needId && !DBC[needId] && !DBFAIL[needId]) {
             if (LOADING[needId]) return;
             LOADING[needId] = 1;
-            view.innerHTML = '<div class="tf-signup"><p class="tf-sub">بيحمّل…</p></div>';
+            view.innerHTML = '';
             loadContent(needId).then(function () { delete LOADING[needId]; paint(); })
-                .catch(function () { delete LOADING[needId]; DBFAIL[needId] = 1; paint(); });
+                .catch(function () {
+                    delete LOADING[needId];
+                    loadStatic(needId).then(function (ok) {
+                        if (ok) { DBC[needId] = null; delete DBC[needId]; }
+                        DBFAIL[needId] = 1; paint();
+                    });
+                });
             return;
         }
         if (route.name === 'welcome') renderWelcome();
@@ -3739,7 +3739,10 @@ html.light .tf-link { color: #0f766e; }
             if (s2 && s2.token) pullProgress(s2);
         });
     })();
+    hydrateCache();
+    paint();
     loadSubjects();
+    prefetchAll();
     setInterval(tick, 1000);
 })();
 </script>
