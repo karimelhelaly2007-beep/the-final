@@ -611,15 +611,17 @@ body {
         var partCount = (c && c.parts) ? c.parts.length : 0;
         var first = s.id + '/explain/1';
 
+        var examCount = 0;
+        if (c && c.parts) c.parts.forEach(function (p) { examCount += (p.exams || []).length; });
         var bookList = booksOf(c).filter(function (b) { return !!b; });
         var steps = (bookList.length ? bookList.map(function (b) {
             var ready = !!(b.pdf || b.data);
             return { title: b.title || 'الكتاب الأصلي', kind: ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف', href: b.pdf || null, bookKey: (b.pdf || !b.data) ? null : b.data };
         }) : [{ title: 'اقرا الكتاب الأصلي', kind: 'مستني الملف', href: null }]).concat([
-            { title: 'افهم الشرح المفصل', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
-            { title: 'راجع الملخص المفصل', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
-            { title: 'الملخص السريع', kind: partCount ? (ar(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
-            { title: 'اختبر نفسك', kind: partCount ? (ar(partCount) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam/1' }
+            { title: 'افهم الشرح المفصل', kind: partCount ? (ar(partCount, 1) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
+            { title: 'راجع الملخص المفصل', kind: partCount ? (ar(partCount, 1) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
+            { title: 'الملخص السريع', kind: partCount ? (ar(partCount, 1) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
+            { title: 'اختبر نفسك', kind: examCount ? (ar(examCount, 1) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam/1' }
         ]).map(function (step, i) {
             var live = !!(step.go || step.href || step.bookKey);
             var inner = '<span class="tf-step-num">' + ar(i + 1, 1) + '</span>'
