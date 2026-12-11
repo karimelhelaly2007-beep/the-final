@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.87';
+    var V = '2026-12-13.88';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -3150,6 +3150,34 @@ html.light .tf-link { color: #0f766e; }
         }).catch(function () {});
     }
 
+    function tfNotify() {
+        try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null; } catch (e) { return null; }
+    }
+    function scheduleNative(x) {
+        var LN = tfNotify();
+        if (!LN || !x || !x.starts_at) return;
+        var at = new Date(x.starts_at).getTime();
+        var now = Date.now();
+        if (at < now) return;
+        var nid = Number(x.id);
+        if (!nid || !isFinite(nid)) return;
+        var what = (x.title || planKindWord(x.kind));
+        var jobs = [];
+        if (at - now > 65 * 60000) {
+            jobs.push({ id: (nid % 2000000000) * 2, title: 'فاضلك ساعة', body: what + ' — ' + planWhen(x.starts_at), schedule: { at: new Date(at - 3600000), allowWhileIdle: true } });
+        }
+        jobs.push({ id: (nid % 2000000000) * 2 + 1, title: 'دلوقتي: ' + planKindWord(x.kind), body: what, schedule: { at: new Date(at), allowWhileIdle: true } });
+        LN.requestPermissions().then(function () { return LN.schedule({ notifications: jobs }); }).catch(function () {});
+    }
+    function syncNative() {
+        var LN = tfNotify();
+        var sess = getSess();
+        if (!LN || !sess || !sess.token) return;
+        sbCall('/rest/v1/schedule?select=id,kind,title,starts_at&order=starts_at.asc&limit=10', { token: sess.token }).then(function (r) {
+            ((r && r.data) || []).forEach(scheduleNative);
+        }).catch(function () {});
+    }
+
     function renderPlan() {
         var sess = getSess();
         var pct = progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id));
@@ -3197,6 +3225,7 @@ html.light .tf-link { color: #0f766e; }
             });
         }
         loadList();
+        syncNative();
         document.getElementById('pl-add').addEventListener('click', function () {
             var kind = document.getElementById('pl-kind').value;
             var title = (document.getElementById('pl-title').value || '').trim();
@@ -3208,11 +3237,12 @@ html.light .tf-link { color: #0f766e; }
             b.disabled = true;
             err.textContent = 'بيحفظ…';
             sbCall('/rest/v1/schedule', {
-                method: 'POST', token: sess.token, prefer: 'return=minimal',
+                method: 'POST', token: sess.token, prefer: 'return=representation',
                 body: [{ student_id: sess.uid, kind: kind, title: title, starts_at: iso }]
             }).then(function (r) {
                 b.disabled = false;
                 if (!r.ok) { err.textContent = 'مش قادر أحفظ — جرّب تاني'; return; }
+                if (r.data && r.data[0]) scheduleNative(r.data[0]);
                 document.getElementById('pl-title').value = '';
                 document.getElementById('pl-when').value = '';
                 err.textContent = 'اتضاف';
