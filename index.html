@@ -8,11 +8,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="The Final">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <script>
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.45';
+    var V = '2026-12-13.46';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -747,6 +750,25 @@ li.tf-ltr { margin: 2px 0 2px 0; }
 ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255,255,.45); }
 
 
+.tf-off { margin: 0 0 16px; }
+.tf-off-btn { display: flex; align-items: center; gap: 11px; width: 100%; box-sizing: border-box;
+    padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14);
+    background: linear-gradient(180deg, rgba(32,27,68,.9), rgba(12,12,28,.92));
+    color: #edeaf7; font: inherit; text-align: right; cursor: pointer; }
+.tf-off-btn.done { border-color: rgba(45,212,191,.55); }
+.tf-off-btn.busy { opacity: .9; }
+.tf-off-ico { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px; display: flex;
+    align-items: center; justify-content: center; background: rgba(109,76,255,.22); color: #c9bcff; }
+.tf-off-btn.done .tf-off-ico { background: rgba(45,212,191,.18); color: #7ff0e0; }
+.tf-off-ico svg { width: 18px; height: 18px; }
+.tf-off-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tf-off-tx b { font-size: 14px; font-weight: 700; }
+.tf-off-tx span { font-size: 12px; color: #a9a4c7; line-height: 1.5; }
+.tf-off-bar { display: none; height: 6px; margin: 9px 4px 0; border-radius: 99px;
+    background: rgba(255,255,255,.12); overflow: hidden; }
+.tf-off-bar i { display: block; height: 100%; width: 0; border-radius: 99px;
+    background: linear-gradient(90deg, #6d4cff, #2dd4bf); transition: width .25s; }
+
 </style>
 </head>
 <body>
@@ -1003,6 +1025,102 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     }
 
     /* ---------- sky ---------- */
+    /* ---------- offline ---------- */
+    var BOOK_FILES = ["books-an1-1.js", "books-an1-10.js", "books-an1-11.js", "books-an1-12.js", "books-an1-13.js", "books-an1-14.js", "books-an1-15.js", "books-an1-16.js", "books-an1-17.js", "books-an1-18.js", "books-an1-19.js", "books-an1-2.js", "books-an1-20.js", "books-an1-21.js", "books-an1-22.js", "books-an1-23.js", "books-an1-24.js", "books-an1-25.js", "books-an1-26.js", "books-an1-27.js", "books-an1-28.js", "books-an1-29.js", "books-an1-3.js", "books-an1-30.js", "books-an1-31.js", "books-an1-4.js", "books-an1-5.js", "books-an1-6.js", "books-an1-7.js", "books-an1-8.js", "books-an1-9.js", "books-b1-1.js", "books-b1-2.js", "books-b1-3.js", "books-b1-4.js", "books-b1-5.js", "books-b1-6.js", "books-b1-7.js", "books-b1-8.js", "books-book1.js", "books-ch1.js", "books-ch2.js", "books-ch3.js", "books-en1-1.js", "books-en1-2.js", "books-en1-3.js", "books-en1-4.js", "books-en1-5.js", "books-fa1-1.js", "books-fa1-10.js", "books-fa1-11.js", "books-fa1-12.js", "books-fa1-2.js", "books-fa1-3.js", "books-fa1-4.js", "books-fa1-5.js", "books-fa1-6.js", "books-fa1-7.js", "books-fa1-8.js", "books-fa1-9.js", "books-po1-1.js", "books-po1-10.js", "books-po1-2.js", "books-po1-3.js", "books-po1-4.js", "books-po1-5.js", "books-po1-6.js", "books-po1-7.js", "books-po1-8.js", "books-po1-9.js", "books-so1-1.js", "books-so1-2.js", "books-so1-3.js", "books-so1-4.js", "books-so1-5.js", "books-so1-6.js", "books-so1-7.js", "books-so1-8.js", "books-sp1-1.js", "books-sp1-10.js", "books-sp1-11.js", "books-sp1-12.js", "books-sp1-13.js", "books-sp1-14.js", "books-sp1-15.js", "books-sp1-16.js", "books-sp1-2.js", "books-sp1-3.js", "books-sp1-4.js", "books-sp1-5.js", "books-sp1-6.js", "books-sp1-7.js", "books-sp1-8.js", "books-sp1-9.js", "books-sw1-1.js", "books-sw1-10.js", "books-sw1-11.js", "books-sw1-12.js", "books-sw1-2.js", "books-sw1-3.js", "books-sw1-4.js", "books-sw1-5.js", "books-sw1-6.js", "books-sw1-7.js", "books-sw1-8.js", "books-sw1-9.js"];
+
+    var DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>';
+    var OFF_CACHE = 'tf-books';
+
+    function offMB(n) { return Math.round(n / 1048576); }
+
+    function offBlock() {
+        return '<div class="tf-off">'
+            + '<button type="button" class="tf-off-btn" id="offbtn">'
+            + '<span class="tf-off-ico">' + DL_ICON + '</span>'
+            + '<span class="tf-off-tx"><b id="offttl">حمّل الموقع للاستخدام من غير نت</b>'
+            + '<span id="offsub">بيحمّل الكتب كمان · حوالي ٣٢ ميجا</span></span>'
+            + '</button>'
+            + '<div class="tf-off-bar" id="offbar"><i id="offfill"></i></div>'
+            + '</div>';
+    }
+
+    function offCached(cb) {
+        if (!window.caches || !caches.open) { cb(null); return; }
+        caches.open(OFF_CACHE).then(function (c) { return c.keys(); }).then(function (keys) {
+            var have = {};
+            keys.forEach(function (r) { var f = r.url.split('/').pop().split('?')[0]; have[f] = 1; });
+            var n = 0;
+            BOOK_FILES.forEach(function (f) { if (have[f]) n++; });
+            cb(n);
+        }).catch(function () { cb(null); });
+    }
+
+    function wireOff() {
+        var btn = document.getElementById('offbtn');
+        if (!btn) return;
+        var ttl = document.getElementById('offttl');
+        var sub = document.getElementById('offsub');
+        var bar = document.getElementById('offbar');
+        var fill = document.getElementById('offfill');
+        offCached(function (n) {
+            if (n === null) { if (sub) sub.textContent = 'المتصفح ده مش بيدعم الحفظ على الجهاز'; return; }
+            if (n >= BOOK_FILES.length) {
+                btn.classList.add('done');
+                if (ttl) ttl.textContent = 'الموقع محفوظ على جهازك';
+                if (sub) sub.textContent = 'بيشتغل من غير نت · الكتب كمان';
+            } else if (n > 0) {
+                if (sub) sub.textContent = 'الكتب اتحمّلت جزئيًا (' + ar(n, 1) + ' من ' + ar(BOOK_FILES.length, 1) + ')';
+            }
+        });
+        btn.addEventListener('click', function () {
+            if (btn.classList.contains('busy')) return;
+            if (btn.classList.contains('done')) { toast('الموقع محفوظ وجاهز من غير نت'); return; }
+            offDownload(btn, ttl, sub, bar, fill);
+        });
+    }
+
+    function offDownload(btn, ttl, sub, bar, fill) {
+        btn.classList.add('busy');
+        if (ttl) ttl.textContent = 'بيحمّل…';
+        if (bar) bar.style.display = 'block';
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+        var total = BOOK_FILES.length, done = 0, fail = 0, idx = 0, bytes = 0, CONC = 4;
+        var cacheP = (window.caches && caches.open)
+            ? caches.open(OFF_CACHE).catch(function () { return null; })
+            : Promise.resolve(null);
+        var paint = function () {
+            if (fill) fill.style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+            if (sub) sub.textContent = 'بيحمّل الكتب… ' + ar(done, 1) + ' من ' + ar(total, 1) + ' · ' + offMB(bytes) + ' ميجا';
+        };
+        paint();
+        var one = function () {
+            if (idx >= total) return Promise.resolve();
+            var f = BOOK_FILES[idx++];
+            return fetch(f, { cache: 'no-store' }).then(function (r) {
+                if (!r || !r.ok) { fail++; paint(); return; }
+                return r.clone().blob().then(function (b) { bytes += b.size; }).then(function () {
+                    return cacheP.then(function (c) { return c ? c.put(f, r) : null; });
+                }).then(function () { done++; paint(); });
+            }).catch(function () { fail++; paint(); }).then(one);
+        };
+        var runs = [];
+        for (var k = 0; k < CONC; k++) runs.push(one());
+        Promise.all(runs).then(function () {
+            btn.classList.remove('busy');
+            if (bar) bar.style.display = 'none';
+            if (fail) {
+                if (ttl) ttl.textContent = 'حمّل الموقع للاستخدام من غير نت';
+                if (sub) sub.textContent = 'فشل تحميل ' + ar(fail, 1) + ' ملف · جرّب تاني والنت شغال';
+                toast('فشل تحميل ' + ar(fail, 1) + ' ملف');
+            } else {
+                btn.classList.add('done');
+                if (ttl) ttl.textContent = 'الموقع محفوظ على جهازك';
+                if (sub) sub.textContent = 'بيشتغل من غير نت · الكتب كمان · ' + offMB(bytes) + ' ميجا';
+                toast('خلص التحميل · الموقع شغال من غير نت');
+            }
+        });
+    }
+
     function renderSky(now) {
         var rows = SUBJECTS.map(function (s, i) {
             var left = parts(new Date(s.start).getTime(), now);
@@ -1031,6 +1149,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             + '<p class="tf-datenote tf-datenote-top">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر.</p>'
             + '</header>'
             + skyResume
+            + offBlock()
             + '<ul class="tf-flow">' + rows + '</ul>'
             + '<p class="tf-note">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
             + '</div>'
@@ -1047,6 +1166,7 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
             });
         }
         wireTab(SUBJECTS[0]);
+        wireOff();
     }
 
     /* ---------- subject ---------- */
@@ -2222,5 +2342,23 @@ ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255
     setInterval(tick, 1000);
 })();
 </script>
+<script>
+(function () {
+    if (!('serviceWorker' in navigator)) return;
+    var hadCtrl = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadCtrl || reloading) return;
+        reloading = true;
+        location.reload();
+    });
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' })
+            .then(function (reg) { try { reg.update().catch(function () {}); } catch (e) {} })
+            .catch(function () {});
+    });
+})();
+</script>
+
 </body>
-                       </html>
+</html>
