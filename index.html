@@ -15,7 +15,7 @@
 /* the site updates itself: build.json is read with no-store, and a new build
    loads once, through a fresh URL so the browser cache is skipped. */
 (function () {
-    var V = '2026-12-13.63';
+    var V = '2026-12-13.64';
     window.__TF_BUILD = V;
     try {
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1536,6 +1536,7 @@ html.light .tf-link { color: #0f766e; }
             + '<div class="ad-tabs">'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'users' ? ' on' : '') + '" data-tab="users">المستخدمين</button>'
             + '<button type="button" class="ad-tab' + (ADMTAB === 'exams' ? ' on' : '') + '" data-tab="exams">الامتحانات</button>'
+            + '<button type="button" class="ad-tab' + (ADMTAB === 'subs' ? ' on' : '') + '" data-tab="subs">المواد</button>'
             + '</div>'
             + '<div id="ad-body">' + (body || '<p class="tf-sub">بيحمّل…</p>') + '</div>'
             + '<button type="button" class="tf-link" id="a-out">خروج</button>'
@@ -1555,7 +1556,9 @@ html.light .tf-link { color: #0f766e; }
         var adm = getAdm();
         if (adm && adm.token) {
             admShell('');
-            if (ADMTAB === 'exams') admExams(); else admUsers();
+            if (ADMTAB === 'exams') admExams();
+            else if (ADMTAB === 'subs') admSubjects();
+            else admUsers();
             return;
         }
         view.innerHTML = '<div class="tf-signup">'
@@ -1661,6 +1664,70 @@ html.light .tf-link { color: #0f766e; }
                         });
                 });
             });
+        });
+    }
+
+    function admSubjects() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        var html = '<p class="ad-count">' + wordAr(SUBJECTS.length) + ' مادة</p>';
+        SUBJECTS.forEach(function (s, i) {
+            html += '<div class="ad-row"><div class="ad-main"><b>' + esc(s.name) + '</b>'
+                + '<span>الامتحان: ' + esc(s.date || 'مش محدد') + '</span></div>'
+                + '<div class="ad-acts"><button type="button" class="ad-btn" data-sedit="' + i + '">تعديل</button>'
+                + '<button type="button" class="ad-btn danger" data-sdel="' + i + '">حذف</button></div></div>';
+        });
+        html += '<div id="ad-sform"></div>';
+        html += '<button type="button" class="ad-btn" id="ad-newsub" style="margin-top:10px">+ مادة جديدة</button>';
+        html += '<p class="tf-err" id="s-err"></p>';
+        box.innerHTML = html;
+        Array.prototype.forEach.call(box.querySelectorAll('[data-sedit]'), function (b) {
+            b.addEventListener('click', function () { admSubForm(SUBJECTS[Number(b.getAttribute('data-sedit'))]); });
+        });
+        Array.prototype.forEach.call(box.querySelectorAll('[data-sdel]'), function (b) {
+            b.addEventListener('click', function () {
+                if (b.getAttribute('data-armed') !== '1') {
+                    b.setAttribute('data-armed', '1'); b.className = 'ad-btn armed'; b.textContent = 'متأكد؟'; return;
+                }
+                var s = SUBJECTS[Number(b.getAttribute('data-sdel'))];
+                b.disabled = true;
+                admCall('/rest/v1/subjects?id=eq.' + encodeURIComponent(s.id), { method: 'DELETE', prefer: 'return:minimal' })
+                    .then(function (r) {
+                        if (!r.ok) { document.getElementById('s-err').textContent = 'مش قادر أحذف'; b.disabled = false; return; }
+                        delete DBC[s.id];
+                        loadSubjects().then(function () { renderAdmin(); });
+                    });
+            });
+        });
+        document.getElementById('ad-newsub').addEventListener('click', function () { admSubForm(null); });
+    }
+
+    function admSubForm(sub) {
+        var box = document.getElementById('ad-sform');
+        if (!box) return;
+        var isNew = !sub;
+        box.innerHTML = '<div class="ad-row" style="display:block">'
+            + '<label class="tf-field"><span>اسم المادة</span><input id="s-name" type="text" value="' + esc(isNew ? '' : sub.name) + '"></label>'
+            + '<label class="tf-field"><span>تاريخ الامتحان</span><input id="s-date" type="date" dir="ltr" value="' + esc(isNew ? '' : (sub.date || '')) + '"></label>'
+            + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="tf-save" id="s-save" style="flex:1">حفظ</button>'
+            + '<button type="button" class="ad-btn" id="s-cancel">إلغاء</button></div></div>';
+        document.getElementById('s-cancel').addEventListener('click', function () { box.innerHTML = ''; });
+        document.getElementById('s-save').addEventListener('click', function () {
+            var name = (document.getElementById('s-name').value || '').trim();
+            var date = document.getElementById('s-date').value || null;
+            var err = document.getElementById('s-err');
+            if (!name) { err.textContent = 'اكتب اسم المادة'; return; }
+            err.textContent = 'بيحفظ…';
+            var done = function (r) {
+                if (!r.ok) { err.textContent = 'مش قادر أحفظ'; return; }
+                loadSubjects().then(function () { renderAdmin(); });
+            };
+            if (isNew) {
+                var id = 'sub-' + Date.now().toString(36);
+                admCall('/rest/v1/subjects', { method: 'POST', prefer: 'return=minimal', body: [{ id: id, name: name, sort: SUBJECTS.length, exam_date: date, meta: { size: 60, from: '#CBB2FF', mid: '#8B5CF6', to: '#3C1D7A', glow: '139,92,246' } }] }).then(done);
+            } else {
+                admCall('/rest/v1/subjects?id=eq.' + encodeURIComponent(sub.id), { method: 'PATCH', prefer: 'return=minimal', body: { name: name, exam_date: date } }).then(done);
+            }
         });
     }
 
