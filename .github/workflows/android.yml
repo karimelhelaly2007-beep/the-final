@@ -44,9 +44,37 @@ jobs:
         run: |
           npm init -y
           npm i --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
-          npx cap init "The Final" "com.thefinal.app" --web-dir=www
+          cat > capacitor.config.json <<'CFG'
+          {
+            "appId": "com.thefinal.app",
+            "appName": "The Final",
+            "webDir": "www",
+            "server": {
+              "url": "https://karimelhelaly2007-beep.github.io/the-final/",
+              "errorPath": "offline.html",
+              "androidScheme": "https"
+            }
+          }
+          CFG
+          cat > www/offline.html <<'HTML'
+          <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>The Final</title><style>
+          body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+          background:radial-gradient(70% 40% at 82% 2%,rgba(109,76,255,.28),transparent 62%),#05060f;
+          color:#edeaf7;font-family:'Noto Kufi Arabic','Segoe UI',system-ui,sans-serif;text-align:center;padding:28px}
+          h1{font-size:20px;margin:0 0 12px}p{font-size:14px;line-height:1.9;color:#b9b3d6;margin:0 0 8px}
+          b{color:#7ff0e0}
+          </style></head><body><div>
+          <h1>محتاج نت مرة واحدة بس</h1>
+          <p>أول مرة التطبيق بينزّل المحتوى على جهازك، وبعد كده بيشتغل من غير نت عادي.</p>
+          <p>افتح النت واقفل التطبيق وافتحه تاني.</p>
+          <p><b>The Final</b></p>
+          </div></body></html>
+          HTML
           npx cap add android
           npx cap sync android
+          cat capacitor.config.json
 
       - name: App icon
         working-directory: app
