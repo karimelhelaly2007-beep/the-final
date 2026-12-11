@@ -483,8 +483,8 @@ body {
 .rd-f { border: 0; background: none; color: rgba(237,234,247,.45); font-size: 11px; padding: 0; font-family: inherit; white-space: nowrap; cursor: pointer; }
 .rd-f.on { color: #2dd4bf; }
 .rd-f b { font-weight: 600; opacity: .75; }
-.rd-parts { display: flex; gap: 12px; justify-content: center; margin-top: 10px; }
-.rd-parts button { border: 0; background: none; color: rgba(237,234,247,.38); font-size: 11px; padding: 0; font-family: inherit; cursor: pointer; }
+.rd-parts { display: flex; gap: 18px; justify-content: center; margin-top: 14px; }
+.rd-parts button { border: 0; background: none; color: rgba(237,234,247,.42); font-size: 12.5px; padding: 0; font-family: inherit; cursor: pointer; }
 .rd-parts button.on { color: #2dd4bf; font-weight: 700; }
 .rd-card { margin-top: 14px; background: linear-gradient(180deg, rgba(24,27,44,.94), rgba(13,15,26,.96)); border-radius: 26px; padding: 28px 20px 24px; box-shadow: 0 18px 44px rgba(0,0,0,.45); transition: opacity .16s ease, transform .16s ease; }
 .rd-card-in { font-size: var(--rd-fs, 15px); line-height: 2.1; color: #e8e5f4; }
@@ -494,8 +494,8 @@ body {
 .rd-ul { margin: 0 0 14px; padding-inline-start: 18px; }
 .rd-xnote { margin-top: 8px; border: 1px solid rgba(45,212,191,.55); background: rgba(45,212,191,.07); border-radius: 14px; padding: 12px 14px; font-size: .92em; line-height: 1.95; color: #d9fbf5; }
 .rd-xnote b { color: #5eead4; font-weight: 600; }
-.rd-nav { display: flex; gap: 10px; margin-top: 18px; }
-.rd-next { flex: 1.4; background: linear-gradient(180deg,#2dd4bf,#0d9488); color: #052622; border: 0; border-radius: 16px; padding: 15px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.rd-nav { display: flex; gap: 10px; margin-top: 18px; border: 0; }
+.rd-next { flex: 1.4; background: linear-gradient(180deg,#5eead4,#2dd4bf); color: #06302b; border: 0; box-shadow: none; border: 0; border-radius: 16px; padding: 15px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
 .rd-prev { flex: 1; background: transparent; border: 1px solid rgba(255,255,255,.16); color: #cfe9e5; border-radius: 16px; padding: 15px; font-size: 13px; font-family: inherit; cursor: pointer; }
 .rd-nav button:disabled { opacity: .32; }
 .rd-font { display: flex; gap: 8px; margin-top: 10px; }
@@ -503,7 +503,7 @@ body {
 .rd-end { margin-top: 16px; border: 1px solid rgba(45,212,191,.55); border-radius: 22px; padding: 20px 18px; background: rgba(13,148,136,.06); }
 .rd-end-t { font-size: 17px; font-weight: 700; color: #f2f0fb; }
 .rd-end-s { margin: 8px 0 14px; font-size: 12px; color: rgba(237,234,247,.6); line-height: 1.95; }
-.rd-end-b { width: 100%; background: linear-gradient(180deg,#2dd4bf,#0d9488); color: #052622; border: 0; border-radius: 14px; padding: 14px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.rd-end-b { width: 100%; background: linear-gradient(180deg,#5eead4,#2dd4bf); color: #06302b; border: 0; border-radius: 14px; padding: 14px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
 .rd-tab { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 10px 6px calc(10px + env(safe-area-inset-bottom)); background: rgba(8,10,20,.93); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,.07); z-index: 20; }
 .rd-tab button { border: 0; background: none; color: rgba(237,234,247,.42); font-size: 10px; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
 .rd-tab button.on { color: #2dd4bf; }
@@ -551,9 +551,15 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
     };
 
     var AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    var AR_WORDS = ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة'];
 
     var STOP = {};
     ('من في علي على الي إلى عن ان أن إن كان كانت هذا هذه ذلك تلك التي الذي الذين ما لا هو هي هم هن مع او أو ثم قد كل بعض بين بعد قبل عند كما لكن حيث به له بها لها منها منه فيه فيها وهو وهي ولا وما ومن اي أي كذا كذلك غير حيثما منذ خلال حول ضمن دون سوف تم بينما اذا إذا الا إلا حينئذ لذلك كذلك').split(' ').forEach(function (w) { STOP[normArabic(w)] = 1; });
+
+    function wordAr(n) {
+        n = Math.floor(n);
+        return (n >= 0 && n <= 10) ? AR_WORDS[n] : ar(n, 1);
+    }
 
     function ar(value, pad) {
         pad = pad || 2;
@@ -670,10 +676,10 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
             var ready = !!(b.pdf || b.data || bi === 0);
             return { title: b.title || 'الكتاب الأصلي', kind: ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف', href: b.pdf || null, bookKey: b.pdf ? null : key };
         }) : [{ title: 'اقرا الكتاب الأصلي', kind: 'مستني الملف', href: null }]).concat([
-            { title: 'افهم الشرح المفصل', kind: partCount ? (ar(partCount, 1) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
-            { title: 'راجع الملخص المفصل', kind: partCount ? (ar(partCount, 1) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
-            { title: 'الملخص السريع', kind: partCount ? (ar(partCount, 1) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
-            { title: 'اختبر نفسك', kind: examCount ? (ar(examCount, 1) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam/1' }
+            { title: 'افهم الشرح المفصل', kind: partCount ? (wordAr(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
+            { title: 'راجع الملخص المفصل', kind: partCount ? (wordAr(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
+            { title: 'الملخص السريع', kind: partCount ? (wordAr(partCount) + ' أجزاء · صفحات جوه الموقع') : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
+            { title: 'اختبر نفسك', kind: examCount ? (wordAr(examCount) + ' امتحانات · تصحيح فوري') : 'مستني الملفات', go: s.id + '/exam/1' }
         ]).map(function (step, i) {
             var live = !!(step.go || step.href || step.bookKey);
             var inner = '<span class="tf-step-num">' + ar(i + 1, 1) + '</span>'
@@ -961,8 +967,8 @@ html.light .rd-f, html.light .rd-parts button { color: rgba(20,22,31,.45); }
             exams.forEach(function (e) { qs += (e.questions || []).length; });
             return '<div class="rd-end">'
                 + '<div class="rd-end-t">خلصت ' + esc(partTitle) + '</div>'
-                + '<div class="rd-end-s">امتحان الجزء ده جاهز · ' + ar(qs, 1) + ' أسئلة · يغطي اللي قرأته بالظبط</div>'
-                + '<button type="button" class="rd-end-b" id="goexam">امتحن نفسك في ' + esc(partTitle) + '</button>'
+                + '<div class="rd-end-s">امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط</div>'
+                + '<button type="button" class="rd-end-b" id="goexam">خش امتحن</button>'
                 + '</div>';
         }
 
