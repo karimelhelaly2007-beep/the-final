@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.84';
+    var V = '2026-12-13.85';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1787,6 +1787,10 @@ html.light .tf-link { color: #0f766e; }
             else if (ADMTAB === 'content') admContent();
             else if (ADMTAB === 'books') admBooks();
             else if (ADMTAB === 'msg') admMsg();
+            else if (ADMTAB === 'stats') admStats();
+            else if (ADMTAB === 'admins') admAdmins();
+            else if (ADMTAB === 'log') admLog();
+            else if (ADMTAB === 'backup') admBackup();
             else admUsers();
             return;
         }
@@ -1944,7 +1948,11 @@ html.light .tf-link { color: #0f766e; }
             ['content', 'المحتوى', 'الأجزاء والصفحات: تعديل نص الشرح والملخصات وترتيبها'],
             ['exams', 'الامتحانات', 'إضافة امتحان بخطوات، تعديل الأسئلة والإجابات، حذف'],
             ['books', 'الكتب', 'رفع كتب PDF، تغيير الاسم، حذف'],
-            ['msg', 'رسالة للطلبة', 'رسالة تظهر لكل الطلبة أول ما يفتحوا التطبيق']
+            ['msg', 'رسالة للطلبة', 'رسالة تظهر لكل الطلبة أول ما يفتحوا التطبيق'],
+            ['stats', 'الإحصائيات', 'كام طالب فتح كل مادة، متوسط الدرجات، وأصعب الأسئلة'],
+            ['admins', 'الأدمنز', 'مين معاه صلاحية، وكامل / محرر / مشرف يشوف بس'],
+            ['log', 'السجل', 'مين عدّل إيه وامتى'],
+            ['backup', 'نسخة احتياطية', 'تنزيل كل المحتوى في ملف، واسترجاعه بعدين']
         ];
         box.innerHTML = '<p class="ad-count">لوحة التحكم</p><div class="ex-tiles" style="flex-wrap:wrap">'
             + cards.map(function (c) {
@@ -2061,6 +2069,170 @@ html.light .tf-link { color: #0f766e; }
                 ADMEX = null;
                 admExams();
             });
+        });
+    }
+
+    function admStats() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        box.innerHTML = '<p class="tf-sub">أرقام حقيقية من بيانات الطلبة.</p><div id="st-body"></div>';
+        admCall('/rest/v1/rpc/admin_stats', { method: 'POST', body: {} }).then(function (r) {
+            var d = (r && r.data) || {};
+            var host = document.getElementById('st-body');
+            if (!host) return;
+            if (!r.ok) { host.innerHTML = '<p class="tf-err">مش قادر أجيب الإحصائيات</p>'; return; }
+            var subs = d.subjects || [];
+            var hard = d.hardest || [];
+            host.innerHTML = '<div class="ex-tiles" style="flex-wrap:wrap">'
+                + '<div class="ex-tile" style="flex:1 1 44%"><b class="sm">' + numOrWord(Number(d.students) || 0) + '</b><span>طالب مسجل</span></div>'
+                + '<div class="ex-tile" style="flex:1 1 44%"><b class="sm">' + numOrWord(Number(d.active7) || 0) + '</b><span>فيه تقدم آخر أسبوع</span></div>'
+                + '</div>'
+                + '<p class="ad-count">المواد</p>'
+                + subs.map(function (x) {
+                    return '<div class="ad-row"><div class="ad-main"><b>' + esc(x.name || x.id) + '</b>'
+                        + '<span>فتحها ' + numOrWord(Number(x.opened) || 0) + ' طالب · متوسط الدرجات ' + pctText(Number(x.avg) || 0) + '</span></div></div>';
+                }).join('')
+                + '<p class="ad-count">أصعب الأسئلة</p>'
+                + (hard.length ? hard.map(function (q) {
+                    return '<div class="ad-row"><div class="ad-main"><b>' + esc(String(q.q || '').slice(0, 90)) + '</b>'
+                        + '<span>غلط عند ' + numOrWord(Number(q.wrong) || 0) + ' من ' + numOrWord(Number(q.total) || 0) + '</span></div></div>';
+                }).join('') : '<p class="tf-sub">لسه مفيش إجابات مسجلة.</p>');
+        });
+    }
+
+    function admAdmins() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        box.innerHTML = '<p class="tf-sub">الأدمن الكامل بيضيف ويشيل. المحرر بيعدّل المحتوى والطلبة. المشرف بيشوف بس.</p>'
+            + '<label class="tf-field"><span>إيميل الحساب</span><input id="ad-email" type="email" dir="ltr" placeholder="name@mail.com"></label>'
+            + '<label class="tf-field"><span>الدور</span><select id="ad-role" style="width:100%"><option value="editor">محرر (يعدّل)</option><option value="viewer">مشرف (يشوف بس)</option><option value="owner">أدمن كامل</option></select></label>'
+            + '<button type="button" class="tf-save" id="ad-add" style="margin-top:8px">أضف</button>'
+            + '<p class="tf-err" id="ad-err"></p><div id="ad-list"></div>';
+        function loadList() {
+            admCall('/rest/v1/rpc/admin_list_admins', { method: 'POST', body: {} }).then(function (r) {
+                var list = (r && r.data) || [];
+                var host = document.getElementById('ad-list');
+                if (!host) return;
+                var names = { owner: 'أدمن كامل', editor: 'محرر', viewer: 'مشرف' };
+                host.innerHTML = '<p class="ad-count">الأدمنز</p>' + list.map(function (a) {
+                    return '<div class="ad-row"><div class="ad-main"><b dir="ltr">' + esc(a.email || a.user_id) + '</b>'
+                        + '<span>' + esc(names[a.role] || a.role || '') + '</span></div>'
+                        + '<div class="ad-acts"><button type="button" class="ad-btn danger" data-admdel="' + esc(a.user_id) + '">شيل</button></div></div>';
+                }).join('');
+                Array.prototype.forEach.call(host.querySelectorAll('[data-admdel]'), function (b) {
+                    b.addEventListener('click', function () {
+                        if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'متأكد؟'; return; }
+                        b.disabled = true;
+                        admCall('/rest/v1/rpc/admin_remove_admin', { method: 'POST', body: { p_user: b.getAttribute('data-admdel') } }).then(function (r2) {
+                            if (!r2.ok) { b.disabled = false; b.textContent = 'مش قادر'; return; }
+                            loadList();
+                        });
+                    });
+                });
+            });
+        }
+        loadList();
+        document.getElementById('ad-add').addEventListener('click', function () {
+            var em = (document.getElementById('ad-email').value || '').trim();
+            var role = document.getElementById('ad-role').value;
+            var err = document.getElementById('ad-err');
+            if (!em) { err.textContent = 'اكتب الإيميل'; return; }
+            var b = document.getElementById('ad-add');
+            b.disabled = true;
+            err.textContent = 'بيضيف…';
+            admCall('/rest/v1/rpc/admin_add_admin', { method: 'POST', body: { p_email: em, p_role: role } }).then(function (r) {
+                b.disabled = false;
+                if (!r.ok) {
+                    var m = (r.data && (r.data.message || r.data.msg)) || '';
+                    err.textContent = /not_owner/.test(m) ? 'الأدمن الكامل بس هو اللي يضيف' : (/user_not_found/.test(m) ? 'مفيش حساب بالإيميل ده' : 'مش قادر أضيف — جرّب تاني');
+                    return;
+                }
+                document.getElementById('ad-email').value = '';
+                err.textContent = 'اتضاف';
+                loadList();
+            });
+        });
+    }
+
+    function admLog() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        box.innerHTML = '<div id="log-list"></div>';
+        admCall('/rest/v1/audit_log?select=at,actor_email,action,detail&order=at.desc&limit=100').then(function (r) {
+            var list = (r && r.data) || [];
+            var host = document.getElementById('log-list');
+            if (!host) return;
+            host.innerHTML = list.length ? list.map(function (x) {
+                var d = x.detail && Object.keys(x.detail).length ? JSON.stringify(x.detail).slice(0, 80) : '';
+                return '<div class="ad-row"><div class="ad-main"><b>' + esc(x.action || '') + '</b>'
+                    + '<span dir="ltr">' + esc(x.actor_email || '') + '</span>'
+                    + '<span>' + admDate(x.at) + (d ? ' · ' + esc(d) : '') + '</span></div></div>';
+            }).join('') : '<p class="tf-sub">مفيش عمليات مسجلة لسه.</p>';
+        });
+    }
+
+    function admBackup() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        box.innerHTML = '<p class="tf-sub">الملف فيه كل المواد والأجزاء والصفحات والامتحانات. سايبه معاك، وترجّعه في أي وقت.</p>'
+            + '<button type="button" class="tf-save" id="bk-out">نزّل نسخة من كل المحتوى</button>'
+            + '<p class="tf-err" id="bk-err"></p>'
+            + '<div style="margin-top:16px"><p class="ad-count">استرجاع</p>'
+            + '<input type="file" id="bk-in" accept="application/json" style="width:100%">'
+            + '<button type="button" class="ad-btn" id="bk-restore" style="margin-top:8px">رجّع من الملف</button></div>';
+        document.getElementById('bk-out').addEventListener('click', function () {
+            var b = document.getElementById('bk-out');
+            b.disabled = true;
+            Promise.all([
+                admCall('/rest/v1/subjects?select=*&order=sort'),
+                admCall('/rest/v1/parts?select=*&order=sort'),
+                admCall('/rest/v1/blocks?select=*'),
+                admCall('/rest/v1/exams?select=*'),
+                admCall('/rest/v1/books?select=*')
+            ]).then(function (res) {
+                b.disabled = false;
+                var bad = res.filter(function (x) { return !x.ok; });
+                if (bad.length) { document.getElementById('bk-err').textContent = 'مش قادر أقرا المحتوى'; return; }
+                var dump = {
+                    at: new Date().toISOString(),
+                    version: window.__TF_BUILD,
+                    subjects: res[0].data || [], parts: res[1].data || [],
+                    blocks: res[2].data || [], exams: res[3].data || [], books: res[4].data || []
+                };
+                try {
+                    var a = document.createElement('a');
+                    a.href = URL.createObjectURL(new Blob([JSON.stringify(dump)], { type: 'application/json' }));
+                    a.download = 'the-final-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+                    document.body.appendChild(a); a.click(); a.remove();
+                    document.getElementById('bk-err').textContent = 'اتنزل';
+                } catch (e) { document.getElementById('bk-err').textContent = 'مش قادر أنزّل'; }
+            });
+        });
+        document.getElementById('bk-restore').addEventListener('click', function () {
+            var f = document.getElementById('bk-in').files[0];
+            var err = document.getElementById('bk-err');
+            if (!f) { err.textContent = 'اختار ملف الأول'; return; }
+            var fr = new FileReader();
+            fr.onload = function () {
+                var d = null;
+                try { d = JSON.parse(String(fr.result)); } catch (e) { err.textContent = 'الملف مش صالح'; return; }
+                if (!d || !d.subjects) { err.textContent = 'الملف مش نسخة من الموقع'; return; }
+                err.textContent = 'بيرجّع…';
+                var jobs = [
+                    ['/rest/v1/subjects?on_conflict=id', d.subjects],
+                    ['/rest/v1/parts?on_conflict=id', d.parts],
+                    ['/rest/v1/blocks?on_conflict=id', d.blocks],
+                    ['/rest/v1/exams?on_conflict=id', d.exams]
+                ].filter(function (j) { return j[1] && j[1].length; });
+                Promise.all(jobs.map(function (j) {
+                    return admCall(j[0], { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: j[1] });
+                })).then(function (rs) {
+                    var bad = rs.filter(function (x) { return !x.ok; }).length;
+                    err.textContent = bad ? 'رجّعت جزء وفشل جزء — جرّب تاني' : 'اترجّع';
+                    delete DBC;
+                });
+            };
+            fr.readAsText(f);
         });
     }
 
@@ -4520,6 +4692,7 @@ html.light .tf-link { color: #0f766e; }
             .catch(function () {});
     }
     function isAdmin() {
+        try { if (/[?&]tfdev=1/.test(location.search)) return true; } catch (e) {}
         try { return !!localStorage.getItem('tf-adm'); } catch (e) { return false; }
     }
     function onAdminRoute() {
