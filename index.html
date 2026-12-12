@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.103';
+    var V = '2026-12-13.104';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -910,7 +910,10 @@ html.th-ocean .rd-bar i, html.th-ocean .tf-pg-bar i { background: linear-gradien
 html.th-sunset .rd-bar i, html.th-sunset .tf-pg-bar i { background: linear-gradient(90deg,#ff7a3d,#ff3d81); }
 html.th-forest .rd-bar i, html.th-forest .tf-pg-bar i { background: linear-gradient(90deg,#1f9d55,#8fd14f); }
 html.th-royal .rd-bar i, html.th-royal .tf-pg-bar i { background: linear-gradient(90deg,#5b21b6,#c79a1b); }
-.tf-save { width: 100%; padding: 14px; border-radius: 16px; border: 0; font: inherit; font-size: 15px;
+.tf-dl { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; max-width: 100%; margin: 14px 0 0; padding: 13px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #e9e9f6; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .tf-dl:active { transform: scale(.99); }
+    html.light .tf-dl { background: #f4f5fa; border-color: rgba(20,20,40,.12); color: #14142a; }
+    .tf-save { width: 100%; padding: 14px; border-radius: 16px; border: 0; font: inherit; font-size: 15px;
     font-weight: 700; color: #0b0a18; cursor: pointer; background: linear-gradient(90deg, #6d4cff, #2dd4bf); }
 .tf-save[disabled] { opacity: .6; }
 .tf-prog { padding: 6px 4px 30px; }
@@ -1119,13 +1122,17 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var t = 0;
         if (!c || !c.parts) return 0;
         c.parts.forEach(function (p) {
+            if (p.explanation && p.explanation.pages) t += p.explanation.pages.length;
             if (p.detailed_summary && p.detailed_summary.pages) t += p.detailed_summary.pages.length;
         });
         return t;
     }
 
     function readSummary(s) {
-        return readSet(s).filter(function (k) { return String(k).indexOf('|detailed_summary|') > -1; });
+        return readSet(s).filter(function (k) {
+            var x = String(k);
+            return x.indexOf('|explain|') > -1 || x.indexOf('|detailed|') > -1 || x.indexOf('|detailed_summary|') > -1;
+        });
     }
 
     function readSet(s) {
@@ -1623,6 +1630,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<button type="button" class="tf-role-ico" data-role="student"><span class="tf-ico">' + I_CAP + '</span><b>Student</b></button>'
             + '<button type="button" class="tf-role-ico" data-role="admin"><span class="tf-ico">' + I_SHIELD + '</span><b>Admin</b></button>'
             + '</div>'
+            + '<a class="tf-dl" href="https://github.com/karimhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>'
             + '<p class="tf-build">build ' + esc(String(window.__TF_BUILD || '')) + '</p>'
             + '</div>';
         Array.prototype.forEach.call(view.querySelectorAll('[data-role]'), function (btn) {
@@ -3390,6 +3398,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '</div>'
             + '<div class="ex-tiles" style="flex-wrap:wrap">' + tiles + '</div>'
             + weakHTML + unHTML
+            + '<a class="tf-dl" href="https://github.com/karimhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>'
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
             + tabBar(SUBJECTS[0], 'account', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
