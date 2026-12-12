@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.94';
+    var V = '2026-12-13.95';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -3416,7 +3416,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 var n = row ? (Number(row.n) || 0) : 0;
                 if (n >= 3) return;
                 var next = n + 1;
-                var body = row ? { n: next } : { broadcast_id: m.id, student_id: sess.uid, n: next };
+                var body = { broadcast_id: m.id, student_id: sess.uid, n: next };
                 sbCall('/rest/v1/broadcast_seen', { method: 'POST', token: sess.token, prefer: 'resolution=merge-duplicates,return=minimal', body: body }).then(function () { draw(m, next); }).catch(function () { draw(m, next); });
             }).catch(function () { draw(m, 0); });
         }).catch(function () {});
