@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.90';
+    var V = '2026-12-13.91';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -978,6 +978,11 @@ html.light .tf-link { color: #0f766e; }
 .cap-grid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .cap-chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#cfd2e6;border-radius:999px;padding:6px 10px;font-size:12px;font-family:inherit;cursor:pointer}
 .cap-chip.on{background:linear-gradient(90deg,#2f7bff,#2fd0c8);border-color:transparent;color:#06121a;font-weight:700}
+.ac-card{margin:10px 0 6px;border:1px solid rgba(255,255,255,.10);border-radius:16px;background:rgba(255,255,255,.035);padding:4px 14px}
+.ac-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+.ac-row:last-child{border-bottom:0}
+.ac-row span{color:#a9a3c6}
+.ac-row b{font-weight:600}
 </style>
 </head>
 <body>
@@ -3219,7 +3224,13 @@ html.light .tf-link { color: #0f766e; }
                 }).join('') + '</ul>'
             : '';
         view.innerHTML = '<div class="tf-prog">'
-            + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">الأكونت</h1><p>' + who + '</p></header>'
+            + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small" dir="ltr">Account</h1></header>'
+            + '<div class="ac-card">'
+            + '<div class="ac-row"><span>الاسم</span><b>' + (st ? esc(st.name || '') : 'زائر') + '</b></div>'
+            + '<div class="ac-row"><span>الموبايل</span><b dir="ltr">' + (st && st.phone ? esc(st.phone) : '—') + '</b></div>'
+            + '<div class="ac-row"><span>القسم</span><b>علم الاجتماع</b></div>'
+            + '<div class="ac-row" id="ac-since-row" style="display:none"><span>تاريخ التسجيل</span><b id="ac-since"></b></div>'
+            + '</div>'
             + '<div class="ex-tiles" style="flex-wrap:wrap">' + tiles + '</div>'
             + '<h2 class="tf-ex-sub">الترتيب<span>الملخص المفصل + امتحانات الأجزاء + الفاينل</span></h2>'
             + '<ul class="tf-pg-list" id="lbBox"></ul>'
@@ -3232,6 +3243,19 @@ html.light .tf-link { color: #0f766e; }
             setSess(null);
             go('choose');
         });
+        (function mountSince() {
+            var el = document.getElementById('ac-since');
+            var rowEl = document.getElementById('ac-since-row');
+            var sess = getSess();
+            if (!el || !rowEl || !sess || !sess.token || !sess.uid) return;
+            sbCall('/rest/v1/students?select=created_at&id=eq.' + encodeURIComponent(sess.uid), { token: sess.token }).then(function (r) {
+                var row = ((r && r.data) || [])[0];
+                if (!row || !row.created_at) return;
+                var d = new Date(row.created_at);
+                el.textContent = ar(d.getDate()) + ' / ' + ar(d.getMonth() + 1) + ' / ' + d.getFullYear();
+                rowEl.style.display = '';
+            }).catch(function () {});
+        })();
         (function mountBoard() {
             var sess = getSess();
             var host = document.getElementById('lbBox');
