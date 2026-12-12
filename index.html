@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.114';
+    var V = '2026-12-13.115';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -2001,7 +2001,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<button type="button" class="rd-back" id="back">→</button>'
             + '<h1 class="tf-h1">دخول الأدمن</h1>'
             + '<p class="tf-sub">اليوزر نيم والباسورد بتاع الأدمن.</p>'
-            + '<label class="tf-field"><span>اليوزر نيم</span>'
+            + '<label class="tf-field"><span>اليوزر نيم (مثال: admin)</span>'
             + '<input id="a-user" type="text" dir="ltr" autocapitalize="none" autocomplete="username" placeholder="admin"></label>'
             + '<label class="tf-field"><span>الباسورد</span>'
             + '<input id="a-pass" type="password" autocomplete="current-password"></label>'
@@ -2012,6 +2012,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var btn = document.getElementById('a-go');
         btn.addEventListener('click', function () {
             var user = (document.getElementById('a-user').value || '').trim().toLowerCase();
+            if (user.indexOf('@') > -1) user = user.split('@')[0];
             var pass = document.getElementById('a-pass').value || '';
             var err = document.getElementById('a-err');
             if (!user) { err.textContent = 'اكتب اليوزر نيم'; return; }
