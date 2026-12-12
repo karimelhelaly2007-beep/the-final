@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.95';
+    var V = '2026-12-13.96';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1002,6 +1002,15 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 .tf-alert-tx{display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.7}
 .tf-alert-tx b{font-size:12px;color:#9fe9dd;letter-spacing:.2px}
 .tf-alert-n{margin-inline-start:auto;font-size:11px;color:#cfd2e6;opacity:.8}
+
+.sn-card{margin:12px 0;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.sn-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.sn-head b{font-size:14.5px;line-height:1.6}
+.sn-tag{font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(62,198,192,.18);border:1px solid rgba(62,198,192,.45);color:#9fe9dd}
+.sn-body{margin:8px 0 0;font-size:13.5px;line-height:1.9;white-space:pre-wrap;color:#e6e3f3}
+.sn-pdf{display:inline-block;margin-top:4px;padding:9px 14px;border-radius:12px;background:rgba(123,92,255,.22);border:1px solid rgba(123,92,255,.5);color:#e6e3f3;text-decoration:none;font-size:13px}
+.sn-imgs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.sn-imgs img{height:140px;border-radius:10px;border:1px solid rgba(255,255,255,.12)}
 </style>
 </head>
 <body>
@@ -2260,6 +2269,76 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         });
     }
 
+    function admNotes() {
+        var host = document.getElementById('sn-adm');
+        if (!host) return;
+        host.innerHTML = '<p class="ad-count">شروحات الطلبة</p>'
+            + '<p class="tf-sub">بتظهر في آخر صفحة المادة، ومكتوب عليها إنها شرح طالب.</p>'
+            + '<label class="tf-field"><span>العنوان</span><input id="sn-title" type="text" placeholder="شرح PDF للطالب أحمد محمد — السياسة والمجتمع"></label>'
+            + '<label class="tf-field"><span>اسم الطالب صاحب الشرح</span><input id="sn-author" type="text"></label>'
+            + '<label class="tf-field"><span>النوع</span><select id="sn-kind" style="width:100%"><option value="text">نص شرح</option><option value="pdf">PDF</option><option value="images">صور</option></select></label>'
+            + '<label class="tf-field"><span>نص الشرح (لو النوع نص)</span><textarea id="sn-body" rows="3" style="width:100%"></textarea></label>'
+            + '<label class="tf-field"><span>ملفات (PDF أو صور)</span><input id="sn-file" type="file" accept="application/pdf,image/*" multiple></label>'
+            + '<button type="button" class="tf-save" id="sn-add" style="margin-top:8px;width:100%">أضف كارت</button>'
+            + '<p class="tf-err" id="sn-err"></p><div id="sn-list"></div>';
+        function load() {
+            admCall('/rest/v1/student_notes?select=id,title,author,kind,body,files&subject_id=eq.' + encodeURIComponent(ADMSUB) + '&order=sort,id').then(function (r) {
+                var list = (r && r.data) || [];
+                var box2 = document.getElementById('sn-list');
+                if (!box2) return;
+                box2.innerHTML = list.length ? list.map(function (n) {
+                    var kd = n.kind === 'pdf' ? 'PDF' : (n.kind === 'images' ? 'صور' : 'نص');
+                    return '<div class="ad-row"><div class="ad-main"><b>' + esc(n.title || '') + '</b><span>' + esc(n.author || '') + ' · ' + kd + '</span></div>'
+                        + '<div class="ad-acts"><button type="button" class="ad-btn danger" data-sndel="' + n.id + '">شيل</button></div></div>';
+                }).join('') : '<p class="tf-sub">مفيش شروحات طلبة في المادة دي.</p>';
+                Array.prototype.forEach.call(box2.querySelectorAll('[data-sndel]'), function (b) {
+                    b.addEventListener('click', function () {
+                        if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'متأكد؟'; return; }
+                        b.disabled = true;
+                        admCall('/rest/v1/student_notes?id=eq.' + encodeURIComponent(b.getAttribute('data-sndel')), { method: 'DELETE', prefer: 'return=minimal' }).then(function () { load(); });
+                    });
+                });
+            });
+        }
+        load();
+        document.getElementById('sn-add').addEventListener('click', function () {
+            var title = (document.getElementById('sn-title').value || '').trim();
+            var author = (document.getElementById('sn-author').value || '').trim();
+            var kind = document.getElementById('sn-kind').value;
+            var body = (document.getElementById('sn-body').value || '').trim();
+            var files = document.getElementById('sn-file').files;
+            var err = document.getElementById('sn-err');
+            if (!title || !author) { err.textContent = 'اكتب العنوان واسم الطالب'; return; }
+            var adm = getAdm();
+            var jobs = [];
+            var uploaded = [];
+            for (var i = 0; i < files.length; i++) (function (f) {
+                var path = 'notes/' + ADMSUB + '/' + Date.now() + '-' + f.name.replace(/[^A-Za-z0-9._-]/g, '_');
+                jobs.push(fetch(SB + '/storage/v1/object/books/' + path, {
+                    method: 'POST',
+                    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + adm.token, 'Content-Type': f.type || 'application/octet-stream', 'x-upsert': 'true' },
+                    body: f
+                }).then(function (res) {
+                    if (!res.ok) throw new Error('upload ' + res.status);
+                    uploaded.push({ url: SB + '/storage/v1/object/public/books/' + path, name: f.name });
+                }));
+            })(files[i]);
+            err.textContent = jobs.length ? 'بيرفع…' : 'بيحفظ…';
+            Promise.all(jobs).then(function () {
+                return admCall('/rest/v1/student_notes', { method: 'POST', prefer: 'return=minimal', body: [{ subject_id: ADMSUB, title: title, author: author, kind: kind, body: body || null, files: uploaded, sort: 0 }] });
+            }).then(function (r) {
+                if (!r || !r.ok) { err.textContent = 'مش قادر أحفظ — جرّب تاني'; return; }
+                err.textContent = 'اتضاف';
+                document.getElementById('sn-title').value = '';
+                document.getElementById('sn-author').value = '';
+                document.getElementById('sn-body').value = '';
+                document.getElementById('sn-file').value = '';
+                delete DBC[ADMSUB];
+                load();
+            }).catch(function (e) { err.textContent = 'مش قادر أرفع الملف — ' + String(e.message || e); });
+        });
+    }
+
     function admLog() {
         var box = document.getElementById('ad-body');
         if (!box) return;
@@ -2594,13 +2673,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="tf-save" id="pn-save" style="flex:1">حفظ الاسم</button>'
                     + '<button type="button" class="ad-btn" id="pn-cancel">إلغاء</button></div><p class="tf-err" id="pn-err"></p></div>';
             }
-            if (ADMPAUTHIDX >= 0 && ADMPARTS[ADMPAUTHIDX]) {
-                h += '<div class="ad-row" style="display:block"><b>صاحب الشرح</b>'
-                    + '<label class="tf-field"><span>اسم صاحب الشرح</span><input id="pa-val" type="text" value="' + esc(ADMPARTS[ADMPAUTHIDX].author || '') + '"></label>'
-                    + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="tf-save" id="pa-save" style="flex:1">حفظ</button>'
-                    + '<button type="button" class="ad-btn" id="pa-cancel">إلغاء</button></div><p class="tf-err" id="pa-err"></p></div>';
-            }
             if (!ADMPARTS.length) h += '<p class="tf-sub">المادة دي فيها أجزاء لسه.</p>';
+            h += '<div id="sn-adm"></div>';
             ADMPARTS.forEach(function (p, i) {
                 var n = 0;
                 (p.blocks || []).forEach(function (b) { n += ((b.body || {}).pages || []).length; });
@@ -2608,7 +2682,6 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     + '<div class="ad-acts">'
                     + (i > 0 ? '<button type="button" class="ad-btn" data-pmv="' + i + '" data-dir="-1">▲</button>' : '')
                     + (i < ADMPARTS.length - 1 ? '<button type="button" class="ad-btn" data-pmv="' + i + '" data-dir="1">▼</button>' : '')
-                    + '<button type="button" class="ad-btn" data-pau="' + i + '">صاحب الشرح</button>'
                     + '<button type="button" class="ad-btn" data-pnm="' + i + '">اسم</button>'
                     + '<button type="button" class="ad-btn danger" data-pdeli="' + i + '">حذف</button>'
                     + '<button type="button" class="ad-btn" data-part="' + i + '">فتح</button></div></div>';
@@ -2636,26 +2709,6 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             Array.prototype.forEach.call(cbox.querySelectorAll('[data-pnm]'), function (b) {
                 b.addEventListener('click', function () { ADMPNAMEIDX = Number(b.getAttribute('data-pnm')); admContent(); });
             });
-            Array.prototype.forEach.call(cbox.querySelectorAll('[data-pau]'), function (b) {
-                b.addEventListener('click', function () { ADMPAUTHIDX = Number(b.getAttribute('data-pau')); ADMPNAMEIDX = -1; admContent(); });
-            });
-            var paSave = document.getElementById('pa-save');
-            if (paSave) {
-                document.getElementById('pa-cancel').addEventListener('click', function () { ADMPAUTHIDX = -1; admContent(); });
-                paSave.addEventListener('click', function () {
-                    var nm = (document.getElementById('pa-val').value || '').trim();
-                    var row = ADMPARTS[ADMPAUTHIDX];
-                    if (!row) return;
-                    paSave.disabled = true;
-                    admCall('/rest/v1/parts?id=eq.' + encodeURIComponent(row.id), { method: 'PATCH', prefer: 'return=minimal', body: { author: nm || null } }).then(function (r) {
-                        paSave.disabled = false;
-                        if (!r.ok) { document.getElementById('pa-err').textContent = 'مش قادر أحفظ'; return; }
-                        row.author = nm;
-                        ADMPAUTHIDX = -1;
-                        admContent();
-                    });
-                });
-            }
             var pnSave = document.getElementById('pn-save');
             if (pnSave) {
                 document.getElementById('pn-cancel').addEventListener('click', function () { ADMPNAMEIDX = -1; admContent(); });
@@ -2689,6 +2742,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     });
                 });
             });
+            admNotes();
             document.getElementById('ad-newpart').addEventListener('click', function () {
                 admCall('/rest/v1/rpc/admin_part_add', { method: 'POST', body: { p_subject: ADMSUB, p_title: 'جزء جديد' } }).then(function (r) {
                     if (!r.ok) { pErr('مش قادر أضيف جزء'); return; }
@@ -3546,6 +3600,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + resumeHTML
             + '<ol class="tf-path">' + steps + '</ol>'
             + '<p class="tf-note">' + note + '</p>'
+            + '<div id="sn-box"></div>'
             + '</div>'
             + tabBar(s, 'progress', progressPct(s, c));
 
@@ -3572,6 +3627,25 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         }
         wireTab(s);
         void first;
+        mountStudentNotes(s);
+    }
+
+    function mountStudentNotes(s) {
+        var host = document.getElementById('sn-box');
+        if (!host) return;
+        sbCall('/rest/v1/student_notes?select=id,title,author,kind,body,files&subject_id=eq.' + encodeURIComponent(s.id) + '&order=sort,id').then(function (r) {
+            var list = (r && r.data) || [];
+            if (!list.length) { host.innerHTML = ''; return; }
+            host.innerHTML = '<h2 class="tf-ex-sub">شروحات الطلبة<span>مجهود طلبة، مش من إعدادنا</span></h2>'
+                + list.map(function (n) {
+                    var files = n.files || [];
+                    var inner = '';
+                    if (n.kind === 'pdf' && files.length) inner += '<a class="sn-pdf" href="' + esc(files[0].url) + '" target="_blank" rel="noopener">افتح ملف الـ PDF</a>';
+                    else if (n.kind === 'images' && files.length) inner += '<div class="sn-imgs">' + files.map(function (f) { return '<img src="' + esc(f.url) + '" alt="">'; }).join('') + '</div>';
+                    if (n.body) inner += '<p class="sn-body">' + esc(n.body) + '</p>';
+                    return '<div class="sn-card"><div class="sn-head"><b>' + esc(n.title || '') + '</b><span class="sn-tag">شرح الطالب: ' + esc(n.author || '') + '</span></div>' + inner + '</div>';
+                }).join('');
+        }).catch(function () {});
     }
 
     /* ---------- parts chips ---------- */
@@ -3822,7 +3896,6 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<button type="button" class="rd-back" id="back" aria-label="رجوع">→</button>'
             + '<h1 class="rd-title">' + esc(s.name) + '</h1>'
             + '<p class="rd-sub">' + sec.title + (partTitle ? ' · ' + esc(partTitle) : '') + '</p>'
-            + (part && part.author ? '<p class="rd-author">الجزء ده من شرح الطالب ' + esc(part.author) + '</p>' : '')
             + '</div>'
             + '<div class="rd-bar"><i id="bar"></i></div>'
             + '<div class="rd-meta"><span id="pageno">' + pagesWord(pages.length) + ' في الجزء</span><span id="hint">الجزء كله في صفحة واحدة</span></div>'
