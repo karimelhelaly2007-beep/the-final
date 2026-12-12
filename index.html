@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.115';
+    var V = '2026-12-13.116';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1476,21 +1476,71 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         try { if (v) localStorage.setItem('tf-sess', JSON.stringify(v)); else localStorage.removeItem('tf-sess'); } catch (e) {}
     }
 
+    /* One request with a hard deadline. A WebView can leave a fetch pending for minutes when
+       the network stalls, which left the admin login spinning forever. */
+    function sbFetchOnce(url, opt, ms) {
+        return new Promise(function (resolve, reject) {
+            var done = false, ctrl = null;
+            try { ctrl = new AbortController(); } catch (e) {}
+            var to = setTimeout(function () {
+                if (done) return;
+                done = true;
+                try { if (ctrl) ctrl.abort(); } catch (e) {}
+                reject({ net: true, why: 'timeout' });
+            }, ms || 15000);
+            var o = { method: opt.method || 'GET', headers: opt.headers || {}, body: opt.body };
+            if (ctrl) o.signal = ctrl.signal;
+            fetch(url, o).then(function (r) {
+                if (done) return;
+                done = true; clearTimeout(to); resolve(r);
+            }, function (e) {
+                if (done) return;
+                done = true; clearTimeout(to); reject({ net: true, why: String((e && e.message) || e) });
+            });
+        });
+    }
+    /* Second transport: some WebViews drop the fetch but handle XHR. */
+    function sbXhrOnce(url, opt, ms) {
+        return new Promise(function (resolve, reject) {
+            try {
+                var x = new XMLHttpRequest();
+                x.open(opt.method || 'GET', url, true);
+                var h = opt.headers || {};
+                Object.keys(h).forEach(function (k) { try { x.setRequestHeader(k, h[k]); } catch (e) {} });
+                x.timeout = ms || 15000;
+                x.onload = function () { resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, _text: x.responseText }); };
+                x.onerror = function () { reject({ net: true, why: 'xhr' }); };
+                x.ontimeout = function () { reject({ net: true, why: 'xhr-timeout' }); };
+                x.send(opt.body || null);
+            } catch (e) { reject({ net: true, why: String(e) }); }
+        });
+    }
     function sbCall(path, opt) {
         opt = opt || {};
         var h = { apikey: SB_KEY, 'Content-Type': 'application/json' };
         if (opt.prefer) h.Prefer = opt.prefer;
         if (opt.token) h.Authorization = 'Bearer ' + opt.token;
-        return fetch(SB + path, {
+        var url = SB + path;
+        var o = {
             method: opt.method || 'GET',
             headers: h,
             body: opt.body ? JSON.stringify(opt.body) : undefined
-        }).then(function (r) {
-            return r.text().then(function (t) {
-                var j = null;
-                try { j = t ? JSON.parse(t) : null; } catch (e) {}
-                return { ok: r.ok, status: r.status, data: j };
+        };
+        function parse(r, text) {
+            var j = null;
+            try { j = text ? JSON.parse(text) : null; } catch (e) {}
+            return { ok: r.ok, status: r.status, data: j };
+        }
+        function viaFetch() {
+            return sbFetchOnce(url, o, 15000).then(function (r) {
+                return r.text().then(function (t) { return parse(r, t); });
             });
+        }
+        function viaXhr() {
+            return sbXhrOnce(url, o, 15000).then(function (r) { return parse(r, r._text); });
+        }
+        return viaFetch().catch(function () { return viaXhr(); }).catch(function () {
+            return { ok: false, net: true, status: 0, data: null };
         });
     }
 
@@ -1761,9 +1811,11 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             method: 'POST', body: { email: user + '@admins.thefinal.app', password: pass }
         }).then(function (r) {
             var d = r.data || {};
+            if (r.net) return { err: 'الشبكة مش راضية ترد — اتأكد من النت وجرّب تاني' };
             if (!r.ok || !d.access_token) return { err: 'اليوزر أو الباسورد غلط' };
             var uid = (d.user && d.user.id) || '';
             return sbCall('/rest/v1/admins?select=user_id&user_id=eq.' + encodeURIComponent(uid), { token: d.access_token }).then(function (r2) {
+                if (r2.net) return { err: 'دخلت، بس مش قادر أتأكد من صلاحياتك — الشبكة فصلت. جرّب تاني' };
                 if (!r2.ok || !r2.data || !r2.data.length) return { err: 'الحساب ده مش حساب أدمن' };
                 setAdm({ uid: uid, user: user, token: d.access_token, refresh: d.refresh_token, exp: Date.now() + ((d.expires_in || 3600) * 1000) });
                 return { ok: true };
