@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.92';
+    var V = '2026-12-13.93';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -989,6 +989,12 @@ html.light .tf-link { color: #0f766e; }
 .tf-nbtn:active{transform:scale(.97)}
 .tf-nbtn[disabled]{opacity:.32;cursor:default;box-shadow:none}
 body.tf-hasnav .tf-page{padding-top:60px}
+
+/* nav bar + bottom clearance */
+.tf-navbar{height:60px;box-sizing:border-box}
+.tf-page{padding-bottom:132px}
+body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
+@media (min-width:768px){.tf-page{padding-bottom:132px}}
 </style>
 </head>
 <body>
@@ -1075,66 +1081,6 @@ body.tf-hasnav .tf-page{padding-top:60px}
     }
 
     /* عدّاد المذاكرة: بيعد الوقت اللي التطبيق فاتح فيه وانت في صفحة مذاكرة */
-    var studyT = { on: false, started: 0 };
-    function studyStore() {
-        try { return JSON.parse(localStorage.getItem('tf-study') || 'null') || { day: '', sec: 0 }; } catch (e) { return { day: '', sec: 0 }; }
-    }
-    function studyDay() {
-        var d = new Date();
-        return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-    }
-    function studyToday() {
-        var st = studyStore();
-        return (st.day === studyDay() ? Number(st.sec) || 0 : 0);
-    }
-    function studyRunning() {
-        return studyT.on ? Math.floor((Date.now() - studyT.started) / 1000) : 0;
-    }
-    function studyTotal() { return studyToday() + studyRunning(); }
-    function studyFlush() {
-        if (!studyT.on) return;
-        var add = studyRunning();
-        studyT.on = false;
-        studyT.started = 0;
-        if (add < 5) return;
-        var st = studyStore();
-        var sec = (st.day === studyDay() ? Number(st.sec) || 0 : 0) + add;
-        try { localStorage.setItem('tf-study', JSON.stringify({ day: studyDay(), sec: sec })); } catch (e) {}
-    }
-    function studyText(sec) {
-        var t = Number(sec) || 0;
-        if (t < 60) return t + ' ث';
-        var mm = Math.round(t / 60);
-        if (mm < 60) return mm + ' دقيقة';
-        return Math.floor(mm / 60) + ' س ' + (mm % 60) + ' د';
-    }
-    function studyLabel() {
-        var t = studyTotal();
-        var mm = Math.floor(t / 60), ss = t % 60;
-        return (studyT.on ? '⏸ ' : '▶ ') + 'مذاكرة · ' + (mm ? mm + ' د ' : '') + (ss < 10 ? '0' : '') + ss + ' ث';
-    }
-    function mountStudy(s) {
-        var old = document.getElementById('studyBtn');
-        if (old) old.remove();
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.id = 'studyBtn';
-        b.style.cssText = 'position:fixed;left:12px;bottom:86px;z-index:9990;border:0;border-radius:999px;padding:10px 15px;background:#131a2e;color:#e8ecf8;font-weight:700;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.45);font-family:inherit;direction:rtl';
-        b.textContent = studyLabel();
-        document.body.appendChild(b);
-        b.addEventListener('click', function () {
-            if (studyT.on) { studyFlush(); }
-            else { studyT.on = true; studyT.started = Date.now(); }
-            b.textContent = studyLabel();
-        });
-        if (window.__studyTimer) clearInterval(window.__studyTimer);
-        window.__studyTimer = setInterval(function () {
-            var el = document.getElementById('studyBtn');
-            if (!el) { clearInterval(window.__studyTimer); window.__studyTimer = null; return; }
-            if (studyT.on) el.textContent = studyLabel();
-        }, 1000);
-    }
-
     function totalPages(c) {
         var t = 0;
         if (!c || !c.parts) return 0;
@@ -3218,7 +3164,6 @@ body.tf-hasnav .tf-page{padding-top:60px}
             + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.finalsDone) + ' من ' + numOrWord(a.finalsTotal) + '</b><span>امتحان فاينل خلصته</span></div>'
             + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.done100) + '</b><span>مادة خلصتها ١٠٠٪</span></div>'
             + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.pagesLeft) + '</b><span>صفحة باقية</span></div>'
-            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + studyText(studyToday()) + '</b><span>مذاكرة النهاردة</span></div>';
         var weakHTML = weak.length
             ? '<h2 class="tf-ex-sub">مواد محتاجة شغل<span>دي اللي نسبتك فيها أقل</span></h2><ul class="tf-pg-list">'
               + weak.map(function (x) { return row(x, 'باقي ' + numOrWord(Math.max(0, x.pages - x.readN)) + ' صفحة'); }).join('') + '</ul>'
@@ -3842,7 +3787,6 @@ body.tf-hasnav .tf-page{padding-top:60px}
         Array.prototype.forEach.call(sheet.querySelectorAll('[data-note]'), function (b) {
             b.addEventListener('click', function () { openNote(s, part, route, Number(b.getAttribute('data-note'))); });
         });
-        mountStudy(s);
 
         function refreshPct() {
             var tp = document.getElementById('tabpct');
