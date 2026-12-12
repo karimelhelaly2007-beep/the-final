@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.113';
+    var V = '2026-12-13.114';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1777,6 +1777,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     var ADMQ = '', ADMFILT = 'all', ADMSORT = 'created', ADMPAGEU = 0, ADMFOCUS = 0;
     var ADMEXQ = '', ADMEXK = 'all', ADMEXP = 0;
     var ADMWIZ = null;
+    var ADMPEND = '';
     var ADMEDIT = '', ADMANS = '';
 
     var MYCAPS = null, MYROLE = '';
@@ -1885,7 +1886,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 b.addEventListener('click', function () {
                     var kind = b.getAttribute('data-gs');
                     var id = b.getAttribute('data-gsid');
-                    if (kind === 'students') { ADMDET = id; ADMDETTAB = 'info'; admGo('users'); return; }
+                    if (kind === 'students') { ADMPEND = id; ADMDETTAB = 'info'; admGo('users'); return; }
                     if (kind === 'subjects') { ADMSUB = id; admGo('subs'); return; }
                     if (kind === 'exams' || kind === 'parts' || kind === 'books') {
                         var sid = '';
@@ -1898,7 +1899,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     }
                     if (kind === 'notes') {
                         var a2 = d.notes || [];
-                        a2.forEach(function (x) { if (String(x.id) === String(id)) ADMDET = x.student_id; });
+                        a2.forEach(function (x) { if (String(x.id) === String(id)) ADMPEND = x.student_id; });
                         ADMDETTAB = 'notes';
                         admGo('users');
                     }
@@ -2879,6 +2880,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function admUsers() {
         var box = document.getElementById('ad-body');
         if (!box) return;
+        if (ADMPEND) { ADMDET = ADMPEND; ADMPEND = ''; }
         if (ADMDET) { admStudent(ADMDET); return; }
         box.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
         Promise.all([
