@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.105';
+    var V = '2026-12-13.106';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -476,18 +476,29 @@ body {
     .ad-tx span { display: block; font-size: 12.5px; line-height: 1.65; color: rgba(233,233,246,.6); }
     @media (min-width: 640px) { .ad-grid { grid-template-columns: 1fr 1fr; } }
     .ad-count { font-size: 12px; color: rgba(233,233,246,.55); margin: 4px 0 10px; }
-    .tf-adm-wrap { display: block; }
-    .tf-adm-side { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+    .tf-adm-wrap { display: grid; grid-template-areas: "title" "nav" "body"; grid-template-columns: minmax(0,1fr); gap: 10px; }
+    .tf-adm-side { grid-area: nav; display: flex; gap: 8px; overflow-x: auto; padding: 0 0 6px; margin: 0; scrollbar-width: none; }
     .tf-adm-side::-webkit-scrollbar { display: none; }
     .tf-adm-link { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 13px; padding: 10px 14px; min-height: 44px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #e9e9f6; cursor: pointer; white-space: nowrap; }
     .tf-adm-link.on { background: linear-gradient(135deg,#7b5cff,#3ec6c0); border-color: transparent; color: #fff; font-weight: 700; }
     .tf-adm-ic { font-size: 15px; line-height: 1; }
-    .tf-adm-main { min-width: 0; }
+    .tf-adm-title { grid-area: title; margin: 2px 0 0; }
+    .tf-adm-main { grid-area: body; min-width: 0; }
+    .ad-row.ad-urow { display: grid; grid-template-areas: "m a" "t t"; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; }
+    .ad-urow > .ad-main { grid-area: m; }
+    .ad-urow > .ad-acts { grid-area: a; }
+    .ad-urow > .ad-meta { grid-area: t; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: rgba(233,233,246,.55); min-width: 0; }
+    @media (min-width: 760px) {
+        .ad-row.ad-urow { grid-template-areas: "m t a"; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr) auto; align-items: center; }
+        .ad-urow > .ad-meta { flex-direction: column; gap: 2px; }
+        .ad-urow > .ad-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    }
     @media (min-width: 900px) {
         .tf-admin { max-width: 1180px; padding: 0 24px 70px; }
-        .tf-adm-wrap { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: 24px; align-items: start; }
+        .tf-adm-wrap { grid-template-areas: "nav title" "nav body"; grid-template-columns: 232px minmax(0,1fr); grid-template-rows: auto 1fr; gap: 12px 24px; align-items: start; }
         .tf-adm-side { flex-direction: column; overflow: visible; position: sticky; top: 12px; padding: 0; }
         .tf-adm-link { width: 100%; justify-content: flex-start; }
+        .tf-adm-main { max-width: 860px; }
     }
     html.light .tf-adm-link { background: #f4f5fa; border-color: rgba(20,20,40,.12); color: #14142a; }
     html.light .tf-adm-link.on { background: linear-gradient(135deg,#7b5cff,#3ec6c0); color: #fff; border-color: transparent; }
@@ -1845,9 +1856,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     view.innerHTML = '<div class="tf-admin">'
         + '<div class="ad-top"><button type="button" class="ad-back" id="back">→ السابق</button>'
         + '<span class="ad-hi" style="margin-inline-start:auto">Hi, ' + esc(who) + '</span></div>'
-        + '<h1 class="tf-h1">' + (isHome ? 'لوحة الأدمن' : esc(cur ? cur[2] : 'لوحة الأدمن')) + '</h1>'
         + '<div class="tf-adm-wrap">'
         + '<nav class="tf-adm-side" aria-label="أقسام اللوحة">' + nav + '</nav>'
+        + '<h1 class="tf-h1 tf-adm-title">' + (isHome ? 'لوحة الأدمن' : esc(cur ? cur[2] : 'لوحة الأدمن')) + '</h1>'
         + '<div class="tf-adm-main" id="ad-body">' + (body || '<p class="tf-sub">بيحمّل…</p>') + '</div>'
         + '</div>'
         + '<button type="button" class="tf-link" id="a-out">خروج</button>'
@@ -2643,10 +2654,12 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + '<button type="button" class="ad-btn" id="ad-exp">تصدير CSV</button></div>';
             list.forEach(function (u) {
                 var subj = per[u.id] || 0;
-                html += '<div class="ad-row">'
+                html += '<div class="ad-row ad-urow">'
                     + '<div class="ad-main"><b>' + esc(u.name) + (u.blocked ? '<span class="ad-off">موقوف</span>' : '') + '</b>'
-                    + '<span dir="ltr">' + esc(u.phone) + '</span>'
-                    + '<span>' + (subj ? 'فيه تقدم في ' + wordAr(subj) + ' مادة' : 'مفيش تقدم لسه') + ' · ' + admDate(u.created_at) + '</span></div>'
+                    + '<span dir="ltr">' + esc(u.phone) + '</span></div>'
+                    + '<div class="ad-meta">'
+                    + '<span>' + (subj ? 'تقدم في ' + wordAr(subj) + ' مادة' : 'مفيش تقدم لسه') + '</span>'
+                    + '<span>اتسجل ' + admDate(u.created_at) + '</span></div>'
                     + '<div class="ad-acts">'
                     + '<button type="button" class="ad-btn" data-det="' + u.id + '">تفاصيل</button>'
                     + '<button type="button" class="ad-btn" data-blk="' + u.id + '" data-v="' + (u.blocked ? '0' : '1') + '">' + (u.blocked ? 'تشغيل' : 'إيقاف') + '</button>'
