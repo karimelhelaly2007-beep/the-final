@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.99';
+    var V = '2026-12-13.100';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -460,7 +460,10 @@ body {
 .ad-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 12px; }
 .ad-tab { font: inherit; font-size: 13px; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #e9e9f6; cursor: pointer; }
 .ad-tab.on { background: #e9e9f6; color: #12122a; border-color: #e9e9f6; }
-.ad-top { display: flex; margin: 2px 0 8px; }
+.ad-nm { display: flex; gap: 8px; align-items: center; margin: 6px 0 2px; }
+    .ad-nm input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e9e9f6; }
+    .ad-nm .ad-btn { flex: 0 0 auto; }
+    .ad-top { display: flex; margin: 2px 0 8px; }
     .ad-back { font: inherit; font-size: 13px; padding: 9px 15px; border-radius: 14px; border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.06); color: #e9e9f6; cursor: pointer; }
     .ad-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
     .ad-card { display: flex; align-items: flex-start; gap: 14px; width: 100%; text-align: right; padding: 17px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.045); color: inherit; font: inherit; cursor: pointer; }
@@ -1742,7 +1745,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         admCall('/rest/v1/rpc/admin_my_caps', { method: 'POST', body: {} }).then(function (r) {
             var d = (r && r.data) || {};
             MYCAPS = (d && d.caps) || [];
-            MYROLE = (d && d.role) || '';
+            MYROLE = (d && d.role) || ''; window.MYNAME = (d && d.name) || ''; window.MYEMAIL = (d && d.email) || '';
             if (cb) cb();
         }).catch(function () { MYCAPS = []; if (cb) cb(); });
     }
@@ -1784,11 +1787,11 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function admShell(body) {
     var adm = getAdm();
     var names = { users: 'المستخدمين', subs: 'المواد', content: 'المحتوى', exams: 'الامتحانات', books: 'الكتب', msg: 'رسالة للطلبة', board: 'الترتيب', stats: 'الإحصائيات', admins: 'الأدمنز', log: 'السجل', backup: 'نسخة احتياطية', theme: 'التصميم' };
-    var isHome = ADMTAB === 'home';
+    var isHome = ADMTAB === 'home'; var who = String(window.MYNAME || window.MYEMAIL || adm.user || '').trim();
     view.innerHTML = '<div class="tf-admin">'
         + '<div class="ad-top"><button type="button" class="ad-back" id="back">→ السابق</button></div>'
         + '<h1 class="tf-h1">' + (isHome ? 'لوحة الأدمن' : esc(names[ADMTAB] || 'لوحة الأدمن')) + '</h1>'
-        + '<p class="tf-sub">داخل كأدمن: ' + esc(adm.user) + '</p>'
+        + '<p class="tf-sub" style="direction:ltr;text-align:right">Hi, ' + esc(who) + '</p>'
         + '<div id="ad-body">' + (body || '<p class="tf-sub">بيحمّل…</p>') + '</div>'
         + '<button type="button" class="tf-link" id="a-out">خروج</button>'
         + '</div>';
@@ -2197,7 +2200,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             });
         });
         function loadList() {
-            admCall('/rest/v1/rpc/admin_list_admins', { method: 'POST', body: {} }).then(function (r) {
+            admCall('/rest/v1/rpc/admin_names', { method: 'POST', body: {} }).then(function (rn) { return (rn && rn.data) || []; }).then(function (nmArr) {
+                var nmMap = {};
+                (nmArr || []).forEach(function (x) { nmMap[x.user_id] = x.name || ''; });
+                return admCall('/rest/v1/rpc/admin_list_admins', { method: 'POST', body: {} }).then(function (r) { return { r: r, nm: nmMap }; });
+            }).then(function (o) {
+                var r = o.r, nmMap = o.nm;
+                var list = (r && r.data) || [];
+                list.forEach(function (a) { a.name = nmMap[a.user_id] || ''; });
                 var list = (r && r.data) || [];
                 var host = document.getElementById('ad-list');
                 if (!host) return;
@@ -2206,6 +2216,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     var isOwner = a.role === 'owner';
                     return '<div class="ad-row" style="display:block"><div class="ad-main" style="margin-bottom:6px"><b dir="ltr">' + esc(a.email || a.user_id) + '</b>'
                         + '<span>' + (isOwner ? 'أدمن رئيسي — كل الصلاحيات' : 'أدمن') + '</span></div>'
+                        + '<div class="ad-nm"><input data-nm="' + esc(a.user_id) + '" type="text" value="' + esc(a.name || '') + '" placeholder="اسم الأدمن"><button type="button" class="ad-btn" data-nmsave="' + esc(a.user_id) + '">احفظ الاسم</button></div>'
+                        + '<p class="tf-err" data-nmerr="' + esc(a.user_id) + '"></p>'
                         + (isOwner ? '' : '<div class="cap-grid" data-capset="' + esc(a.user_id) + '">' + capChips(caps, 'data-cap') + '</div>')
                         + (isOwner ? '' : '<div class="ad-acts"><button type="button" class="ad-btn danger" data-admdel="' + esc(a.user_id) + '">شيل</button></div>')
                         + '<p class="tf-err" data-caperr="' + esc(a.user_id) + '"></p></div>';
@@ -2244,6 +2256,21 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             });
         }
         loadList();
+        box.addEventListener('click', function (ev) {
+            var b2 = ev.target && ev.target.closest ? ev.target.closest('[data-nmsave]') : null;
+            if (!b2) return;
+            var uid2 = b2.getAttribute('data-nmsave');
+            var inp = box.querySelector('[data-nm="' + uid2 + '"]');
+            var err2 = box.querySelector('[data-nmerr="' + uid2 + '"]');
+            var v2 = inp ? inp.value.trim() : '';
+            if (err2) err2.textContent = 'بيحفظ…';
+            admCall('/rest/v1/rpc/admin_set_name', { method: 'POST', body: { p_user: uid2, p_name: v2 } }).then(function (r3) {
+                if (!r3.ok) { if (err2) err2.textContent = 'مش قادر أحفظ — جرّب تاني'; return; }
+                if (err2) err2.textContent = 'اتحفظ';
+                var me = getAdm();
+                if (me && me.uid === uid2) { window.MYNAME = v2; renderAdmin(); }
+            });
+        });
         document.getElementById('ad-add').addEventListener('click', function () {
             var nm = (document.getElementById('ad-name').value || '').trim();
             var em = (document.getElementById('ad-email').value || '').trim();
