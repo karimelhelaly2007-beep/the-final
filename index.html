@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.102';
+    var V = '2026-12-13.103';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -111,6 +111,7 @@
 <style>
 body {
     margin: 0;
+    overflow-x: hidden;
     background:
         radial-gradient(70% 40% at 82% 2%, rgba(109, 76, 255, 0.28), transparent 62%),
         radial-gradient(60% 38% at 12% 58%, rgba(13, 148, 136, 0.22), transparent 62%),
@@ -475,13 +476,13 @@ body {
     .ad-tx span { display: block; font-size: 12.5px; line-height: 1.65; color: rgba(233,233,246,.6); }
     @media (min-width: 640px) { .ad-grid { grid-template-columns: 1fr 1fr; } }
     .ad-count { font-size: 12px; color: rgba(233,233,246,.55); margin: 4px 0 10px; }
-.ad-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); margin-bottom: 8px; }
+.ad-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); margin-bottom: 8px; }
 .ad-main { min-width: 0; }
 .ad-main b { display: block; font-size: 14px; font-weight: 700; color: #f2f2fa; }
 .ad-main span { display: block; font-size: 11px; color: rgba(233,233,246,.55); margin-top: 3px; }
 .ad-main .ad-off { display: inline-block; font-size: 10px; font-weight: 700; color: #ffb3b3; background: rgba(255,90,90,.14); border-radius: 6px; padding: 1px 6px; margin-inline-start: 6px; }
-.ad-acts { display: flex; gap: 6px; flex: none; }
-.ad-btn { font: inherit; font-size: 12px; padding: 8px 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e9e9f6; cursor: pointer; white-space: nowrap; }
+.ad-acts { display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+.ad-btn { font: inherit; font-size: 12px; padding: 8px 12px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 11px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e9e9f6; cursor: pointer; white-space: nowrap; }
 .ad-btn.danger { color: #ffb3b3; border-color: rgba(255,120,120,.34); }
 .ad-btn.armed { background: #d33; border-color: #d33; color: #fff; }
 html.light .ad-tab { background: #f1f2f8; border-color: rgba(20,20,40,.12); color: #14142a; }
@@ -687,7 +688,7 @@ html.light .ad-btn.danger { background: #fff4f3; color: #b3261e; border-color: r
 .rd-end-s { margin: 8px 0 14px; font-size: 12px; color: rgba(237,234,247,.6); line-height: 1.95; }
 .rd-end-b { width: 100%; background: linear-gradient(180deg,#5eead4,#2dd4bf); color: #06302b; border: 0; border-radius: 14px; padding: 14px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
 .rd-tab { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 10px 6px calc(10px + env(safe-area-inset-bottom)); background: rgba(8,10,20,.93); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,.07); z-index: 20; }
-.rd-tab button { border: 0; background: none; color: rgba(237,234,247,.42); font-size: 10px; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+.rd-tab button { border: 0; background: none; color: rgba(237,234,247,.42); font-size: 10px; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 44px; min-width: 44px; padding: 0 4px; cursor: pointer; }
 .rd-tab button.on { color: #2dd4bf; }
 .rd-tab svg { width: 19px; height: 19px; }
 html.light body { background: #eef1f7; color: #14161f; }
@@ -913,6 +914,7 @@ html.th-royal .rd-bar i, html.th-royal .tf-pg-bar i { background: linear-gradien
     font-weight: 700; color: #0b0a18; cursor: pointer; background: linear-gradient(90deg, #6d4cff, #2dd4bf); }
 .tf-save[disabled] { opacity: .6; }
 .tf-prog { padding: 6px 4px 30px; }
+    @media (min-width: 900px) { .tf-prog { max-width: 720px; margin: 0 auto; padding-left: 12px; padding-right: 12px; } }
 .tf-pg-total { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 18px; }
 .tf-pg-total b { font-size: 34px; letter-spacing: -1px; }
 .tf-pg-total span { font-size: 12.5px; color: #a9a4c7; }
@@ -1989,6 +1991,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         ['theme', '🎨', 'التصميم', 'ألوان الموقع والتطبيق', 'theme']
     ];
     var cards = all.filter(function (c) { return capHas(c[4]); });
+    if (!cards.length) { box.innerHTML = '<p class="tf-sub">مش قادر أحمّل صلاحياتك دلوقتي. اضغط «خروج» وادخل تاني.</p>'; return; }
     box.innerHTML = '<p class="ad-count">اختار قسم</p><div class="ad-grid">'
         + cards.map(function (c) {
             return '<button type="button" class="ad-card" data-home="' + c[0] + '">'
