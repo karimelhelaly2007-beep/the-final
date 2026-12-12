@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.112';
+    var V = '2026-12-13.113';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -476,6 +476,9 @@ body {
     .ad-tx span { display: block; font-size: 12.5px; line-height: 1.65; color: rgba(233,233,246,.6); }
     @media (min-width: 640px) { .ad-grid { grid-template-columns: 1fr 1fr; } }
     .ad-count { font-size: 12px; color: rgba(233,233,246,.55); margin: 4px 0 10px; }
+    .ad-gs { margin: 4px 0 10px; }
+    .ad-gs input { width: 100%; font: inherit; font-size: 13px; padding: 11px 14px; min-height: 46px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e9e9f6; }
+    html.light .ad-gs input { background: #f4f5fa; border-color: rgba(20,20,40,.12); color: #14142a; }
     .ad-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
     .ad-tools input, .ad-tools select { font: inherit; font-size: 13px; padding: 9px 12px; min-height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e9e9f6; }
     .ad-tools input { flex: 1 1 180px; min-width: 0; }
@@ -1836,6 +1839,74 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return s;
     }
 
+    function csvSave(name, header, rows) {
+        var all = [header].concat(rows);
+        var csv = '\ufeff' + all.map(function (r) {
+            return r.map(function (c) { return '"' + String(c === null || c === undefined ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
+        }).join('\r\n');
+        try {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+            a.download = name + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        } catch (e) {}
+    }
+
+    function admGlobalSearch(q) {
+        var host = document.getElementById('gs-res');
+        if (!host) return;
+        var v = String(q || '').trim();
+        if (v.length < 2) { host.innerHTML = ''; return; }
+        host.innerHTML = '<p class="tf-sub" style="margin:6px 0">بيدوّر…</p>';
+        admCall('/rest/v1/rpc/admin_search', { method: 'POST', body: { q: v } }).then(function (r) {
+            if (!r.ok || !r.data) { host.innerHTML = '<p class="tf-err">البحث مش شغال دلوقتي</p>'; return; }
+            var d = r.data || {};
+            var groups = [
+                ['students', 'الطلبة', function (x) { return x.name + ' · ' + (x.phone || ''); }],
+                ['subjects', 'المواد', function (x) { return x.name; }],
+                ['exams', 'الامتحانات', function (x) { return x.title; }],
+                ['parts', 'الأجزاء', function (x) { return x.title; }],
+                ['books', 'الكتب', function (x) { return x.title; }],
+                ['notes', 'ملاحظات الطلبة', function (x) { return String(x.body || '').slice(0, 80); }]
+            ];
+            var total = 0;
+            var html = groups.map(function (g) {
+                var arr = d[g[0]] || [];
+                if (!arr.length) return '';
+                total += arr.length;
+                return '<p class="ad-count" style="margin:8px 0 4px">' + g[1] + '</p>' + arr.map(function (x) {
+                    return '<button type="button" class="ad-btn" style="display:block;width:100%;text-align:right;margin-bottom:4px" data-gs="' + g[0] + '" data-gsid="' + esc(x.id || '') + '">' + esc(g[2](x)) + '</button>';
+                }).join('');
+            }).join('');
+            host.innerHTML = total ? html : '<p class="tf-sub" style="margin:6px 0">مفيش نتايج لـ «' + esc(v) + '»</p>';
+            Array.prototype.forEach.call(host.querySelectorAll('[data-gs]'), function (b) {
+                b.addEventListener('click', function () {
+                    var kind = b.getAttribute('data-gs');
+                    var id = b.getAttribute('data-gsid');
+                    if (kind === 'students') { ADMDET = id; ADMDETTAB = 'info'; admGo('users'); return; }
+                    if (kind === 'subjects') { ADMSUB = id; admGo('subs'); return; }
+                    if (kind === 'exams' || kind === 'parts' || kind === 'books') {
+                        var sid = '';
+                        var arr = d[kind] || [];
+                        arr.forEach(function (x) { if (String(x.id) === String(id)) sid = x.subject_id || ''; });
+                        if (sid) ADMSUB = sid;
+                        if (kind === 'exams') { ADMEX = id; ADMEXQ = ''; ADMEXP = 0; admGo('exams'); return; }
+                        admGo(kind === 'parts' ? 'content' : 'books');
+                        return;
+                    }
+                    if (kind === 'notes') {
+                        var a2 = d.notes || [];
+                        a2.forEach(function (x) { if (String(x.id) === String(id)) ADMDET = x.student_id; });
+                        ADMDETTAB = 'notes';
+                        admGo('users');
+                    }
+                });
+            });
+        });
+    }
+
     var NAVDEF = [
         ['home', '🏠', 'الرئيسية', ''],
         ['users', '👥', 'المستخدمين', 'view_users'],
@@ -1871,6 +1942,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     view.innerHTML = '<div class="tf-admin">'
         + '<div class="ad-top"><button type="button" class="ad-back" id="back">→ السابق</button>'
         + '<span class="ad-hi" style="margin-inline-start:auto">Hi, ' + esc(who) + '</span></div>'
+        + '<div class="ad-gs"><input id="gs-q" type="search" placeholder="ابحث في اللوحة كلها: طالب، مادة، امتحان، جزء، كتاب، ملاحظة…"><div id="gs-res"></div></div>'
         + '<div class="tf-adm-wrap">'
         + '<nav class="tf-adm-side" aria-label="أقسام اللوحة">' + nav + '</nav>'
         + '<h1 class="tf-h1 tf-adm-title">' + (isHome ? 'لوحة الأدمن' : esc(cur ? cur[2] : 'لوحة الأدمن')) + '</h1>'
@@ -1881,6 +1953,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     Array.prototype.forEach.call(view.querySelectorAll('[data-nav]'), function (b) {
         b.addEventListener('click', function () { admGo(b.getAttribute('data-nav')); });
     });
+    var gs = document.getElementById('gs-q');
+    if (gs) {
+        var gtm = 0;
+        gs.addEventListener('input', function () {
+            clearTimeout(gtm);
+            gtm = setTimeout(function () { admGlobalSearch(gs.value); }, 400);
+        });
+    }
     document.getElementById('back').addEventListener('click', function () {
         if (ADMTAB !== 'home') { admGo('home'); return; }
         go('choose');
@@ -2599,7 +2679,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             }).join('');
             var html = '<div class="ad-tools">'
                 + '<input id="lg-q" type="search" placeholder="ابحث في العمليات أو الإيميل أو الـ id…" value="' + esc(ADMLQ) + '">'
-                + '<select id="lg-tbl">' + opts + '</select></div>'
+                + '<select id="lg-tbl">' + opts + '</select>'
+                + '<button type="button" class="ad-btn" id="lg-csv">تصدير CSV</button></div>'
                 + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
                 + '<p class="ad-count" style="flex:1;margin:0">' + wordAr(total) + ' عملية مسجلة</p>'
                 + (pages > 1 ? '<button type="button" class="ad-btn" id="lg-prev"' + (page <= 0 ? ' disabled' : '') + '>السابق</button>'
@@ -2626,6 +2707,18 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             }
             var ts = document.getElementById('lg-tbl');
             if (ts) ts.addEventListener('change', function () { ADMLT = ts.value; ADMLP = 0; admLog(); });
+            var lcsv = document.getElementById('lg-csv');
+            if (lcsv) lcsv.addEventListener('click', function () {
+                lcsv.disabled = true;
+                admCall('/rest/v1/rpc/admin_log_page', { method: 'POST', body: { p_q: ADMLQ, p_table: ADMLT, p_limit: 5000, p_offset: 0 } }).then(function (rr) {
+                    lcsv.disabled = false;
+                    if (!rr.ok || !rr.data) return;
+                    csvSave('audit-log', ['الوقت', 'العملية', 'الجدول', 'الصف', 'الأدمن', 'الحقول المتغيرة'],
+                        (rr.data.rows || []).map(function (x) {
+                            return [x.at, logLabel(x.action), x.table_name || '', x.row_id || '', x.actor_email || '', (x.changed || []).join(' | ')];
+                        }));
+                });
+            });
             var pv = document.getElementById('lg-prev');
             if (pv) pv.addEventListener('click', function () { ADMLP = Math.max(0, page - 1); admLog(); });
             var nx = document.getElementById('lg-next');
@@ -3450,7 +3543,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + '<input id="ex-q" type="search" placeholder="ابحث باسم الامتحان…" value="' + esc(ADMEXQ || '') + '">'
                 + '<select id="ex-k"><option value="all"' + (kf === 'all' ? ' selected' : '') + '>كل الامتحانات</option>'
                 + '<option value="final"' + (kf === 'final' ? ' selected' : '') + '>النهائية</option>'
-                + '<option value="part"' + (kf === 'part' ? ' selected' : '') + '>امتحانات الأجزاء</option></select></div>'
+                + '<option value="part"' + (kf === 'part' ? ' selected' : '') + '>امتحانات الأجزاء</option></select>'
+                + '<button type="button" class="ad-btn" id="ex-csv">تصدير CSV</button></div>'
                 + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
                 + '<p class="ad-count" style="flex:1;margin:0">' + wordAr(view.length) + ' امتحان' + (view.length !== rows.length ? ' من ' + wordAr(rows.length) : '') + '</p>'
                 + (pagesX > 1 ? '<button type="button" class="ad-btn" id="ex-prev"' + (pageX <= 0 ? ' disabled' : '') + '>السابق</button>'
@@ -3481,6 +3575,13 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             }
             var ek = document.getElementById('ex-k');
             if (ek) ek.addEventListener('change', function () { ADMEXK = ek.value; ADMEXP = 0; admExams(); });
+            var ecsv = document.getElementById('ex-csv');
+            if (ecsv) ecsv.addEventListener('click', function () {
+                csvSave('exams-' + (ADMSUB || 'all'), ['الامتحان', 'النوع', 'عدد الأسئلة', 'الترتيب'],
+                    view.map(function (o) {
+                        return [o.e.title || '', o.e.kind === 'final' ? 'نهائي' : 'امتحان جزء', (o.e.questions || []).length, o.e.sort];
+                    }));
+            });
             var epv = document.getElementById('ex-prev');
             if (epv) epv.addEventListener('click', function () { ADMEXP = Math.max(0, pageX - 1); admExams(); });
             var enx = document.getElementById('ex-next');
