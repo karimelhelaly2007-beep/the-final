@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.106';
+    var V = '2026-12-13.107';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -504,6 +504,8 @@ body {
     html.light .tf-adm-link.on { background: linear-gradient(135deg,#7b5cff,#3ec6c0); color: #fff; border-color: transparent; }
 .ad-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); margin-bottom: 8px; }
 .ad-main { min-width: 0; }
+.ad-main b, .ad-main span { overflow-wrap: anywhere; }
+.ad-urow > .ad-acts { min-width: 0; }
 .ad-main b { display: block; font-size: 14px; font-weight: 700; color: #f2f2fa; }
 .ad-main span { display: block; font-size: 11px; color: rgba(233,233,246,.55); margin-top: 3px; }
 .ad-main .ad-off { display: inline-block; font-size: 10px; font-weight: 700; color: #ffb3b3; background: rgba(255,90,90,.14); border-radius: 6px; padding: 1px 6px; margin-inline-start: 6px; }
@@ -4919,7 +4921,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var bar = document.getElementById('tf-navbar');
         if (!bar) return;
         var q = location.hash || '';
-        var plain = (q === '' || q === '#welcome' || q === '#choose' || q === '#login' || q === '#signup' || q === '#admin');
+        var plain = (q === '' || q === '#welcome' || q === '#choose' || q === '#login' || q === '#signup' || /^#\/?admin(\/|$)/.test(q));
         bar.hidden = plain;
         document.body.classList.toggle('tf-hasnav', !plain);
         var p = document.getElementById('tf-prev'), n = document.getElementById('tf-next');
