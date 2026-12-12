@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.93';
+    var V = '2026-12-13.94';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -995,6 +995,13 @@ body.tf-hasnav .tf-page{padding-top:60px}
 .tf-page{padding-bottom:132px}
 body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 @media (min-width:768px){.tf-page{padding-bottom:132px}}
+
+.rd-author{margin:6px 0 0;font-size:12.5px;color:#9fe9dd}
+.tf-alert{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(123,92,255,.30),rgba(62,198,192,.24));border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.tf-alert-ic{font-size:18px;line-height:1.2}
+.tf-alert-tx{display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.7}
+.tf-alert-tx b{font-size:12px;color:#9fe9dd;letter-spacing:.2px}
+.tf-alert-n{margin-inline-start:auto;font-size:11px;color:#cfd2e6;opacity:.8}
 </style>
 </head>
 <body>
@@ -1316,7 +1323,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     function loadContent(id) {
         return Promise.all([
-            sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(id) + '&select=sort,title,importance,pid,blocks(kind,body)&order=sort'),
+            sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(id) + '&select=sort,title,importance,pid,author,blocks(kind,body)&order=sort'),
             sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(id) + '&select=kind,part_sort,sort,title,importance,content_type,questions,pid,part_pid&order=part_sort,sort'),
             sbCall('/rest/v1/books?subject_id=eq.' + encodeURIComponent(id) + '&select=title,url,sort&order=sort')
         ]).then(function (res) {
@@ -1689,7 +1696,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     }
 
     var ADMTAB = 'home', ADMSUB = '', ADMEX = null;
-    var ADMPWID = '', ADMPNAME = '', ADMPNAMEIDX = -1;
+    var ADMPWID = '', ADMPNAME = '', ADMPNAMEIDX = -1, ADMPAUTHIDX = -1;
     var ADMBOOK = null, ADMDET = '';
     var ADMEDIT = '', ADMANS = '';
 
@@ -2160,22 +2167,58 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function admAdmins() {
         var box = document.getElementById('ad-body');
         if (!box) return;
-        box.innerHTML = '<p class="tf-sub">الأدمن الكامل بيضيف ويشيل. المحرر بيعدّل المحتوى والطلبة. المشرف بيشوف بس.</p>'
+        if (!capHas('manage_admins')) { box.innerHTML = '<p class="tf-sub">الشاشة دي للأدمن الرئيسي بس.</p>'; return; }
+        box.innerHTML = '<p class="tf-sub">اكتب الاسم والإيميل والباسورد، وعلّم على الصلاحيات اللي عايزها — الحساب بيشتغل على طول.</p>'
+            + '<label class="tf-field"><span>الاسم</span><input id="ad-name" type="text"></label>'
             + '<label class="tf-field"><span>إيميل الحساب</span><input id="ad-email" type="email" dir="ltr" placeholder="name@mail.com"></label>'
-            + '<label class="tf-field"><span>الدور</span><select id="ad-role" style="width:100%"><option value="editor">محرر (يعدّل)</option><option value="viewer">مشرف (يشوف بس)</option><option value="owner">أدمن كامل</option></select></label>'
-            + '<button type="button" class="tf-save" id="ad-add" style="margin-top:8px">أضف</button>'
+            + '<label class="tf-field"><span>الباسورد</span><input id="ad-pass" type="text" dir="ltr" placeholder="٦ حروف على الأقل"></label>'
+            + '<div class="cap-grid" id="ad-newcaps">' + capChips([], 'data-newcap') + '</div>'
+            + '<button type="button" class="tf-save" id="ad-add" style="margin-top:8px">أضف أدمن</button>'
             + '<p class="tf-err" id="ad-err"></p><div id="ad-list"></div>';
+        var newCaps = [];
+        Array.prototype.forEach.call(box.querySelectorAll('[data-newcap]'), function (b) {
+            b.addEventListener('click', function () {
+                var c = b.getAttribute('data-newcap');
+                var k = newCaps.indexOf(c);
+                if (k >= 0) { newCaps.splice(k, 1); b.classList.remove('on'); }
+                else { newCaps.push(c); b.classList.add('on'); }
+            });
+        });
         function loadList() {
             admCall('/rest/v1/rpc/admin_list_admins', { method: 'POST', body: {} }).then(function (r) {
                 var list = (r && r.data) || [];
                 var host = document.getElementById('ad-list');
                 if (!host) return;
-                var names = { owner: 'أدمن كامل', editor: 'محرر', viewer: 'مشرف' };
                 host.innerHTML = '<p class="ad-count">الأدمنز</p>' + list.map(function (a) {
-                    return '<div class="ad-row"><div class="ad-main"><b dir="ltr">' + esc(a.email || a.user_id) + '</b>'
-                        + '<span>' + esc(names[a.role] || a.role || '') + '</span></div>'
-                        + '<div class="ad-acts"><button type="button" class="ad-btn danger" data-admdel="' + esc(a.user_id) + '">شيل</button></div></div>';
+                    var caps = a.caps || [];
+                    var isOwner = a.role === 'owner';
+                    return '<div class="ad-row" style="display:block"><div class="ad-main" style="margin-bottom:6px"><b dir="ltr">' + esc(a.email || a.user_id) + '</b>'
+                        + '<span>' + (isOwner ? 'أدمن رئيسي — كل الصلاحيات' : 'أدمن') + '</span></div>'
+                        + (isOwner ? '' : '<div class="cap-grid" data-capset="' + esc(a.user_id) + '">' + capChips(caps, 'data-cap') + '</div>')
+                        + (isOwner ? '' : '<div class="ad-acts"><button type="button" class="ad-btn danger" data-admdel="' + esc(a.user_id) + '">شيل</button></div>')
+                        + '<p class="tf-err" data-caperr="' + esc(a.user_id) + '"></p></div>';
                 }).join('');
+                Array.prototype.forEach.call(host.querySelectorAll('[data-capset]'), function (g) {
+                    var uid = g.getAttribute('data-capset');
+                    Array.prototype.forEach.call(g.querySelectorAll('[data-cap]'), function (b) {
+                        b.addEventListener('click', function () {
+                            var on = [];
+                            Array.prototype.forEach.call(g.querySelectorAll('[data-cap]'), function (x) {
+                                if (x.classList.contains('on')) on.push(x.getAttribute('data-cap'));
+                            });
+                            var c = b.getAttribute('data-cap');
+                            var k = on.indexOf(c);
+                            if (k >= 0) on.splice(k, 1); else on.push(c);
+                            var err = host.querySelector('[data-caperr="' + uid + '"]');
+                            if (err) err.textContent = 'بيحفظ…';
+                            admCall('/rest/v1/rpc/admin_set_caps', { method: 'POST', body: { p_user: uid, p_caps: on } }).then(function (r2) {
+                                if (!r2.ok) { if (err) err.textContent = 'مش قادر أحفظ — جرّب تاني'; return; }
+                                if (b.classList.contains('on')) b.classList.remove('on'); else b.classList.add('on');
+                                if (err) err.textContent = 'اتحفظ';
+                            });
+                        });
+                    });
+                });
                 Array.prototype.forEach.call(host.querySelectorAll('[data-admdel]'), function (b) {
                     b.addEventListener('click', function () {
                         if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'متأكد؟'; return; }
@@ -2190,22 +2233,28 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         }
         loadList();
         document.getElementById('ad-add').addEventListener('click', function () {
+            var nm = (document.getElementById('ad-name').value || '').trim();
             var em = (document.getElementById('ad-email').value || '').trim();
-            var role = document.getElementById('ad-role').value;
+            var pw = (document.getElementById('ad-pass').value || '');
             var err = document.getElementById('ad-err');
             if (!em) { err.textContent = 'اكتب الإيميل'; return; }
+            if (pw.length < 6) { err.textContent = 'الباسورد ٦ حروف على الأقل'; return; }
             var b = document.getElementById('ad-add');
             b.disabled = true;
-            err.textContent = 'بيضيف…';
-            admCall('/rest/v1/rpc/admin_add_admin', { method: 'POST', body: { p_email: em, p_role: role } }).then(function (r) {
+            err.textContent = 'بيعمل الحساب…';
+            admCall('/rest/v1/rpc/admin_create_admin', { method: 'POST', body: { p_email: em, p_password: pw, p_name: nm, p_caps: newCaps } }).then(function (r) {
                 b.disabled = false;
                 if (!r.ok) {
                     var m = (r.data && (r.data.message || r.data.msg)) || '';
-                    err.textContent = /not_owner/.test(m) ? 'الأدمن الكامل بس هو اللي يضيف' : (/user_not_found/.test(m) ? 'مفيش حساب بالإيميل ده' : 'مش قادر أضيف — جرّب تاني');
+                    err.textContent = /not_owner/.test(m) ? 'الأدمن الرئيسي بس هو اللي يضيف' : (/bad_email/.test(m) ? 'الإيميل مش مظبوط' : (/bad_password/.test(m) ? 'الباسورد قصير' : 'مش قادر أعمل الحساب — جرّب تاني'));
                     return;
                 }
                 document.getElementById('ad-email').value = '';
-                err.textContent = 'اتضاف';
+                document.getElementById('ad-pass').value = '';
+                document.getElementById('ad-name').value = '';
+                newCaps = [];
+                Array.prototype.forEach.call(box.querySelectorAll('[data-newcap]'), function (x) { x.classList.remove('on'); });
+                err.textContent = 'اتعمل الحساب — يقدر يدخل بيه دلوقتي';
                 loadList();
             });
         });
@@ -2296,26 +2345,44 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function admMsg() {
         var box = document.getElementById('ad-body');
         if (!box) return;
-        box.innerHTML = '<p class="tf-sub">بتظهر لكل الطلبة في أول صفحة، وتقدر تشيلها في أي وقت.</p>'
+        box.innerHTML = '<p class="tf-sub">الإشعار بيظهر فوق خالص في الصفحة الرئيسية، وبيتشال بعد ما الطالب يشوفه ٣ مرات.</p>'
             + '<label class="tf-field"><span>الرسالة</span><textarea id="bc-body" rows="3" style="width:100%"></textarea></label>'
-            + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="tf-save" id="bc-send" style="flex:1">انشر الرسالة</button></div>'
+            + '<label class="tf-field"><span>لمين؟</span><select id="bc-aud" style="width:100%"><option value="all">كل الطلبة</option><option value="some">طلبة معينين</option></select></label>'
+            + '<div id="bc-pick" style="display:none"></div>'
+            + '<button type="button" class="tf-save" id="bc-send" style="margin-top:8px;width:100%">انشر الإشعار</button>'
             + '<p class="tf-err" id="bc-err"></p><div id="bc-list"></div>';
+        var picked = {};
+        var pickBox = document.getElementById('bc-pick');
+        admCall('/rest/v1/students?select=id,name,phone&order=name').then(function (r) {
+            var list = (r && r.data) || [];
+            pickBox.innerHTML = list.length ? list.map(function (s2) {
+                return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px"><input type="checkbox" data-pick="' + esc(s2.id) + '" style="width:18px;height:18px"><span>' + esc(s2.name || '') + ' · <span dir="ltr">' + esc(s2.phone || '') + '</span></span></label>';
+            }).join('') : '<p class="tf-sub">مفيش طلبة لسه.</p>';
+            Array.prototype.forEach.call(pickBox.querySelectorAll('[data-pick]'), function (cb) {
+                cb.addEventListener('change', function () {
+                    var id = cb.getAttribute('data-pick');
+                    if (cb.checked) picked[id] = 1; else delete picked[id];
+                });
+            });
+        });
+        document.getElementById('bc-aud').addEventListener('change', function () {
+            document.getElementById('bc-pick').style.display = this.value === 'some' ? '' : 'none';
+        });
         function loadList() {
-            admCall('/rest/v1/broadcast?select=id,body,at&order=at.desc&limit=10').then(function (r) {
+            admCall('/rest/v1/broadcast?select=id,body,at,audience&order=at.desc&limit=10').then(function (r) {
                 var list = (r && r.data) || [];
                 var host = document.getElementById('bc-list');
                 if (!host) return;
-                host.innerHTML = list.length
-                    ? '<p class="ad-count">آخر الرسايل</p>' + list.map(function (m) {
-                        return '<div class="ad-row"><div class="ad-main"><b>' + esc(String(m.body || '').slice(0, 90)) + '</b><span>' + admDate(m.at) + '</span></div>'
-                            + '<div class="ad-acts"><button type="button" class="ad-btn danger" data-bcdel="' + m.id + '">شيل</button></div></div>';
-                    }).join('')
-                    : '<p class="tf-sub">مفيش رسايل منشورة.</p>';
+                host.innerHTML = list.length ? '<p class="ad-count">آخر الإشعارات</p>' + list.map(function (m) {
+                    var aud = m.audience || {};
+                    var who = aud.all === false ? ('لـ ' + ar((aud.ids || []).length) + ' طالب') : 'لكل الطلبة';
+                    return '<div class="ad-row"><div class="ad-main"><b>' + esc(String(m.body || '').slice(0, 90)) + '</b><span>' + admDate(m.at) + ' · ' + who + '</span></div>'
+                        + '<div class="ad-acts"><button type="button" class="ad-btn danger" data-bcdel="' + m.id + '">شيل</button></div></div>';
+                }).join('') : '<p class="tf-sub">مفيش إشعارات منشورة.</p>';
                 Array.prototype.forEach.call(host.querySelectorAll('[data-bcdel]'), function (b) {
                     b.addEventListener('click', function () {
                         b.disabled = true;
-                        admCall('/rest/v1/broadcast?id=eq.' + encodeURIComponent(b.getAttribute('data-bcdel')), { method: 'DELETE', prefer: 'return=minimal' })
-                            .then(function () { loadList(); });
+                        admCall('/rest/v1/broadcast?id=eq.' + encodeURIComponent(b.getAttribute('data-bcdel')), { method: 'DELETE', prefer: 'return=minimal' }).then(function () { loadList(); });
                     });
                 });
             });
@@ -2324,16 +2391,20 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         document.getElementById('bc-send').addEventListener('click', function () {
             var txt = (document.getElementById('bc-body').value || '').trim();
             var err = document.getElementById('bc-err');
+            var mode = document.getElementById('bc-aud').value;
+            var ids = Object.keys(picked);
             if (!txt) { err.textContent = 'اكتب الرسالة'; return; }
+            if (mode === 'some' && !ids.length) { err.textContent = 'اختار طالب واحد على الأقل'; return; }
+            var aud = mode === 'some' ? { all: false, ids: ids } : { all: true };
             var b = document.getElementById('bc-send');
             b.disabled = true;
             err.textContent = 'بينشر…';
-            admCall('/rest/v1/broadcast', { method: 'POST', prefer: 'return=minimal', body: [{ body: txt }] }).then(function (r) {
+            admCall('/rest/v1/broadcast', { method: 'POST', prefer: 'return=minimal', body: [{ body: txt, audience: aud }] }).then(function (r) {
                 b.disabled = false;
                 if (!r.ok) { err.textContent = 'مش قادر أنشر — جرّب تاني'; return; }
-                logAct('broadcast', { body: txt.slice(0, 80) });
+                logAct('broadcast', { body: txt.slice(0, 80), all: mode === 'all' });
                 document.getElementById('bc-body').value = '';
-                err.textContent = 'اتنشرت';
+                err.textContent = 'اتنشر';
                 loadList();
             });
         });
@@ -2508,7 +2579,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var cbox = document.getElementById('ad-c');
         if (!ADMPARTS) {
             cbox.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
-            admCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,sort,title,importance,pid,blocks(id,kind,body)&order=sort').then(function (r) {
+            admCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,sort,title,importance,pid,author,blocks(id,kind,body)&order=sort').then(function (r) {
                 if (!r.ok) { cbox.innerHTML = '<p class="tf-err">مش قادر أجيب الأجزاء</p>'; return; }
                 ADMPARTS = r.data || [];
                 admContent();
@@ -2523,6 +2594,12 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="tf-save" id="pn-save" style="flex:1">حفظ الاسم</button>'
                     + '<button type="button" class="ad-btn" id="pn-cancel">إلغاء</button></div><p class="tf-err" id="pn-err"></p></div>';
             }
+            if (ADMPAUTHIDX >= 0 && ADMPARTS[ADMPAUTHIDX]) {
+                h += '<div class="ad-row" style="display:block"><b>صاحب الشرح</b>'
+                    + '<label class="tf-field"><span>اسم صاحب الشرح</span><input id="pa-val" type="text" value="' + esc(ADMPARTS[ADMPAUTHIDX].author || '') + '"></label>'
+                    + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="tf-save" id="pa-save" style="flex:1">حفظ</button>'
+                    + '<button type="button" class="ad-btn" id="pa-cancel">إلغاء</button></div><p class="tf-err" id="pa-err"></p></div>';
+            }
             if (!ADMPARTS.length) h += '<p class="tf-sub">المادة دي فيها أجزاء لسه.</p>';
             ADMPARTS.forEach(function (p, i) {
                 var n = 0;
@@ -2531,6 +2608,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     + '<div class="ad-acts">'
                     + (i > 0 ? '<button type="button" class="ad-btn" data-pmv="' + i + '" data-dir="-1">▲</button>' : '')
                     + (i < ADMPARTS.length - 1 ? '<button type="button" class="ad-btn" data-pmv="' + i + '" data-dir="1">▼</button>' : '')
+                    + '<button type="button" class="ad-btn" data-pau="' + i + '">صاحب الشرح</button>'
                     + '<button type="button" class="ad-btn" data-pnm="' + i + '">اسم</button>'
                     + '<button type="button" class="ad-btn danger" data-pdeli="' + i + '">حذف</button>'
                     + '<button type="button" class="ad-btn" data-part="' + i + '">فتح</button></div></div>';
@@ -2558,6 +2636,26 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             Array.prototype.forEach.call(cbox.querySelectorAll('[data-pnm]'), function (b) {
                 b.addEventListener('click', function () { ADMPNAMEIDX = Number(b.getAttribute('data-pnm')); admContent(); });
             });
+            Array.prototype.forEach.call(cbox.querySelectorAll('[data-pau]'), function (b) {
+                b.addEventListener('click', function () { ADMPAUTHIDX = Number(b.getAttribute('data-pau')); ADMPNAMEIDX = -1; admContent(); });
+            });
+            var paSave = document.getElementById('pa-save');
+            if (paSave) {
+                document.getElementById('pa-cancel').addEventListener('click', function () { ADMPAUTHIDX = -1; admContent(); });
+                paSave.addEventListener('click', function () {
+                    var nm = (document.getElementById('pa-val').value || '').trim();
+                    var row = ADMPARTS[ADMPAUTHIDX];
+                    if (!row) return;
+                    paSave.disabled = true;
+                    admCall('/rest/v1/parts?id=eq.' + encodeURIComponent(row.id), { method: 'PATCH', prefer: 'return=minimal', body: { author: nm || null } }).then(function (r) {
+                        paSave.disabled = false;
+                        if (!r.ok) { document.getElementById('pa-err').textContent = 'مش قادر أحفظ'; return; }
+                        row.author = nm;
+                        ADMPAUTHIDX = -1;
+                        admContent();
+                    });
+                });
+            }
             var pnSave = document.getElementById('pn-save');
             if (pnSave) {
                 document.getElementById('pn-cancel').addEventListener('click', function () { ADMPNAMEIDX = -1; admContent(); });
@@ -3296,18 +3394,31 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     }
 
     function mountBroadcast() {
-        var old = document.getElementById('bcBanner');
+        var old = document.getElementById('bcAlert');
         if (old) old.remove();
-        sbCall('/rest/v1/broadcast?select=body,at&order=at.desc&limit=1').then(function (r) {
+        var sess = getSess();
+        function draw(m, seen) {
+            if (!m || !m.body || document.getElementById('bcAlert')) return;
+            var d = document.createElement('div');
+            d.id = 'bcAlert';
+            d.className = 'tf-alert';
+            d.innerHTML = '<span class="tf-alert-ic">🔔</span><span class="tf-alert-tx"><b>إشعار من الإدارة</b><span>' + esc(m.body) + '</span></span>'
+                + (seen ? '<span class="tf-alert-n">' + ar(seen) + ' / ٣</span>' : '');
+            var host = document.querySelector('.tf-sky') || document.querySelector('.tf-prog') || document.body;
+            host.insertBefore(d, host.firstChild);
+        }
+        sbCall('/rest/v1/broadcast?select=id,body&order=at.desc&limit=1').then(function (r) {
             var m = ((r && r.data) || [])[0];
             if (!m || !m.body) return;
-            if (document.getElementById('bcBanner')) return;
-            var d = document.createElement('div');
-            d.id = 'bcBanner';
-            d.style.cssText = 'margin:10px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(123,92,255,.25),rgba(62,198,192,.22));border:1px solid rgba(255,255,255,.14);font-size:14px;line-height:1.7';
-            d.textContent = m.body;
-            var host = document.querySelector('.tf-prog') || document.querySelector('.tf-sky') || document.body;
-            host.insertBefore(d, host.firstChild ? host.firstChild.nextSibling : null);
+            if (!sess || !sess.uid || !sess.token) { draw(m, 0); return; }
+            sbCall('/rest/v1/broadcast_seen?select=n&broadcast_id=eq.' + m.id + '&student_id=eq.' + encodeURIComponent(sess.uid), { token: sess.token }).then(function (r2) {
+                var row = ((r2 && r2.data) || [])[0];
+                var n = row ? (Number(row.n) || 0) : 0;
+                if (n >= 3) return;
+                var next = n + 1;
+                var body = row ? { n: next } : { broadcast_id: m.id, student_id: sess.uid, n: next };
+                sbCall('/rest/v1/broadcast_seen', { method: 'POST', token: sess.token, prefer: 'resolution=merge-duplicates,return=minimal', body: body }).then(function () { draw(m, next); }).catch(function () { draw(m, next); });
+            }).catch(function () { draw(m, 0); });
         }).catch(function () {});
     }
 
@@ -3711,6 +3822,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<button type="button" class="rd-back" id="back" aria-label="رجوع">→</button>'
             + '<h1 class="rd-title">' + esc(s.name) + '</h1>'
             + '<p class="rd-sub">' + sec.title + (partTitle ? ' · ' + esc(partTitle) : '') + '</p>'
+            + (part && part.author ? '<p class="rd-author">الجزء ده من شرح الطالب ' + esc(part.author) + '</p>' : '')
             + '</div>'
             + '<div class="rd-bar"><i id="bar"></i></div>'
             + '<div class="rd-meta"><span id="pageno">' + pagesWord(pages.length) + ' في الجزء</span><span id="hint">الجزء كله في صفحة واحدة</span></div>'
