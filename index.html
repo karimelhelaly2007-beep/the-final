@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.110';
+    var V = '2026-12-13.111';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1772,6 +1772,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     var ADMPWID = '', ADMPNAME = '', ADMPNAMEIDX = -1, ADMPAUTHIDX = -1;
     var ADMBOOK = null, ADMDET = '', ADMDETTAB = '';
     var ADMQ = '', ADMFILT = 'all', ADMSORT = 'created', ADMPAGEU = 0, ADMFOCUS = 0;
+    var ADMEXQ = '', ADMEXK = 'all', ADMEXP = 0;
     var ADMEDIT = '', ADMANS = '';
 
     var MYCAPS = null, MYROLE = '';
@@ -3433,8 +3434,29 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     return e.kind === 'final' ? x.kind === 'final' : (x.kind === 'part' && x.part_pid === e.part_pid);
                 });
             };
-            var html = '<p class="ad-count">' + wordAr(rows.length) + ' امتحان</p>';
-            rows.forEach(function (e, i) {
+            var q = String(ADMEXQ || '').trim().toLowerCase();
+            var kf = ADMEXK || 'all';
+            var view = rows.map(function (e, i) { return { e: e, i: i }; }).filter(function (o) {
+                if (kf !== 'all' && o.e.kind !== kf) return false;
+                if (!q) return true;
+                return String(o.e.title || '').toLowerCase().indexOf(q) >= 0;
+            });
+            var PPX = 20;
+            var pagesX = Math.max(1, Math.ceil(view.length / PPX));
+            var pageX = Math.min(Math.max(0, ADMEXP || 0), pagesX - 1);
+            var viewPage = view.slice(pageX * PPX, pageX * PPX + PPX);
+            var html = '<div class="ad-tools">'
+                + '<input id="ex-q" type="search" placeholder="ابحث باسم الامتحان…" value="' + esc(ADMEXQ || '') + '">'
+                + '<select id="ex-k"><option value="all"' + (kf === 'all' ? ' selected' : '') + '>كل الامتحانات</option>'
+                + '<option value="final"' + (kf === 'final' ? ' selected' : '') + '>النهائية</option>'
+                + '<option value="part"' + (kf === 'part' ? ' selected' : '') + '>امتحانات الأجزاء</option></select></div>'
+                + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+                + '<p class="ad-count" style="flex:1;margin:0">' + wordAr(view.length) + ' امتحان' + (view.length !== rows.length ? ' من ' + wordAr(rows.length) : '') + '</p>'
+                + (pagesX > 1 ? '<button type="button" class="ad-btn" id="ex-prev"' + (pageX <= 0 ? ' disabled' : '') + '>السابق</button>'
+                    + '<span class="ad-count" style="margin:0">' + wordAr(pageX + 1) + ' / ' + wordAr(pagesX) + '</span>'
+                    + '<button type="button" class="ad-btn" id="ex-next"' + (pageX >= pagesX - 1 ? ' disabled' : '') + '>التالي</button>' : '')
+                + '</div>';
+            viewPage.forEach(function (o) { var e = o.e, i = o.i;
                 var n = (e.questions || []).length;
                 var list = sibs(e);
                 var pos = list.indexOf(e);
@@ -3448,6 +3470,20 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             });
             html += '<button type="button" class="ad-btn" id="ad-newex" style="margin-top:10px">+ امتحان جديد (بخطوات)</button>';
             exBox.innerHTML = html;
+            var eq = document.getElementById('ex-q');
+            if (eq) {
+                var etm = 0;
+                eq.addEventListener('input', function () {
+                    clearTimeout(etm);
+                    etm = setTimeout(function () { ADMEXQ = eq.value; ADMEXP = 0; admExams(); }, 450);
+                });
+            }
+            var ek = document.getElementById('ex-k');
+            if (ek) ek.addEventListener('change', function () { ADMEXK = ek.value; ADMEXP = 0; admExams(); });
+            var epv = document.getElementById('ex-prev');
+            if (epv) epv.addEventListener('click', function () { ADMEXP = Math.max(0, pageX - 1); admExams(); });
+            var enx = document.getElementById('ex-next');
+            if (enx) enx.addEventListener('click', function () { ADMEXP = pageX + 1; admExams(); });
             document.getElementById('ad-newex').addEventListener('click', function () {
                 ADMWIZ = { step: 1, title: '', mcq: 0, essay: 0, qs: [], i: 0 };
                 admExams();
