@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.97';
+    var V = '2026-12-13.98';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1011,6 +1011,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 .sn-pdf{display:inline-block;margin-top:4px;padding:9px 14px;border-radius:12px;background:rgba(123,92,255,.22);border:1px solid rgba(123,92,255,.5);color:#e6e3f3;text-decoration:none;font-size:13px}
 .sn-imgs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
 .sn-imgs img{height:140px;border-radius:10px;border:1px solid rgba(255,255,255,.12)}
+
+.pb-me{margin:10px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(123,92,255,.28),rgba(62,198,192,.22));border:1px solid rgba(255,255,255,.16);font-size:15px;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
@@ -3357,8 +3359,6 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<div class="ac-row" id="ac-since-row" style="display:none"><span>تاريخ التسجيل</span><b id="ac-since"></b></div>'
             + '</div>'
             + '<div class="ex-tiles" style="flex-wrap:wrap">' + tiles + '</div>'
-            + '<h2 class="tf-ex-sub">الترتيب<span>الملخص المفصل + امتحانات الأجزاء + الفاينل</span></h2>'
-            + '<ul class="tf-pg-list" id="lbBox"></ul>'
             + weakHTML + unHTML
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
@@ -3381,20 +3381,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 rowEl.style.display = '';
             }).catch(function () {});
         })();
-        (function mountBoard() {
-            var sess = getSess();
-            var host = document.getElementById('lbBox');
-            if (!host || !sess || !sess.token) return;
-            sbCall('/rest/v1/rpc/leaderboard', { method: 'POST', token: sess.token, body: { limit_n: 50 } }).then(function (r) {
-                var list = (r && r.data) || [];
-                if (!r.ok || !list.length) { host.innerHTML = '<li class="tf-pg-item"><span class="tf-pg-tx"><b>الترتيب هيظهر أول ما يبقى فيه تقدم</b></span></li>'; return; }
-                host.innerHTML = list.map(function (x, i) {
-                    return '<li class="tf-pg-item"' + (x.me ? ' style="outline:1px solid rgba(123,92,255,.65)"' : '') + '>'
-                        + '<span class="tf-pg-tx"><b>' + numOrWord(i + 1) + '. ' + esc(x.name || '') + '</b></span>'
-                        + '<span class="tf-pg-num">' + pctText(Number(x.score) || 0) + '</span></li>';
-                }).join('');
-            }).catch(function () {});
-        })();
+
         wireTab(SUBJECTS[0]);
     }
 
@@ -3457,6 +3444,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<p>' + who + '</p></header>'
             + '<div class="tf-pg-total"><b>' + pctText(total) + '</b><span>من كل المواد</span></div>'
             + '<ul class="tf-pg-list">' + rows + '</ul>'
+            + '<div id="pbBox"></div>'
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
             + tabBar(SUBJECTS[0], 'progress', total);
@@ -3466,6 +3454,27 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             go('choose');
         });
         wireTab(SUBJECTS[0]);
+        mountProgressBoard();
+    }
+
+    function mountProgressBoard() {
+        var host = document.getElementById('pbBox');
+        if (!host) return;
+        var sess = getSess();
+        sbCall('/rest/v1/rpc/leaderboard', { method: 'POST', token: sess && sess.token, body: { limit_n: 200 } }).then(function (r) {
+            var list = (r && r.data) || [];
+            var head = '<h2 class="tf-ex-sub">الترتيب<span>الملخص المفصل + امتحانات الأجزاء + الفاينل</span></h2>';
+            if (!list.length) { host.innerHTML = head + '<p class="tf-note">الترتيب هيظهر أول ما يبقى فيه تقدم.</p>'; return; }
+            var meIdx = -1;
+            for (var i = 0; i < list.length; i++) if (list[i].me) { meIdx = i; break; }
+            var mine = meIdx >= 0 ? '<div class="pb-me">مركزك ' + numOrWord(meIdx + 1) + ' من ' + numOrWord(list.length) + '</div>' : '';
+            host.innerHTML = head + mine + '<ul class="tf-pg-list">' + list.map(function (x, i2) {
+                var medal = i2 === 0 ? '🥇' : (i2 === 1 ? '🥈' : (i2 === 2 ? '🥉' : ''));
+                return '<li class="tf-pg-item"' + (x.me ? ' style="outline:1px solid rgba(123,92,255,.65)"' : '') + '>'
+                    + '<span class="tf-pg-tx"><b>' + (medal ? medal + ' ' : '') + numOrWord(i2 + 1) + '. ' + esc(x.name || '') + '</b></span>'
+                    + '<span class="tf-pg-num">' + pctText(Number(x.score) || 0) + '</span></li>';
+            }).join('') + '</ul>';
+        }).catch(function () {});
     }
 
     function mountBroadcast() {
