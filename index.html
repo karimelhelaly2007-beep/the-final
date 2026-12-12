@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.109';
+    var V = '2026-12-13.110';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -476,6 +476,11 @@ body {
     .ad-tx span { display: block; font-size: 12.5px; line-height: 1.65; color: rgba(233,233,246,.6); }
     @media (min-width: 640px) { .ad-grid { grid-template-columns: 1fr 1fr; } }
     .ad-count { font-size: 12px; color: rgba(233,233,246,.55); margin: 4px 0 10px; }
+    .ad-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+    .ad-tools input, .ad-tools select { font: inherit; font-size: 13px; padding: 9px 12px; min-height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e9e9f6; }
+    .ad-tools input { flex: 1 1 180px; min-width: 0; }
+    .ad-tools select { flex: 0 0 auto; }
+    html.light .ad-tools input, html.light .ad-tools select { background: #f4f5fa; border-color: rgba(20,20,40,.12); color: #14142a; }
     .tf-adm-wrap { display: grid; grid-template-areas: "title" "nav" "body"; grid-template-columns: minmax(0,1fr); gap: 10px; }
     .tf-adm-side { grid-area: nav; display: flex; gap: 8px; overflow-x: auto; padding: 0 0 6px; margin: 0; scrollbar-width: none; }
     .tf-adm-side::-webkit-scrollbar { display: none; }
@@ -1766,6 +1771,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     var ADMTAB = 'home', ADMSUB = '', ADMEX = null;
     var ADMPWID = '', ADMPNAME = '', ADMPNAMEIDX = -1, ADMPAUTHIDX = -1;
     var ADMBOOK = null, ADMDET = '', ADMDETTAB = '';
+    var ADMQ = '', ADMFILT = 'all', ADMSORT = 'created', ADMPAGEU = 0, ADMFOCUS = 0;
     var ADMEDIT = '', ADMANS = '';
 
     var MYCAPS = null, MYROLE = '';
@@ -2562,20 +2568,83 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         }).catch(function () {});
     }
 
+    var ADMLQ = '', ADMLT = '', ADMLP = 0;
+    var LOGTBL = { students: 'الطلبة', admins: 'الأدمنز', subjects: 'المواد', parts: 'الأجزاء', blocks: 'الصفحات', exams: 'الامتحانات', subject_access: 'فتح/قفل المواد', app_settings: 'الإعدادات', books: 'الكتب', admin_student_notes: 'ملاحظات الطلبة', progress: 'التقدم' };
+    var LOGOP = { insert: 'إضافة', update: 'تعديل', delete: 'حذف' };
+    function logLabel(a) {
+        var p = String(a || '').split('_');
+        var op = p.pop();
+        var tbl = p.join('_');
+        return (LOGOP[op] || op) + ' · ' + (LOGTBL[tbl] || tbl || '');
+    }
+    function logVal(v) {
+        if (v === null || v === undefined) return '—';
+        var t = (typeof v === 'object') ? JSON.stringify(v) : String(v);
+        return t.length > 140 ? t.slice(0, 140) + '…' : t;
+    }
     function admLog() {
         var box = document.getElementById('ad-body');
         if (!box) return;
-        box.innerHTML = '<div id="log-list"></div>';
-        admCall('/rest/v1/audit_log?select=at,actor_email,action,detail&order=at.desc&limit=100').then(function (r) {
-            var list = (r && r.data) || [];
-            var host = document.getElementById('log-list');
-            if (!host) return;
-            host.innerHTML = list.length ? list.map(function (x) {
-                var d = x.detail && Object.keys(x.detail).length ? JSON.stringify(x.detail).slice(0, 80) : '';
-                return '<div class="ad-row"><div class="ad-main"><b>' + esc(x.action || '') + '</b>'
-                    + '<span dir="ltr">' + esc(x.actor_email || '') + '</span>'
-                    + '<span>' + admDate(x.at) + (d ? ' · ' + esc(d) : '') + '</span></div></div>';
-            }).join('') : '<p class="tf-sub">مفيش عمليات مسجلة لسه.</p>';
+        box.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
+        admCall('/rest/v1/rpc/admin_log_page', { method: 'POST', body: { p_q: ADMLQ, p_table: ADMLT, p_limit: 20, p_offset: (ADMLP || 0) * 20 } }).then(function (r) {
+            if (!r.ok || !r.data) { box.innerHTML = '<p class="tf-err">مش قادر أجيب السجل — جرّب تاني</p>'; return; }
+            var total = Number(r.data.total) || 0;
+            var rows = r.data.rows || [];
+            var pages = Math.max(1, Math.ceil(total / 20));
+            var page = Math.min(ADMLP || 0, pages - 1);
+            var opts = '<option value="">كل الجداول</option>' + Object.keys(LOGTBL).map(function (k) {
+                return '<option value="' + k + '"' + (ADMLT === k ? ' selected' : '') + '>' + LOGTBL[k] + '</option>';
+            }).join('');
+            var html = '<div class="ad-tools">'
+                + '<input id="lg-q" type="search" placeholder="ابحث في العمليات أو الإيميل أو الـ id…" value="' + esc(ADMLQ) + '">'
+                + '<select id="lg-tbl">' + opts + '</select></div>'
+                + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+                + '<p class="ad-count" style="flex:1;margin:0">' + wordAr(total) + ' عملية مسجلة</p>'
+                + (pages > 1 ? '<button type="button" class="ad-btn" id="lg-prev"' + (page <= 0 ? ' disabled' : '') + '>السابق</button>'
+                    + '<span class="ad-count" style="margin:0">' + wordAr(page + 1) + ' / ' + wordAr(pages) + '</span>'
+                    + '<button type="button" class="ad-btn" id="lg-next"' + (page >= pages - 1 ? ' disabled' : '') + '>التالي</button>' : '')
+                + '</div>';
+            html += rows.length ? rows.map(function (x, idx) {
+                var ch = (x.changed || []).slice(0, 6).join(' · ');
+                return '<div class="ad-row" style="display:block">'
+                    + '<div class="ad-main"><b>' + esc(logLabel(x.action)) + (x.row_id ? ' <span style="font-weight:400;opacity:.6" dir="ltr">#' + esc(String(x.row_id).slice(0, 18)) + '</span>' : '') + '</b>'
+                    + '<span dir="ltr">' + esc(x.actor_email || '—') + '</span>'
+                    + '<span>' + admDate(x.at) + (ch ? ' · ' + esc(ch) : '') + '</span></div>'
+                    + '<div class="ad-acts"><button type="button" class="ad-btn" data-lgd="' + idx + '">قبل/بعد</button></div>'
+                    + '<div id="lgd-' + idx + '"></div></div>';
+            }).join('') : '<p class="tf-sub">مفيش عمليات مسجلة' + (ADMLQ || ADMLT ? ' بالفلتر ده' : ' لسه') + '.</p>';
+            box.innerHTML = html;
+            var qi = document.getElementById('lg-q');
+            if (qi) {
+                var tmr = 0;
+                qi.addEventListener('input', function () {
+                    clearTimeout(tmr);
+                    tmr = setTimeout(function () { ADMLQ = qi.value; ADMLP = 0; admLog(); }, 450);
+                });
+            }
+            var ts = document.getElementById('lg-tbl');
+            if (ts) ts.addEventListener('change', function () { ADMLT = ts.value; ADMLP = 0; admLog(); });
+            var pv = document.getElementById('lg-prev');
+            if (pv) pv.addEventListener('click', function () { ADMLP = Math.max(0, page - 1); admLog(); });
+            var nx = document.getElementById('lg-next');
+            if (nx) nx.addEventListener('click', function () { ADMLP = page + 1; admLog(); });
+            Array.prototype.forEach.call(box.querySelectorAll('[data-lgd]'), function (b) {
+                b.addEventListener('click', function () {
+                    var host = document.getElementById('lgd-' + b.getAttribute('data-lgd'));
+                    if (host.innerHTML) { host.innerHTML = ''; return; }
+                    var x = rows[Number(b.getAttribute('data-lgd'))] || {};
+                    var keys = x.changed || [];
+                    if (!keys.length) { host.innerHTML = '<p class="tf-sub">مفيش تفاصيل.</p>'; return; }
+                    host.innerHTML = '<div style="margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px">'
+                        + keys.map(function (k) {
+                            var bv = x.before_row ? x.before_row[k] : null;
+                            var av = x.after_row ? x.after_row[k] : null;
+                            return '<div style="padding:4px 0;font-size:12px"><b>' + esc(k) + '</b>: '
+                                + '<span style="opacity:.65;text-decoration:line-through">' + esc(logVal(bv)) + '</span>'
+                                + ' → <span>' + esc(logVal(av)) + '</span></div>';
+                        }).join('') + '</div>';
+                });
+            });
         });
     }
 
@@ -2727,6 +2796,22 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var per = {};
             ((rp && rp.data) || []).forEach(function (p) { per[p.student_id] = (per[p.student_id] || 0) + 1; });
             if (!list.length) { box.innerHTML = '<p class="tf-sub">مفيش حسابات مسجلة لسه.</p>'; return; }
+            var all = list.slice();
+            var q = String(ADMQ || '').trim().toLowerCase();
+            var filt = ADMFILT || 'all';
+            var filtered = all.filter(function (u) {
+                if (filt === 'blocked' && !u.blocked) return false;
+                if (filt === 'active' && u.blocked) return false;
+                if (filt === 'started' && !(per[u.id] > 0)) return false;
+                if (!q) return true;
+                return (String(u.name || '') + ' ' + String(u.phone || '')).toLowerCase().indexOf(q) >= 0;
+            });
+            if (ADMSORT === 'name') filtered.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ar'); });
+            else if (ADMSORT === 'progress') filtered.sort(function (a, b) { return (per[b.id] || 0) - (per[a.id] || 0); });
+            var PP = 20;
+            var pageCount = Math.max(1, Math.ceil(filtered.length / PP));
+            var page = Math.min(Math.max(0, ADMPAGEU || 0), pageCount - 1);
+            var pageRows = filtered.slice(page * PP, page * PP + PP);
             var html = '';
             if (ADMPWID) {
                 var who = list.filter(function (u) { return u.id === ADMPWID; })[0];
@@ -2746,9 +2831,27 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     + '<button type="button" class="ad-btn" id="ed-cancel">إلغاء</button></div>'
                     + '<p class="tf-err" id="ed-err"></p></div>';
             }
-            html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><p class="ad-count" style="flex:1">' + wordAr(list.length) + ' حساب مسجل</p>'
-                + '<button type="button" class="ad-btn" id="ad-exp">تصدير CSV</button></div>';
-            list.forEach(function (u) {
+            html += '<div class="ad-tools">'
+                + '<input id="ad-q" type="search" placeholder="ابحث بالاسم أو الموبايل…" value="' + esc(ADMQ || '') + '">'
+                + '<select id="ad-filt">'
+                + '<option value="all"' + (filt === 'all' ? ' selected' : '') + '>كل الحسابات</option>'
+                + '<option value="active"' + (filt === 'active' ? ' selected' : '') + '>الشغالة بس</option>'
+                + '<option value="blocked"' + (filt === 'blocked' ? ' selected' : '') + '>الموقوفة بس</option>'
+                + '<option value="started"' + (filt === 'started' ? ' selected' : '') + '>اللي بدأوا</option>'
+                + '</select>'
+                + '<select id="ad-sort">'
+                + '<option value="created"' + (ADMSORT === 'created' ? ' selected' : '') + '>الأحدث تسجيلًا</option>'
+                + '<option value="name"' + (ADMSORT === 'name' ? ' selected' : '') + '>الاسم (أ–ي)</option>'
+                + '<option value="progress"' + (ADMSORT === 'progress' ? ' selected' : '') + '>الأكثر تقدمًا</option>'
+                + '</select>'
+                + '<button type="button" class="ad-btn" id="ad-exp">تصدير CSV</button></div>'
+                + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+                + '<p class="ad-count" style="flex:1;margin:0">' + wordAr(filtered.length) + ' حساب' + (filtered.length !== all.length ? ' من ' + wordAr(all.length) : '') + '</p>'
+                + (pageCount > 1 ? '<button type="button" class="ad-btn" id="ad-prev"' + (page <= 0 ? ' disabled' : '') + '>السابق</button>'
+                    + '<span class="ad-count" style="margin:0">' + wordAr(page + 1) + ' / ' + wordAr(pageCount) + '</span>'
+                    + '<button type="button" class="ad-btn" id="ad-next"' + (page >= pageCount - 1 ? ' disabled' : '') + '>التالي</button>' : '')
+                + '</div>';
+            pageRows.forEach(function (u) {
                 var subj = per[u.id] || 0;
                 html += '<div class="ad-row ad-urow">'
                     + '<div class="ad-main"><b>' + esc(u.name) + (u.blocked ? '<span class="ad-off">موقوف</span>' : '') + '</b>'
@@ -2782,7 +2885,24 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 b.addEventListener('click', function () { ADMEDIT = b.getAttribute('data-edit'); admUsers(); });
             });
             var exBtn = document.getElementById('ad-exp');
-            if (exBtn) exBtn.addEventListener('click', function () { admExportAccounts(list, per); });
+            if (exBtn) exBtn.addEventListener('click', function () { admExportAccounts(filtered, per); });
+            var qi = document.getElementById('ad-q');
+            if (qi) {
+                var tmr = 0;
+                qi.addEventListener('input', function () {
+                    clearTimeout(tmr);
+                    tmr = setTimeout(function () { ADMQ = qi.value; ADMPAGEU = 0; ADMFOCUS = 1; admUsers(); }, 450);
+                });
+                if (ADMFOCUS) { ADMFOCUS = 0; qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) {} }
+            }
+            var fs = document.getElementById('ad-filt');
+            if (fs) fs.addEventListener('change', function () { ADMFILT = fs.value; ADMPAGEU = 0; admUsers(); });
+            var ss = document.getElementById('ad-sort');
+            if (ss) ss.addEventListener('change', function () { ADMSORT = ss.value; ADMPAGEU = 0; admUsers(); });
+            var pv = document.getElementById('ad-prev');
+            if (pv) pv.addEventListener('click', function () { ADMPAGEU = Math.max(0, page - 1); admUsers(); });
+            var nx = document.getElementById('ad-next');
+            if (nx) nx.addEventListener('click', function () { ADMPAGEU = page + 1; admUsers(); });
             var edSave = document.getElementById('ed-save');
             if (edSave) {
                 document.getElementById('ed-cancel').addEventListener('click', function () { ADMEDIT = ''; admUsers(); });
