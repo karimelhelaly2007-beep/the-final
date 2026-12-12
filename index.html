@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.108';
+    var V = '2026-12-13.109';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1765,7 +1765,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     var ADMTAB = 'home', ADMSUB = '', ADMEX = null;
     var ADMPWID = '', ADMPNAME = '', ADMPNAMEIDX = -1, ADMPAUTHIDX = -1;
-    var ADMBOOK = null, ADMDET = '';
+    var ADMBOOK = null, ADMDET = '', ADMDETTAB = '';
     var ADMEDIT = '', ADMANS = '';
 
     var MYCAPS = null, MYROLE = '';
@@ -1974,49 +1974,157 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var box = document.getElementById('ad-body');
         if (!box) return;
         box.innerHTML = '<p class="tf-sub">بيحمّل…</p>';
-        admCall('/rest/v1/rpc/admin_student_detail', { method: 'POST', body: { target: id } }).then(function (r) {
+        admCall('/rest/v1/rpc/admin_student_full', { method: 'POST', body: { target: id } }).then(function (r) {
             if (!r.ok || !r.data) { box.innerHTML = '<p class="tf-err">مش قادر أجيب بيانات الطالب — جرّب تاني</p>'; return; }
             var d = r.data || {};
             var st = d.student || {};
             var subs = d.subjects || [];
-            var tot = 0, n = 0;
-            var rows = subs.map(function (s) {
-                var pg = Number(s.pages) || 0;
-                var rd = Number(s.read) || 0;
-                var pct = pg ? Math.min(100, Math.round((rd / pg) * 100)) : 0;
-                tot += pct; n++;
-                var ex = (s.scores && Object.keys(s.scores).length) ? Object.keys(s.scores).length : 0;
-                var closed = (s.access === false);
-                return '<div class="ad-row"><div class="ad-main"><b>' + esc(s.name || s.id) + (closed ? '<span class="ad-off">مقفولة</span>' : '') + '</b>'
-                    + '<span>' + pctText(pct) + ' · قرأ ' + wordAr(rd) + ' من ' + wordAr(pg) + ' صفحة'
-                    + (ex ? ' · ' + wordAr(ex) + ' امتحان' : '') + '</span></div>'
-                    + '<div class="ad-acts"><button type="button" class="ad-btn" data-lock="' + esc(s.id) + '" data-v="' + (closed ? '1' : '0') + '">'
-                    + (closed ? 'افتح' : 'اقفل') + '</button></div></div>';
-            }).join('');
-            var avg = n ? Math.round(tot / n) : 0;
-            var ANSMAP = {}, ansRows = '';
+            var notes = d.notes || [];
+            var act = d.activity || [];
+            var contrib = d.contributions || [];
+            var tot = 0, np = 0, exCount = 0, exSum = 0, readPages = 0, allPages = 0;
             subs.forEach(function (s) {
-                var a = s.ans || {}, ids = Object.keys(a);
-                if (!ids.length) return;
-                ids.sort(function (x, y) { return String((a[y] || {}).at || '').localeCompare(String((a[x] || {}).at || '')); });
-                ids.forEach(function (eid) {
-                    var e = a[eid] || {};
-                    ANSMAP[eid] = e;
-                    var k = 'ansbox-' + String(eid).replace(/[^a-zA-Z0-9_-]/g, '');
-                    ansRows += '<div class="ad-row" style="display:block"><div class="ad-main"><b>' + esc(e.title || 'امتحان') + '</b>'
-                        + '<span>' + esc(s.name || '') + ' · ' + pctText(Number(e.pct) || 0) + ' · ' + admDate(e.at) + '</span></div>'
-                        + '<div class="ad-acts"><button type="button" class="ad-btn" data-ans="' + k + '" data-eid="' + esc(eid) + '">الإجابات</button></div>'
-                        + '<div id="' + k + '"></div></div>';
+                var pg = Number(s.pages) || 0, rd = Number(s.read) || 0;
+                tot += pg ? Math.min(100, Math.round((rd / pg) * 100)) : 0; np++;
+                readPages += rd; allPages += pg;
+                var sc = s.scores || {};
+                Object.keys(sc).forEach(function (k) { exCount++; exSum += Number(sc[k]) || 0; });
+            });
+            var avg = np ? Math.round(tot / np) : 0;
+            var exAvg = exCount ? Math.round(exSum / exCount) : 0;
+            var TABS = [['info', 'البيانات'], ['prog', 'التقدم'], ['ex', 'الامتحانات'], ['notes', 'الملاحظات'], ['log', 'السجل']];
+            var cur = ADMDETTAB || 'info';
+            var okTab = false;
+            TABS.forEach(function (t) { if (t[0] === cur) okTab = true; });
+            if (!okTab) cur = 'info';
+
+            box.innerHTML = '<div class="ad-row" style="display:block">'
+                + '<b>' + esc(st.name || '') + (st.blocked ? '<span class="ad-off">موقوف</span>' : '') + '</b>'
+                + '<span dir="ltr">' + esc(st.phone || '') + '</span>'
+                + '<div class="ad-acts" style="margin-top:8px">'
+                + '<button type="button" class="ad-btn" data-dblk="' + esc(id) + '" data-v="' + (st.blocked ? '0' : '1') + '">' + (st.blocked ? 'تشغيل' : 'إيقاف') + '</button>'
+                + '<button type="button" class="ad-btn" id="det-back">رجوع للقايمة</button>'
+                + '</div></div>'
+                + '<div class="ad-tabs">' + TABS.map(function (t) {
+                    return '<button type="button" class="ad-tab' + (cur === t[0] ? ' on' : '') + '" data-dtab="' + t[0] + '">' + t[1] + '</button>';
+                }).join('') + '</div><div id="det-body"></div>';
+
+            var host = document.getElementById('det-body');
+            function line(k, v) { return '<div class="ad-row"><div class="ad-main"><b>' + esc(k) + '</b></div><div class="ad-main"><span>' + v + '</span></div></div>'; }
+
+            if (cur === 'info') {
+                host.innerHTML = line('رقم الموبايل', '<span dir="ltr">' + esc(st.phone || '—') + '</span>')
+                    + line('اتسجل', admDate(st.created_at) || '—')
+                    + line('آخر نشاط', d.updated_at ? admDate(d.updated_at) : 'مفيش')
+                    + line('حالة الحساب', st.blocked ? '<span style="color:#ffb3b3">موقوف</span>' : 'شغال')
+                    + line('التقدم الكلي', pctText(avg) + ' · قرأ ' + wordAr(readPages) + ' من ' + wordAr(allPages) + ' صفحة')
+                    + line('امتحانات خلّصها', wordAr(exCount) + (exCount ? ' · متوسط ' + pctText(exAvg) : ''))
+                    + line('ملاحظات مكتوبة عليه', wordAr(notes.length))
+                    + line('شروحات شارك بيها', wordAr(contrib.length));
+            } else if (cur === 'prog') {
+                host.innerHTML = subs.length ? subs.map(function (s) {
+                    var pg = Number(s.pages) || 0, rd = Number(s.read) || 0;
+                    var pct = pg ? Math.min(100, Math.round((rd / pg) * 100)) : 0;
+                    var ex = (s.scores && Object.keys(s.scores).length) ? Object.keys(s.scores).length : 0;
+                    var closed = (s.access === false);
+                    return '<div class="ad-row"><div class="ad-main"><b>' + esc(s.name || s.id) + (closed ? '<span class="ad-off">مقفولة</span>' : '') + '</b>'
+                        + '<span>' + pctText(pct) + ' · قرأ ' + wordAr(rd) + ' من ' + wordAr(pg) + ' صفحة'
+                        + (ex ? ' · ' + wordAr(ex) + ' امتحان' : '') + '</span></div>'
+                        + '<div class="ad-acts"><button type="button" class="ad-btn" data-lock="' + esc(s.id) + '" data-v="' + (closed ? '1' : '0') + '">'
+                        + (closed ? 'افتح' : 'اقفل') + '</button></div></div>';
+                }).join('') : '<p class="tf-sub">مفيش تقدم لسه.</p>';
+            } else if (cur === 'ex') {
+                var ANSMAP = {}, ansRows = '';
+                subs.forEach(function (s) {
+                    var a = s.ans || {}, ids = Object.keys(a);
+                    ids.sort(function (x, y) { return String((a[y] || {}).at || '').localeCompare(String((a[x] || {}).at || '')); });
+                    ids.forEach(function (eid) {
+                        var e = a[eid] || {};
+                        ANSMAP[eid] = e;
+                        var k = 'ansbox-' + String(eid).replace(/[^a-zA-Z0-9_-]/g, '');
+                        ansRows += '<div class="ad-row" style="display:block"><div class="ad-main"><b>' + esc(e.title || 'امتحان') + '</b>'
+                            + '<span>' + esc(s.name || '') + ' · ' + pctText(Number(e.pct) || 0) + ' · ' + admDate(e.at) + '</span></div>'
+                            + '<div class="ad-acts"><button type="button" class="ad-btn" data-ans="' + k + '" data-eid="' + esc(eid) + '">الإجابات</button></div>'
+                            + '<div id="' + k + '"></div></div>';
+                    });
+                });
+                host.innerHTML = ansRows || '<p class="tf-sub">مفيش امتحانات محلولة لسه.</p>';
+                Array.prototype.forEach.call(host.querySelectorAll('[data-ans]'), function (b) {
+                    b.addEventListener('click', function () {
+                        var box2 = document.getElementById(b.getAttribute('data-ans'));
+                        if (box2.innerHTML) { box2.innerHTML = ''; return; }
+                        var e = ANSMAP[b.getAttribute('data-eid')] || {};
+                        var items = e.items || [];
+                        box2.innerHTML = items.length ? items.map(function (it) {
+                            var ok = Number(it.p) >= 100;
+                            return '<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.07)">'
+                                + '<div style="font-size:13px;font-weight:600">' + wordAr(it.i) + '. ' + esc(String(it.q || '').slice(0, 110)) + '</div>'
+                                + '<div style="font-size:12px;opacity:.8">إجابة الطالب: ' + esc(String(it.a || '—').slice(0, 140)) + '</div>'
+                                + '<div style="font-size:12px;' + (ok ? 'color:#3ec6c0' : 'color:#ff7b7b') + '">' + (ok ? 'صح' : 'غلط')
+                                + (it.c ? ' · الصح: ' + esc(String(it.c).slice(0, 90)) : '') + '</div></div>';
+                        }).join('') : '<p class="tf-sub">مفيش إجابات محفوظة للامتحان ده.</p>';
+                    });
+                });
+            } else if (cur === 'notes') {
+                var canNote = capHas('manage_users');
+                host.innerHTML = (canNote ? '<div class="ad-row" style="display:block">'
+                    + '<textarea id="nt-body" rows="3" placeholder="اكتب ملاحظة عن الطالب…" style="width:100%;font:inherit;font-size:13px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#e9e9f6"></textarea>'
+                    + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="tf-save" id="nt-save" style="flex:1">احفظ الملاحظة</button></div>'
+                    + '<p class="tf-err" id="nt-err"></p></div>' : '<p class="tf-sub">ملاحظات الأدمن محتاجة صلاحية إدارة المستخدمين.</p>')
+                    + (notes.length ? notes.map(function (n) {
+                        return '<div class="ad-row" style="display:block"><div class="ad-main"><b>' + esc(String(n.body || '').slice(0, 300)) + '</b>'
+                            + '<span>' + esc(n.author || '') + ' · ' + admDate(n.created_at) + '</span></div>'
+                            + (canNote ? '<div class="ad-acts"><button type="button" class="ad-btn danger" data-ndel="' + n.id + '">شيل</button></div>' : '')
+                            + '</div>';
+                    }).join('') : '<p class="tf-sub">مفيش ملاحظات لسه.</p>');
+                var sv = document.getElementById('nt-save');
+                if (sv) sv.addEventListener('click', function () {
+                    var v = (document.getElementById('nt-body').value || '').trim();
+                    var er = document.getElementById('nt-err');
+                    if (!v) { er.textContent = 'اكتب الملاحظة الأول'; return; }
+                    sv.disabled = true; er.textContent = 'بيحفظ…';
+                    admCall('/rest/v1/rpc/admin_note_add', { method: 'POST', body: { target: id, body: v } }).then(function (r2) {
+                        sv.disabled = false;
+                        if (!r2.ok) { er.textContent = 'مش قادر أحفظ — جرّب تاني'; return; }
+                        ADMDETTAB = 'notes'; admStudent(id);
+                    });
+                });
+                Array.prototype.forEach.call(host.querySelectorAll('[data-ndel]'), function (b) {
+                    b.addEventListener('click', function () {
+                        if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.className = 'ad-btn armed'; b.textContent = 'متأكد؟'; return; }
+                        b.disabled = true;
+                        admCall('/rest/v1/rpc/admin_note_del', { method: 'POST', body: { p_id: Number(b.getAttribute('data-ndel')) } }).then(function () {
+                            ADMDETTAB = 'notes'; admStudent(id);
+                        });
+                    });
+                });
+            } else {
+                var rows = act.map(function (a) {
+                    return '<div class="ad-row"><div class="ad-main"><b>' + esc(a.action || '') + '</b>'
+                        + '<span dir="ltr">' + esc(a.actor_email || '') + '</span></div>'
+                        + '<div class="ad-main"><span>' + admDate(a.at) + '</span></div></div>';
+                }).join('');
+                var con = contrib.map(function (c) {
+                    return '<div class="ad-row"><div class="ad-main"><b>' + esc(c.title || '') + '</b><span>' + esc(c.kind || '') + ' · ' + admDate(c.created_at) + '</span></div></div>';
+                }).join('');
+                host.innerHTML = '<p class="ad-count">سجله في المنصة</p>' + (rows || '<p class="tf-sub">مفيش عمليات مسجلة لسه.</p>')
+                    + (con ? '<p class="ad-count">شروحات شارك بيها</p>' + con : '');
+            }
+
+            Array.prototype.forEach.call(box.querySelectorAll('[data-dtab]'), function (b) {
+                b.addEventListener('click', function () { ADMDETTAB = b.getAttribute('data-dtab'); admStudent(id); });
+            });
+            var bk = document.getElementById('det-back');
+            if (bk) bk.addEventListener('click', function () { ADMDET = ''; ADMDETTAB = ''; admUsers(); });
+            var blk = box.querySelector('[data-dblk]');
+            if (blk) blk.addEventListener('click', function () {
+                var allow = blk.getAttribute('data-v') === '1';
+                blk.disabled = true;
+                admCall('/rest/v1/students?id=eq.' + encodeURIComponent(id), { method: 'PATCH', prefer: 'return=minimal', body: { blocked: allow } }).then(function () {
+                    logAct(allow ? 'student_block' : 'student_unblock', { student: id });
+                    admStudent(id);
                 });
             });
-            box.innerHTML = '<button type="button" class="ad-btn" id="det-back">رجوع</button>'
-                + '<div class="ad-row" style="margin-top:8px"><div class="ad-main"><b>' + esc(st.name || '') + (st.blocked ? ' (موقوف)' : '') + '</b>'
-                + '<span dir="ltr">' + esc(st.phone || '') + '</span>'
-                + '<span>اتسجل ' + admDate(st.created_at) + (d.updated_at ? ' · آخر نشاط ' + admDate(d.updated_at) : '') + '</span></div></div>'
-                + '<p class="ad-count">التقدم الكلي ' + pctText(avg) + '</p>'
-                + (rows || '<p class="tf-sub">مفيش تقدم لسه.</p>')
-                + (ansRows ? '<p class="ad-count">إجابات الطالب</p>' + ansRows : '');
-            document.getElementById('det-back').addEventListener('click', function () { ADMDET = ''; admUsers(); });
             Array.prototype.forEach.call(box.querySelectorAll('[data-lock]'), function (b) {
                 b.addEventListener('click', function () {
                     var sid = b.getAttribute('data-lock');
@@ -2024,35 +2132,16 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     b.disabled = true;
                     admCall('/rest/v1/subject_access?on_conflict=student_id,subject_id', {
                         method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-                        body: [{ student_id: ADMDET, subject_id: sid, allowed: allow }]
+                        body: [{ student_id: id, subject_id: sid, allowed: allow }]
                     }).then(function (r4) {
                         if (!r4.ok) { b.disabled = false; return; }
-                        logAct(allow ? 'subject_open' : 'subject_close', { student: ADMDET, subject: sid });
-                        admStudent(ADMDET);
+                        logAct(allow ? 'subject_open' : 'subject_close', { student: id, subject: sid });
+                        ADMDETTAB = 'prog'; admStudent(id);
                     });
-                });
-            });
-            Array.prototype.forEach.call(box.querySelectorAll('[data-ans]'), function (b) {
-                b.addEventListener('click', function () {
-                    var box2 = document.getElementById(b.getAttribute('data-ans'));
-                    if (box2.innerHTML) { box2.innerHTML = ''; return; }
-                    var e = ANSMAP[b.getAttribute('data-eid')] || {};
-                    var items = e.items || [];
-                    box2.innerHTML = items.length ? items.map(function (it) {
-                        var ok = Number(it.p) >= 100;
-                        return '<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.07)">'
-                            + '<div style="font-size:13px;font-weight:600">' + wordAr(it.i) + '. ' + esc(String(it.q || '').slice(0, 110)) + '</div>'
-                            + '<div style="font-size:12px;opacity:.8">إجابة الطالب: ' + esc(String(it.a || '—').slice(0, 140)) + '</div>'
-                            + '<div style="font-size:12px;' + (ok ? 'color:#3ec6c0' : 'color:#ff7b7b') + '">' + (ok ? 'صح' : 'غلط')
-                            + (it.c ? ' · الصح: ' + esc(String(it.c).slice(0, 90)) : '') + '</div></div>';
-                    }).join('') : '<p class="tf-sub">مفيش إجابات محفوظة للامتحان ده.</p>';
                 });
             });
         });
     }
-
-
-    var ADMWIZ = null;
 
     function admHome() {
     var box = document.getElementById('ad-body');
