@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.107';
+    var V = '2026-12-13.108';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -488,6 +488,11 @@ body {
     .ad-urow > .ad-main { grid-area: m; }
     .ad-urow > .ad-acts { grid-area: a; }
     .ad-urow > .ad-meta { grid-area: t; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: rgba(233,233,246,.55); min-width: 0; }
+    @media (max-width: 560px) {
+        .ad-row.ad-urow { grid-template-areas: "m" "t" "a"; grid-template-columns: minmax(0,1fr); }
+        .ad-row.ad-urow > .ad-acts { justify-content: flex-start; }
+        .ad-row.ad-urow > .ad-meta { flex-direction: row; }
+    }
     @media (min-width: 760px) {
         .ad-row.ad-urow { grid-template-areas: "m t a"; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr) auto; align-items: center; }
         .ad-urow > .ad-meta { flex-direction: column; gap: 2px; }
