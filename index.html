@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.101';
+    var V = '2026-12-13.102';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -2373,7 +2373,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function admBoard() {
         var box = document.getElementById('ad-body');
         if (!box) return;
-        box.innerHTML = '<p class="tf-sub">نفس معيار الطلبة: الملخص المفصل + امتحانات الأجزاء + الفاينل.</p><div id="ab-list"><p class="tf-sub">بيحمّل…</p></div>';
+        box.innerHTML = '<p class="tf-sub">نفس معيار الطلبة: درجات امتحانات الأجزاء + الفاينل.</p><div id="ab-list"><p class="tf-sub">بيحمّل…</p></div>';
         admCall('/rest/v1/rpc/admin_leaderboard', { method: 'POST', body: {} }).then(function (r) {
             var host = document.getElementById('ab-list');
             if (!host) return;
@@ -3490,7 +3490,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var sess = getSess();
         sbCall('/rest/v1/rpc/leaderboard', { method: 'POST', token: sess && sess.token, body: { limit_n: 200 } }).then(function (r) {
             var list = (r && r.data) || [];
-            var head = '<h2 class="tf-ex-sub">الترتيب<span>الملخص المفصل + امتحانات الأجزاء + الفاينل</span></h2>';
+            var head = '<h2 class="tf-ex-sub">الترتيب<span>درجات امتحانات الأجزاء + الفاينل</span></h2>';
             if (!list.length) { host.innerHTML = head + '<p class="tf-note">الترتيب هيظهر أول ما يبقى فيه تقدم.</p>'; return; }
             var meIdx = -1;
             for (var i = 0; i < list.length; i++) if (list[i].me) { meIdx = i; break; }
