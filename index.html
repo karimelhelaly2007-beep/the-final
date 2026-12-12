@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.100';
+    var V = '2026-12-13.101';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -463,6 +463,7 @@ body {
 .ad-nm { display: flex; gap: 8px; align-items: center; margin: 6px 0 2px; }
     .ad-nm input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e9e9f6; }
     .ad-nm .ad-btn { flex: 0 0 auto; }
+    .ad-hi { display: inline-block; padding: 4px 14px; border-radius: 999px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.09); color: #cfc9ea; font-size: 13px; line-height: 1.6; }
     .ad-top { display: flex; margin: 2px 0 8px; }
     .ad-back { font: inherit; font-size: 13px; padding: 9px 15px; border-radius: 14px; border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.06); color: #e9e9f6; cursor: pointer; }
     .ad-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
@@ -1791,7 +1792,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     view.innerHTML = '<div class="tf-admin">'
         + '<div class="ad-top"><button type="button" class="ad-back" id="back">→ السابق</button></div>'
         + '<h1 class="tf-h1">' + (isHome ? 'لوحة الأدمن' : esc(names[ADMTAB] || 'لوحة الأدمن')) + '</h1>'
-        + '<p class="tf-sub" style="direction:ltr;text-align:right">Hi, ' + esc(who) + '</p>'
+        + '<p class="tf-sub" style="direction:ltr;text-align:right;margin:0 0 14px"><span class="ad-hi">Hi, ' + esc(who) + '</span></p>'
         + '<div id="ad-body">' + (body || '<p class="tf-sub">بيحمّل…</p>') + '</div>'
         + '<button type="button" class="tf-link" id="a-out">خروج</button>'
         + '</div>';
