@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.96';
+    var V = '2026-12-13.97';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1813,6 +1813,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             else if (ADMTAB === 'content') admContent();
             else if (ADMTAB === 'books') admBooks();
             else if (ADMTAB === 'msg') admMsg();
+            else if (ADMTAB === 'board') admBoard();
             else if (ADMTAB === 'stats') admStats();
             else if (ADMTAB === 'admins') admAdmins();
             else if (ADMTAB === 'log') admLog();
@@ -1977,6 +1978,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             ['exams', 'الامتحانات', 'إضافة امتحان بخطوات، تعديل الأسئلة والإجابات، حذف', 'manage_exams'],
             ['books', 'الكتب', 'رفع كتب PDF، تغيير الاسم، حذف', 'manage_books'],
             ['msg', 'رسالة للطلبة', 'رسالة تظهر لكل الطلبة أول ما يفتحوا التطبيق', 'broadcast'],
+            ['board', 'الترتيب', 'كل الطلبة بترتيبهم ونسبهم', 'view_stats'],
             ['stats', 'الإحصائيات', 'كام طالب فتح كل مادة، متوسط الدرجات، وأصعب الأسئلة', 'view_stats'],
             ['admins', 'الأدمنز', 'مين معاه صلاحية، وصلاحيات كل واحد بالتفصيل', 'manage_admins'],
             ['log', 'السجل', 'مين عدّل إيه وامتى', 'view_log'],
@@ -2337,6 +2339,25 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 load();
             }).catch(function (e) { err.textContent = 'مش قادر أرفع الملف — ' + String(e.message || e); });
         });
+    }
+
+    function admBoard() {
+        var box = document.getElementById('ad-body');
+        if (!box) return;
+        box.innerHTML = '<p class="tf-sub">نفس معيار الطلبة: الملخص المفصل + امتحانات الأجزاء + الفاينل.</p><div id="ab-list"><p class="tf-sub">بيحمّل…</p></div>';
+        admCall('/rest/v1/rpc/admin_leaderboard', { method: 'POST', body: {} }).then(function (r) {
+            var host = document.getElementById('ab-list');
+            if (!host) return;
+            if (!r.ok) { host.innerHTML = '<p class="tf-err">مش قادر أجيب الترتيب</p>'; return; }
+            var list = (r && r.data) || [];
+            if (!list.length) { host.innerHTML = '<p class="tf-sub">مفيش طلبة لسه.</p>'; return; }
+            host.innerHTML = '<p class="ad-count">' + wordAr(list.length) + ' طالب</p>' + list.map(function (x, i2) {
+                var medal = i2 === 0 ? '🥇' : (i2 === 1 ? '🥈' : (i2 === 2 ? '🥉' : ''));
+                return '<div class="ad-row"><div class="ad-main"><b>' + (medal ? medal + ' ' : '') + numOrWord(i2 + 1) + '. ' + esc(x.name || '') + '</b>'
+                    + '<span>' + (x.started ? 'عنده تقدم' : 'لسه ما بدأش') + '</span></div>'
+                    + '<div class="ad-acts"><span class="ad-btn">' + pctText(Number(x.score) || 0) + '</span></div></div>';
+            }).join('');
+        }).catch(function () {});
     }
 
     function admLog() {
