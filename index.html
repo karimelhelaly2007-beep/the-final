@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.91';
+    var V = '2026-12-13.92';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -983,10 +983,17 @@ html.light .tf-link { color: #0f766e; }
 .ac-row:last-child{border-bottom:0}
 .ac-row span{color:#a9a3c6}
 .ac-row b{font-weight:600}
+.tf-navbar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;z-index:60;pointer-events:none}
+.tf-navbar[hidden]{display:none}
+.tf-nbtn{pointer-events:auto;min-width:74px;height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.20);background:rgba(16,18,34,.86);color:#edeaf7;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.2px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.tf-nbtn:active{transform:scale(.97)}
+.tf-nbtn[disabled]{opacity:.32;cursor:default;box-shadow:none}
+body.tf-hasnav .tf-page{padding-top:60px}
 </style>
 </head>
 <body>
 <div class="tf-skyfield" aria-hidden="true"><canvas id="skyc"></canvas><div class="tf-tw" id="skytw"></div></div>
+<div class="tf-navbar" id="tf-navbar" hidden><button type="button" class="tf-nbtn" id="tf-next">التالي</button><button type="button" class="tf-nbtn" id="tf-prev">السابق</button></div>
 <div class="tf-page" id="app">
   <div id="view"></div>
 </div>
@@ -1424,7 +1431,7 @@ html.light .tf-link { color: #0f766e; }
     function renderWelcome() {
         view.innerHTML = '<div class="tf-welcome">'
             + '<h1 class="tf-wordmark">The Final</h1>'
-            + '<button type="button" class="tf-enter" id="enter" dir="ltr">GO KEEPING 💪💪</button>'
+            + '<button type="button" class="tf-enter" id="enter" dir="ltr">KEEP GOING 💪💪</button>'
             + '</div>';
         document.getElementById('enter').addEventListener('click', function () { go(getRole() ? 'sky' : 'choose'); });
     }
@@ -4620,6 +4627,7 @@ html.light .tf-link { color: #0f766e; }
     } catch (e) {}
     window.addEventListener('hashchange', function () {
         route = readRoute();
+        navRecord(location.hash || '');
         try {
             var h = location.hash;
             if (h && h !== '#welcome' && h !== '#choose' && h !== '#signup' && h !== '#login') localStorage.setItem('tf-last-route', h);
@@ -4638,6 +4646,42 @@ html.light .tf-link { color: #0f766e; }
                 if (P.exitApp) P.exitApp();
             });
         } catch (e) {}
+    })();
+    /* ---- شريط التنقل: السابق / التالي ---- */
+    var navStack = [], navIdx = -1, navQuiet = false;
+    function navBarUpdate() {
+        var bar = document.getElementById('tf-navbar');
+        if (!bar) return;
+        var q = location.hash || '';
+        var plain = (q === '' || q === '#welcome' || q === '#choose' || q === '#login' || q === '#signup');
+        bar.hidden = plain;
+        document.body.classList.toggle('tf-hasnav', !plain);
+        var p = document.getElementById('tf-prev'), n = document.getElementById('tf-next');
+        if (p) p.disabled = navIdx <= 0;
+        if (n) n.disabled = navIdx < 0 || navIdx >= navStack.length - 1;
+    }
+    function navRecord(q) {
+        if (navQuiet) { navQuiet = false; navBarUpdate(); return; }
+        if (navIdx >= 0 && navStack[navIdx] === q) { navBarUpdate(); return; }
+        navStack = navStack.slice(0, navIdx + 1);
+        navStack.push(q);
+        navIdx = navStack.length - 1;
+        if (navStack.length > 40) { navStack.shift(); navIdx--; }
+        navBarUpdate();
+    }
+    function navGo(step) {
+        var t = navIdx + step;
+        if (t < 0 || t >= navStack.length) return;
+        navIdx = t;
+        var q = navStack[t];
+        if ((location.hash || '') === q) { navQuiet = false; route = readRoute(); paint(); navBarUpdate(); }
+        else { navQuiet = true; location.hash = q; }
+    }
+    (function wireNav() {
+        var p = document.getElementById('tf-prev'), n = document.getElementById('tf-next');
+        if (p) p.addEventListener('click', function () { navGo(-1); });
+        if (n) n.addEventListener('click', function () { navGo(1); });
+        navRecord(location.hash || '');
     })();
     window.addEventListener('keydown', onKey);
     /* The sky: one canvas of small stars of mixed size and brightness, plus a
