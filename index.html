@@ -18,7 +18,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.104';
+    var V = '2026-12-13.105';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -476,6 +476,21 @@ body {
     .ad-tx span { display: block; font-size: 12.5px; line-height: 1.65; color: rgba(233,233,246,.6); }
     @media (min-width: 640px) { .ad-grid { grid-template-columns: 1fr 1fr; } }
     .ad-count { font-size: 12px; color: rgba(233,233,246,.55); margin: 4px 0 10px; }
+    .tf-adm-wrap { display: block; }
+    .tf-adm-side { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+    .tf-adm-side::-webkit-scrollbar { display: none; }
+    .tf-adm-link { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 13px; padding: 10px 14px; min-height: 44px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #e9e9f6; cursor: pointer; white-space: nowrap; }
+    .tf-adm-link.on { background: linear-gradient(135deg,#7b5cff,#3ec6c0); border-color: transparent; color: #fff; font-weight: 700; }
+    .tf-adm-ic { font-size: 15px; line-height: 1; }
+    .tf-adm-main { min-width: 0; }
+    @media (min-width: 900px) {
+        .tf-admin { max-width: 1180px; padding: 0 24px 70px; }
+        .tf-adm-wrap { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: 24px; align-items: start; }
+        .tf-adm-side { flex-direction: column; overflow: visible; position: sticky; top: 12px; padding: 0; }
+        .tf-adm-link { width: 100%; justify-content: flex-start; }
+    }
+    html.light .tf-adm-link { background: #f4f5fa; border-color: rgba(20,20,40,.12); color: #14142a; }
+    html.light .tf-adm-link.on { background: linear-gradient(135deg,#7b5cff,#3ec6c0); color: #fff; border-color: transparent; }
 .ad-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); margin-bottom: 8px; }
 .ad-main { min-width: 0; }
 .ad-main b { display: block; font-size: 14px; font-weight: 700; color: #f2f2fa; }
@@ -1795,19 +1810,53 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return s;
     }
 
+    var NAVDEF = [
+        ['home', '🏠', 'الرئيسية', ''],
+        ['users', '👥', 'المستخدمين', 'view_users'],
+        ['subs', '📚', 'المواد', 'edit_content'],
+        ['content', '📝', 'المحتوى والصفحات', 'edit_content'],
+        ['exams', '🧪', 'الامتحانات والأسئلة', 'manage_exams'],
+        ['books', '📖', 'الكتب', 'manage_books'],
+        ['stats', '📊', 'النتائج والتقدم', 'view_stats'],
+        ['board', '🏆', 'الترتيب', 'view_stats'],
+        ['msg', '🔔', 'الإشعارات', 'broadcast'],
+        ['admins', '🛡️', 'الأدمنز', 'manage_admins'],
+        ['log', '🗂️', 'سجل العمليات', 'view_log'],
+        ['theme', '🎨', 'التصميم', 'theme'],
+        ['backup', '💾', 'النسخ الاحتياطي', 'backup']
+    ];
+    function navDef(k) { for (var i = 0; i < NAVDEF.length; i++) if (NAVDEF[i][0] === k) return NAVDEF[i]; return null; }
+    function admGo(k) {
+        if (!navDef(k)) k = 'home';
+        ADMEX = null; ADMDET = '';
+        var h = k === 'home' ? '#admin' : '#admin/' + k;
+        if (location.hash === h) { ADMTAB = k; renderAdmin(); return; }
+        location.hash = h;
+    }
+
     function admShell(body) {
     var adm = getAdm();
-    var names = { users: 'المستخدمين', subs: 'المواد', content: 'المحتوى', exams: 'الامتحانات', books: 'الكتب', msg: 'رسالة للطلبة', board: 'الترتيب', stats: 'الإحصائيات', admins: 'الأدمنز', log: 'السجل', backup: 'نسخة احتياطية', theme: 'التصميم' };
     var isHome = ADMTAB === 'home'; var who = String(window.MYNAME || window.MYEMAIL || adm.user || '').trim();
+    var cur = navDef(ADMTAB);
+    var nav = NAVDEF.filter(function (n) { return !n[3] || capHas(n[3]); }).map(function (n) {
+        return '<button type="button" class="tf-adm-link' + (ADMTAB === n[0] ? ' on' : '') + '" data-nav="' + n[0] + '">'
+            + '<span class="tf-adm-ic">' + n[1] + '</span><span>' + n[2] + '</span></button>';
+    }).join('');
     view.innerHTML = '<div class="tf-admin">'
-        + '<div class="ad-top"><button type="button" class="ad-back" id="back">→ السابق</button></div>'
-        + '<h1 class="tf-h1">' + (isHome ? 'لوحة الأدمن' : esc(names[ADMTAB] || 'لوحة الأدمن')) + '</h1>'
-        + '<p class="tf-sub" style="direction:ltr;text-align:right;margin:0 0 14px"><span class="ad-hi">Hi, ' + esc(who) + '</span></p>'
-        + '<div id="ad-body">' + (body || '<p class="tf-sub">بيحمّل…</p>') + '</div>'
+        + '<div class="ad-top"><button type="button" class="ad-back" id="back">→ السابق</button>'
+        + '<span class="ad-hi" style="margin-inline-start:auto">Hi, ' + esc(who) + '</span></div>'
+        + '<h1 class="tf-h1">' + (isHome ? 'لوحة الأدمن' : esc(cur ? cur[2] : 'لوحة الأدمن')) + '</h1>'
+        + '<div class="tf-adm-wrap">'
+        + '<nav class="tf-adm-side" aria-label="أقسام اللوحة">' + nav + '</nav>'
+        + '<div class="tf-adm-main" id="ad-body">' + (body || '<p class="tf-sub">بيحمّل…</p>') + '</div>'
+        + '</div>'
         + '<button type="button" class="tf-link" id="a-out">خروج</button>'
         + '</div>';
+    Array.prototype.forEach.call(view.querySelectorAll('[data-nav]'), function (b) {
+        b.addEventListener('click', function () { admGo(b.getAttribute('data-nav')); });
+    });
     document.getElementById('back').addEventListener('click', function () {
-        if (ADMTAB !== 'home') { ADMTAB = 'home'; ADMEX = null; renderAdmin(); return; }
+        if (ADMTAB !== 'home') { admGo('home'); return; }
         go('choose');
     });
     document.getElementById('a-out').addEventListener('click', function () { setAdm(null); paint(); });
@@ -1818,7 +1867,13 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         if (adm && adm.token) {
             if (MYCAPS === null) { loadCaps(function () { renderAdmin(); }); return; }
                         var need = { users: 'view_users', subs: 'edit_content', content: 'edit_content', exams: 'manage_exams', books: 'manage_books', msg: 'broadcast', board: 'view_stats', stats: 'view_stats', admins: 'manage_admins', log: 'view_log', backup: 'backup', theme: 'theme' };
-            if (ADMTAB !== 'home' && need[ADMTAB] && !capHas(need[ADMTAB])) ADMTAB = 'home';
+            var sec = ((route && route.section) || 'home');
+            if (!navDef(sec)) sec = 'home';
+            if (sec !== ADMTAB) { ADMTAB = sec; ADMEX = null; ADMDET = ''; }
+            if (ADMTAB !== 'home' && need[ADMTAB] && !capHas(need[ADMTAB])) {
+                ADMTAB = 'home';
+                if ((location.hash || '').indexOf('#admin/') === 0) location.hash = '#admin';
+            }
             admShell('');
             if (ADMTAB === 'home') admHome();
             else if (ADMTAB === 'exams') admExams();
@@ -2008,7 +2063,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + '</button>';
         }).join('') + '</div>';
     Array.prototype.forEach.call(box.querySelectorAll('[data-home]'), function (b) {
-        b.addEventListener('click', function () { ADMTAB = b.getAttribute('data-home'); ADMEX = null; renderAdmin(); });
+        b.addEventListener('click', function () { admGo(b.getAttribute('data-home')); });
     });
 }
 
@@ -4700,7 +4755,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         if (seg[0] === 'sky') return { name: 'sky' };
         if (seg[0] === 'choose') return { name: 'choose' };
         if (seg[0] === 'signup') return { name: 'signup' };
-        if (seg[0] === 'admin') return { name: 'admin' };
+        if (seg[0] === 'admin') return { name: 'admin', section: seg[1] || '' };
         if (seg[0] === 'progress') return { name: 'progress' };
         if (seg[0] === 'exams') return { name: 'exams' };
         if (seg[0] === 'login') return { name: 'login' };
