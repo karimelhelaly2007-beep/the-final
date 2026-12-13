@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.120';
+    var V = '2026-12-13.121';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -3482,7 +3482,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     var arr = m.book || [];
                     if (!arr.length) { out.push([s3.name || s3.id, 'مفيش كتاب مسجل', '', '']); return; }
                     arr.forEach(function (b3) {
-                        out.push([s3.name || s3.id, b3.title || '', b3.pdf ? 'PDF' : ('ملف داخلي: ' + (b3.data || '')), b3.pdf || '']);
+                        var src3 = b3.pdf ? 'PDF' : (b3.data ? ('ملف داخلي: ' + b3.data) : 'بدون ملف');
+                        out.push([s3.name || s3.id, b3.title || '', src3, b3.pdf || '']);
                     });
                 });
                 csvSave('books-by-subject', ['المادة', 'اسم الكتاب', 'المصدر', 'الرابط'], out);
