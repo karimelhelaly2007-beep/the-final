@@ -876,7 +876,7 @@ html.light .ex-total b { color: #0f766e; }
 .rd-page { padding-top: 2px; }
 .rd-page + .rd-page { border-top: 1px solid rgba(255,255,255,.07); margin-top: 26px; padding-top: 22px; }
 .rd-phead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.rd-pnum { font-size: 10.5px; color: rgba(237,234,247,.42); }
+.rd-pnum { font-size: 11.5px; letter-spacing: .3px; color: rgba(237,234,247,.5); }
 .rd-bm { width: 30px; height: 30px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: rgba(237,234,247,.55); cursor: pointer; }
 .rd-bm svg { width: 15px; height: 15px; }
 .rd-bm.on { color: #06302b; background: linear-gradient(180deg,#5eead4,#2dd4bf); border-color: transparent; }
@@ -1206,10 +1206,10 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return s.split('').map(function (d) { return AR[Number(d)] || d; }).join('');
     }
 
-    /* ٥ reads like ٠ at small sizes, so a lone five is spelled out. */
+    /* الأرقام كلها بنفس الشكل: أرقام عربية هندية، وخط العدّاد أكبر شوية عشان الـ٥ تبان */
     function numOrWord(n) {
         n = Math.floor(n);
-        return n === 5 ? 'خمسة' : ar(n, 1);
+        return ar(n, 1);
     }
     function ordOrAr(n) {
         return n === 5 ? 'الخامس' : ar(n, 1);
