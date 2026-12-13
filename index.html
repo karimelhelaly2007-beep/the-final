@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.117';
+    var V = '2026-12-13.118';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -897,9 +897,10 @@ html.light .tf-resume b { color: #0f766e; }
 html.light .tf-resume span { color: rgba(20,22,31,.55); }
 
 /* فقرة لاتيني بالكامل: اتجاه من الشمال لليمين وخط ثابت العرض */
-.tf-ltr { direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace; letter-spacing: 0; }
+.tf-ltr { direction: ltr; text-align: left; font-family: Georgia, "Times New Roman", "Segoe UI", system-ui, -apple-system, sans-serif; letter-spacing: 0; }
 p.tf-ltr, li.tf-ltr { unicode-bidi: isolate; }
-p.tf-ltr { line-height: 1.85; }
+p.tf-ltr { line-height: 1.95; font-size: 1.03em; background: rgba(255,255,255,.05); border-inline-start: 3px solid rgba(62,198,192,.6); border-radius: 10px; padding: 10px 13px; margin: 0 0 6px; color: #eef1ff; }
+html.light p.tf-ltr { background: #f3f6fb; color: #14142a; }
 li.tf-ltr { margin: 2px 0 2px 0; }
 ul.tf-ul > li.tf-ltr::marker, ul.rd-ul > li.tf-ltr::marker { color: rgba(255,255,255,.45); }
 
@@ -1356,7 +1357,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         else setTimeout(warm, 4000);
     }
 
-    var DBC = {}, DBFAIL = {}, DBMETA = null, LOADING = {};
+    var DBC = {}, DBFAIL = {}, DBMETA = null, LOADING = {}, DBREF = {};
 
     function dbExamId(e) {
         if (e.kind === 'part') return 'p' + ((e.part_sort || 0) + 1) + '-x' + ((e.sort || 0) + 1);
@@ -5219,6 +5220,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var key = location.hash || '#';
         if (key !== lastKey) { reader.page = 0; reader.filter = 'all'; examState.ei = 0; examState.qi = 0; lastKey = key; }
         var needId = (route.name === 'subject' || route.name === 'reader' || route.name === 'finals' || route.name === 'final' || route.name === 'partexam') ? route.id : null;
+        if (needId && DBC[needId] && !DBREF[needId]) {
+            DBREF[needId] = 1;
+            loadContent(needId).then(function (c) {
+                var before = JSON.stringify(DBC[needId] || null);
+                DBC[needId] = c;
+                if (before !== JSON.stringify(c) && (route.id === needId) && reader.page === 0) paint();
+            }).catch(function () {});
+        }
         if (needId && !DBC[needId] && !DBFAIL[needId]) {
             if (LOADING[needId]) return;
             LOADING[needId] = 1;
