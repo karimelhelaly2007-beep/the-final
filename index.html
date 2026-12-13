@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="The Final">
+<link rel="preconnect" href="https://ngscdufatjsbqfqbnzsj.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://ngscdufatjsbqfqbnzsj.supabase.co">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -18,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.116';
+    var V = '2026-12-13.117';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1338,14 +1340,20 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             if (c && c.parts) DBC[id] = c;
         });
     }
-    function prefetchAll() {
-        var ids = Object.keys(TF_FILES), i = 0;
-        var step = function () {
-            if (i >= ids.length) return;
-            var id = ids[i++];
-            loadContent(id).then(function () { setTimeout(step, 80); }).catch(function () { setTimeout(step, 300); });
+    /* Boot used to pull every subject's content here (about 1.8 MB and 51 requests), which
+       kept the phone busy for seconds after the first paint. Now only the subject a visitor
+       is most likely to open is warmed, once the page is idle, and the rest loads on demand. */
+    function prefetchFirst() {
+        var warm = function () {
+            var id = (SUBJECTS[0] || {}).id;
+            if (!id || DBC[id]) return;
+            loadContent(id).catch(function () {});
         };
-        setTimeout(step, 300);
+        try {
+            if (navigator.connection && navigator.connection.saveData) return;
+        } catch (e) {}
+        if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 6000 });
+        else setTimeout(warm, 4000);
     }
 
     var DBC = {}, DBFAIL = {}, DBMETA = null, LOADING = {};
@@ -5440,7 +5448,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     })();
     paint();
     loadSubjects();
-    prefetchAll();
+    prefetchFirst();
     setInterval(tick, 1000);
 })();
 </script>
