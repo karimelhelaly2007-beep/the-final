@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.119';
+    var V = '2026-12-13.120';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -3453,7 +3453,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             if (!r.ok) { bbox.innerHTML = '<p class="tf-err">مش قادر أجيب الكتب</p>'; return; }
             var rows = r.data || [];
             ADMBROWS = rows;
-            var h = '<div class="ad-tools"><button type="button" class="ad-btn" id="bk-csv">تصدير CSV</button></div>'
+            var h = '<div class="ad-tools"><button type="button" class="ad-btn" id="bk-csv">تصدير CSV</button>'
+                + '<button type="button" class="ad-btn" id="bk-csv2">تصدير كتب المواد</button></div>'
                 + '<p class="ad-count">' + wordAr(rows.length) + ' كتاب</p>';
             if (ADMBOOK && ADMBOOK.id) {
                 h += '<div class="ad-row" style="display:block"><b>اسم الكتاب</b>'
@@ -3473,6 +3474,19 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + '<button type="button" class="tf-save" id="b-up" style="margin-top:8px">ارفع الكتاب</button></div>'
                 + '<p class="tf-err" id="b-err"></p>';
             bbox.innerHTML = h;
+            var bkCsv2 = document.getElementById('bk-csv2');
+            if (bkCsv2) bkCsv2.addEventListener('click', function () {
+                var out = [];
+                SUBJECTS.forEach(function (s3) {
+                    var m = (DBMETA && DBMETA[s3.id] && DBMETA[s3.id].meta) || {};
+                    var arr = m.book || [];
+                    if (!arr.length) { out.push([s3.name || s3.id, 'مفيش كتاب مسجل', '', '']); return; }
+                    arr.forEach(function (b3) {
+                        out.push([s3.name || s3.id, b3.title || '', b3.pdf ? 'PDF' : ('ملف داخلي: ' + (b3.data || '')), b3.pdf || '']);
+                    });
+                });
+                csvSave('books-by-subject', ['المادة', 'اسم الكتاب', 'المصدر', 'الرابط'], out);
+            });
             var bkCsv = document.getElementById('bk-csv');
             if (bkCsv) bkCsv.addEventListener('click', function () {
                 csvSave('books-' + (ADMSUB || 'all'), ['الكتاب', 'الحجم بالميجا', 'الرابط'],
