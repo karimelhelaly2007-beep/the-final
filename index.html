@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.118';
+    var V = '2026-12-13.119';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1838,6 +1838,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     var ADMQ = '', ADMFILT = 'all', ADMSORT = 'created', ADMPAGEU = 0, ADMFOCUS = 0;
     var ADMEXQ = '', ADMEXK = 'all', ADMEXP = 0;
     var ADMWIZ = null;
+    var ADMBROWS = [], ADMBLIST = [], ADMST = null;
     var ADMPEND = '';
     var ADMEDIT = '', ADMANS = '';
 
@@ -2479,7 +2480,10 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function admStats() {
         var box = document.getElementById('ad-body');
         if (!box) return;
-        box.innerHTML = '<p class="tf-sub">أرقام حقيقية من بيانات الطلبة.</p><div id="st-body"></div>';
+        box.innerHTML = '<p class="tf-sub">أرقام حقيقية من بيانات الطلبة.</p>'
+            + '<div class="ad-tools"><button type="button" class="ad-btn" id="st-csv">تصدير المواد</button>'
+            + '<button type="button" class="ad-btn" id="st-csv2">تصدير أصعب الأسئلة</button>'
+            + '<button type="button" class="ad-btn" id="st-csv3">تصدير الملخص</button></div><div id="st-body"></div>';
         admCall('/rest/v1/rpc/admin_stats', { method: 'POST', body: {} }).then(function (r) {
             var d = (r && r.data) || {};
             var host = document.getElementById('st-body');
@@ -2487,6 +2491,30 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             if (!r.ok) { host.innerHTML = '<p class="tf-err">مش قادر أجيب الإحصائيات</p>'; return; }
             var subs = d.subjects || [];
             var hard = d.hardest || [];
+            ADMST = d;
+            var stCsv = document.getElementById('st-csv');
+            if (stCsv) stCsv.addEventListener('click', function () {
+                csvSave('stats-subjects', ['المادة', 'طلبة فتحوها', 'متوسط الدرجات %'],
+                    ((ADMST && ADMST.subjects) || []).map(function (x) {
+                        return [x.name || x.id || '', Number(x.opened) || 0, Math.round(Number(x.avg) || 0)];
+                    }));
+            });
+            var stCsv2 = document.getElementById('st-csv2');
+            if (stCsv2) stCsv2.addEventListener('click', function () {
+                csvSave('stats-hardest', ['السؤال', 'عدد الغلط', 'إجمالي الإجابات'],
+                    ((ADMST && ADMST.hardest) || []).map(function (q) {
+                        return [String(q.q || '').slice(0, 300), Number(q.wrong) || 0, Number(q.total) || 0];
+                    }));
+            });
+            var stCsv3 = document.getElementById('st-csv3');
+            if (stCsv3) stCsv3.addEventListener('click', function () {
+                csvSave('stats-summary', ['البند', 'القيمة'], [
+                    ['عدد الطلبة المسجلين', Number((ADMST || {}).students) || 0],
+                    ['فيه تقدم آخر أسبوع', Number((ADMST || {}).active7) || 0],
+                    ['عدد المواد', ((ADMST || {}).subjects || []).length],
+                    ['عدد الأسئلة المسجلة', ((ADMST || {}).hardest || []).length]
+                ]);
+            });
             host.innerHTML = '<div class="ex-tiles" style="flex-wrap:wrap">'
                 + '<div class="ex-tile" style="flex:1 1 44%"><b class="sm">' + numOrWord(Number(d.students) || 0) + '</b><span>طالب مسجل</span></div>'
                 + '<div class="ex-tile" style="flex:1 1 44%"><b class="sm">' + numOrWord(Number(d.active7) || 0) + '</b><span>فيه تقدم آخر أسبوع</span></div>'
@@ -2697,12 +2725,22 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function admBoard() {
         var box = document.getElementById('ad-body');
         if (!box) return;
-        box.innerHTML = '<p class="tf-sub">نفس معيار الطلبة: درجات امتحانات الأجزاء + الفاينل.</p><div id="ab-list"><p class="tf-sub">بيحمّل…</p></div>';
+        box.innerHTML = '<p class="tf-sub">نفس معيار الطلبة: درجات امتحانات الأجزاء + الفاينل.</p>'
+            + '<div class="ad-tools"><button type="button" class="ad-btn" id="ab-csv">تصدير CSV</button></div>'
+            + '<div id="ab-list"><p class="tf-sub">بيحمّل…</p></div>';
         admCall('/rest/v1/rpc/admin_leaderboard', { method: 'POST', body: {} }).then(function (r) {
             var host = document.getElementById('ab-list');
             if (!host) return;
             if (!r.ok) { host.innerHTML = '<p class="tf-err">مش قادر أجيب الترتيب</p>'; return; }
             var list = (r && r.data) || [];
+            ADMBLIST = list;
+            var abCsv = document.getElementById('ab-csv');
+            if (abCsv) abCsv.addEventListener('click', function () {
+                csvSave('leaderboard', ['المركز', 'الطالب', 'الدرجة %', 'عنده تقدم'],
+                    (ADMBLIST || []).map(function (x, i3) {
+                        return [i3 + 1, x.name || '', Math.round(Number(x.score) || 0), x.started ? 'نعم' : 'لا'];
+                    }));
+            });
             if (!list.length) { host.innerHTML = '<p class="tf-sub">مفيش طلبة لسه.</p>'; return; }
             host.innerHTML = '<p class="ad-count">' + wordAr(list.length) + ' طالب</p>' + list.map(function (x, i2) {
                 var medal = i2 === 0 ? '🥇' : (i2 === 1 ? '🥈' : (i2 === 2 ? '🥉' : ''));
@@ -3414,7 +3452,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         admCall('/rest/v1/books?subject_id=eq.' + encodeURIComponent(ADMSUB) + '&select=id,title,url,size_bytes&order=sort').then(function (r) {
             if (!r.ok) { bbox.innerHTML = '<p class="tf-err">مش قادر أجيب الكتب</p>'; return; }
             var rows = r.data || [];
-            var h = '<p class="ad-count">' + wordAr(rows.length) + ' كتاب</p>';
+            ADMBROWS = rows;
+            var h = '<div class="ad-tools"><button type="button" class="ad-btn" id="bk-csv">تصدير CSV</button></div>'
+                + '<p class="ad-count">' + wordAr(rows.length) + ' كتاب</p>';
             if (ADMBOOK && ADMBOOK.id) {
                 h += '<div class="ad-row" style="display:block"><b>اسم الكتاب</b>'
                     + '<label class="tf-field"><span>الاسم</span><input id="bn-val" type="text" value="' + esc(ADMBOOK.title || '') + '"></label>'
@@ -3433,6 +3473,13 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + '<button type="button" class="tf-save" id="b-up" style="margin-top:8px">ارفع الكتاب</button></div>'
                 + '<p class="tf-err" id="b-err"></p>';
             bbox.innerHTML = h;
+            var bkCsv = document.getElementById('bk-csv');
+            if (bkCsv) bkCsv.addEventListener('click', function () {
+                csvSave('books-' + (ADMSUB || 'all'), ['الكتاب', 'الحجم بالميجا', 'الرابط'],
+                    (ADMBROWS || []).map(function (b2) {
+                        return [b2.title || '', b2.size_bytes ? Math.round((b2.size_bytes / 1048576) * 10) / 10 : '', b2.url || ''];
+                    }));
+            });
             Array.prototype.forEach.call(bbox.querySelectorAll('[data-bnm]'), function (b) {
                 b.addEventListener('click', function () {
                     ADMBOOK = { id: b.getAttribute('data-bnm'), title: b.getAttribute('data-bt') || '' };
@@ -3508,7 +3555,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function admSubjects() {
         var box = document.getElementById('ad-body');
         if (!box) return;
-        var html = '<p class="ad-count">' + wordAr(SUBJECTS.length) + ' مادة</p>';
+        var html = '<div class="ad-tools"><button type="button" class="ad-btn" id="sub-csv">تصدير CSV</button></div>'
+            + '<p class="ad-count">' + wordAr(SUBJECTS.length) + ' مادة</p>';
         SUBJECTS.forEach(function (s, i) {
             html += '<div class="ad-row"><div class="ad-main"><b>' + esc(s.name) + '</b>'
                 + '<span>الامتحان: ' + esc(s.date || 'مش محدد') + '</span></div>'
@@ -3538,6 +3586,21 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             });
         });
         document.getElementById('ad-newsub').addEventListener('click', function () { admSubForm(null); });
+        var subCsv = document.getElementById('sub-csv');
+        if (subCsv) subCsv.addEventListener('click', function () {
+            subCsv.disabled = true;
+            admCall('/rest/v1/parts?select=subject_id').then(function (r) {
+                var cnt = {};
+                ((r && r.data) || []).forEach(function (p) { cnt[p.subject_id] = (cnt[p.subject_id] || 0) + 1; });
+                csvSave('subjects', ['المادة', 'المعرّف', 'تاريخ الامتحان', 'عدد الأجزاء'],
+                    SUBJECTS.map(function (s2) { return [s2.name || '', s2.id || '', s2.date || 'مش محدد', cnt[s2.id] || 0]; }));
+                subCsv.disabled = false;
+            }).catch(function () {
+                csvSave('subjects', ['المادة', 'المعرّف', 'تاريخ الامتحان'],
+                    SUBJECTS.map(function (s2) { return [s2.name || '', s2.id || '', s2.date || 'مش محدد']; }));
+                subCsv.disabled = false;
+            });
+        });
     }
 
     function admSubForm(sub) {
