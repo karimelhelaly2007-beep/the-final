@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.122';
+    var V = '2026-12-13.123';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1331,7 +1331,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return STATIC_LOADING[id];
     }
 
-    function cacheKey(id) { return 'tf-c:' + id; }
+    function cacheKey(id) { return 'tf-c2:' + id; }
     function saveCache(id, c) { try { localStorage.setItem(cacheKey(id), JSON.stringify(c)); } catch (e) {} }
     function readCache(id) { try { var v = localStorage.getItem(cacheKey(id)); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
     function hydrateCache() {
@@ -1730,7 +1730,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<button type="button" class="tf-role-ico" data-role="student"><span class="tf-ico">' + I_CAP + '</span><b>Student</b></button>'
             + '<button type="button" class="tf-role-ico" data-role="admin"><span class="tf-ico">' + I_SHIELD + '</span><b>Admin</b></button>'
             + '</div>'
-            + '<a class="tf-dl" href="https://github.com/karimhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>'
+            + (APP ? '' : '<a class="tf-dl" href="https://github.com/karimelhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
             + '<p class="tf-build">build ' + esc(String(window.__TF_BUILD || '')) + '</p>'
             + '</div>';
         Array.prototype.forEach.call(view.querySelectorAll('[data-role]'), function (btn) {
@@ -3962,7 +3962,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '</div>'
             + '<div class="ex-tiles" style="flex-wrap:wrap">' + tiles + '</div>'
             + weakHTML + unHTML
-            + '<a class="tf-dl" href="https://github.com/karimhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>'
+            + (APP ? '' : '<a class="tf-dl" href="https://github.com/karimhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
             + tabBar(SUBJECTS[0], 'account', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
@@ -5303,7 +5303,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             loadContent(needId).then(function (c) {
                 var before = JSON.stringify(DBC[needId] || null);
                 DBC[needId] = c;
-                if (before !== JSON.stringify(c) && (route.id === needId) && reader.page === 0) paint();
+                if (before !== JSON.stringify(c) && (route.id === needId)) paint();
             }).catch(function () {});
         }
         if (needId && !DBC[needId] && !DBFAIL[needId]) {
