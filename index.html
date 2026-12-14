@@ -40,21 +40,36 @@
             || location.protocol === 'capacitor:' || location.protocol === 'file:';
     } catch (e) {}
     window.__TF_APP = APP;
+    /* كاش المحتوى القديم (بالاسم القديم) بيتشال أول ما نسخة جديدة تفتح */
+    try {
+        Object.keys(localStorage).forEach(function (k) {
+            if (/^tf-c:|^tf-c2:/.test(k)) { try { localStorage.removeItem(k); } catch (e) {} }
+        });
+    } catch (e) {}
     if (!APP) {
-        try {
-            fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
-                .then(function (r) { return r.json(); })
-                .then(function (d) {
-                    var nv = String((d && d.v) || '');
-                    if (!nv || nv === V) return;
-                    var flag = 'tf-upd:' + nv;
-                    try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (e) {}
-                    var q = 'b=' + encodeURIComponent(nv);
-                    if (location.search.indexOf(q) !== -1) return;
-                    location.replace(location.pathname + '?' + q + (location.hash || ''));
-                })
-                .catch(function () {});
-        } catch (e) {}
+        var chkBuild = function () {
+            try {
+                fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        var nv = String((d && d.v) || '');
+                        if (!nv || nv === V) return;
+                        var flag = 'tf-upd:' + nv;
+                        try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (e) {}
+                        var q = 'b=' + encodeURIComponent(nv);
+                        /* رابط جديد في كل مرة (بتوقيت) عشان كاش المتصفح مايخدمش صفحة قديمة تاني */
+                        var u = location.pathname + '?' + q + '&r=' + Date.now() + (location.hash || '');
+                        location.replace(u);
+                    })
+                    .catch(function () {});
+            } catch (e) {}
+        };
+        chkBuild();
+        /* مش بنسيب الطالب على نسخة قديمة: فحص كل ٤ دقايق، وكل مرة يرجع للتطبيق */
+        setInterval(chkBuild, 240000);
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') chkBuild();
+        });
         return;
     }
     var maint = '';
@@ -1331,7 +1346,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return STATIC_LOADING[id];
     }
 
-    function cacheKey(id) { return 'tf-c2:' + id; }
+    /* مفتاح الكاش مربوط برقم البيلد: أي بيلد جديد يتجاهل محتوى قديم متخزّن عند الطالب */
+    function cacheKey(id) { return 'tf-c3:' + String(window.__TF_BUILD || '') + ':' + id; }
     function saveCache(id, c) { try { localStorage.setItem(cacheKey(id), JSON.stringify(c)); } catch (e) {} }
     function readCache(id) { try { var v = localStorage.getItem(cacheKey(id)); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
     function hydrateCache() {
