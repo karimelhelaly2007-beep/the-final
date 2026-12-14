@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.130';
+    var V = '2026-12-13.131';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1749,7 +1749,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<button type="button" class="tf-role-ico" data-role="student"><span class="tf-ico">' + I_CAP + '</span><b>Student</b></button>'
             + '<button type="button" class="tf-role-ico" data-role="admin"><span class="tf-ico">' + I_SHIELD + '</span><b>Admin</b></button>'
             + '</div>'
-            + (APP ? '' : '<a class="tf-dl" href="https://github.com/karimelhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
+            + (window.__TF_APP ? '' : '<a class="tf-dl" href="https://github.com/karimelhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
             + '<p class="tf-build">build ' + esc(String(window.__TF_BUILD || '')) + '</p>'
             + '</div>';
         Array.prototype.forEach.call(view.querySelectorAll('[data-role]'), function (btn) {
@@ -3985,7 +3985,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '</div>'
             + '<div class="ex-tiles" style="flex-wrap:wrap">' + tiles + '</div>'
             + weakHTML + unHTML
-            + (APP ? '' : '<a class="tf-dl" href="https://github.com/karimhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
+            + (window.__TF_APP ? '' : '<a class="tf-dl" href="https://github.com/karimelhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
             + tabBar(SUBJECTS[0], 'account', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
