@@ -1,7 +1,7 @@
 /* The Final — service worker: caches only the app shell so the site opens with no network.
    Content is never cached here; offline content lives in IndexedDB (see index.html).
-   Build stamp: 2026-12-13.134 */
-var BUILD = '2026-12-13.134';
+   Build stamp: 2026-12-13.135 */
+var BUILD = '2026-12-13.135';
 var CACHE = 'tf-shell-' + BUILD;
 
 self.addEventListener('install', function (e) {
