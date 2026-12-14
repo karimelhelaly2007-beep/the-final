@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.135';
+    var V = '2026-12-13.136';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1817,6 +1817,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         offGet('meta').then(function (m) {
             var on = offMode();
             var st = m ? ('آخر تنزيل: ' + offDate(m.date) + ' · نسخة ' + m.build + ' · ' + mb(m.bytes)) : 'مفيش محتوى منزّل على الجهاز.';
+            var oldOff = !!(m && String(m.build || '') !== String(window.__TF_BUILD || ''));
             view.innerHTML = '<div class="tf-choose">'
                 + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">The Final</h1></header>'
                 + '<p class="tf-ask">إزاي تحب تذاكر؟</p>'
@@ -1826,6 +1827,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + '</div>'
                 + '<p class="tf-build" id="off-stat">' + esc(st) + (on ? ' · انت دلوقتي في وضع الأوفلاين' : '') + '</p>'
                 + '<button type="button" class="tf-save" id="off-dl">' + (m ? 'حدّث المحتوى المنزّل' : 'نزّل المحتوى للمذاكرة أوفلاين') + '</button>'
+                + (oldOff ? '<p class="tf-err" id="off-old">النسخة المنزّلة قديمة — اضغط «حدّث المحتوى المنزّل» عشان تشوف آخر تعديلات المحتوى.</p>' : '')
                 + (m ? '<button type="button" class="tf-link" id="off-del">امسح المحتوى المنزّل</button>' : '')
                 + '<p class="tf-err" id="off-msg"></p>'
                 + '</div>';
