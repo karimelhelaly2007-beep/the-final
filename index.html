@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.133';
+    var V = '2026-12-13.134';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1422,6 +1422,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 kind: 'final', content_type: e.content_type || '',
                 title: e.title || '', importance: e.importance || '', questions: e.questions || []
             });
+        });
+        /* الأجزاء الفاضية (من غير أي صفحة في التلات شاشات) مش بتتعرض للطالب */
+        c.parts = c.parts.filter(function (pp) {
+            var n = 0;
+            ['explanation', 'detailed_summary', 'quick_summary'].forEach(function (k) {
+                n += (pp[k] && pp[k].pages && pp[k].pages.length) ? pp[k].pages.length : 0;
+            });
+            return n > 0;
         });
         return c;
     }
@@ -4323,7 +4331,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var ready = !!(b.pdf || b.data || bi === 0);
             var locked = !isStudent();
             return { title: b.title || 'الكتاب الأصلي', kind: locked ? 'مقفول · للطلبة المسجلين' : (ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف'), href: b.pdf || null, bookKey: b.pdf ? null : key, locked: locked };
-        }) : [{ title: 'اقرا الكتاب الأصلي', kind: 'مستني الملف', href: null }]).concat([
+        }) : []).concat([
             { title: 'افهم الشرح المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
             { title: 'راجع الملخص المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
             { title: 'الملخص السريع', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
