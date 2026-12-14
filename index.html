@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.131';
+    var V = '2026-12-13.132';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -49,7 +49,9 @@
             }
         });
     } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
-    if (!APP) {
+    var OFF_EARLY = false;
+    try { OFF_EARLY = localStorage.getItem('tf-mode') === 'offline'; } catch (e) {}
+    if (!APP && !OFF_EARLY) {
         var chkBuild = function () {
             try {
                 fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1425,6 +1427,13 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     }
 
     function loadContent(id) {
+        if (offMode()) {
+            return offGet('c:' + id).then(function (c) {
+                if (!c) throw new Error('empty');
+                DBC[id] = c;
+                return c;
+            });
+        }
         return Promise.all([
             sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(id) + '&select=sort,title,importance,pid,author,blocks(kind,body)&order=sort'),
             sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(id) + '&select=kind,part_sort,sort,title,importance,content_type,questions,pid,part_pid&order=part_sort,sort'),
@@ -1737,7 +1746,105 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             });
     }
 
+    /* ================= وضع الأوفلاين ================= */
+    var MODEASK = 0;
+    function offMode() { try { return localStorage.getItem('tf-mode') === 'offline'; } catch (e) { return false; } }
+    function setOffMode(v) { try { if (v) localStorage.setItem('tf-mode', 'offline'); else localStorage.removeItem('tf-mode'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }
+    function offDb() {
+        return new Promise(function (res, rej) {
+            var r = indexedDB.open('tf-offline', 1);
+            r.onupgradeneeded = function () { var db = r.result; if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv'); };
+            r.onsuccess = function () { res(r.result); };
+            r.onerror = function () { rej(r.error); };
+        });
+    }
+    function offGet(k) { return offDb().then(function (db) { return new Promise(function (res, rej) { var q = db.transaction('kv', 'readonly').objectStore('kv').get(k); q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; }); }); }
+    function offPut(k, v) { return offDb().then(function (db) { return new Promise(function (res, rej) { var q = db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); q.onsuccess = function () { res(1); }; q.onerror = function () { rej(q.error); }; }); }); }
+    function offClear() { return offDb().then(function (db) { return new Promise(function (res, rej) { var q = db.transaction('kv', 'readwrite').objectStore('kv').clear(); q.onsuccess = function () { res(1); }; q.onerror = function () { rej(q.error); }; }); }); }
+    function mb(n) { return (Math.round(((n || 0) / 1048576) * 10) / 10) + ' ميجا'; }
+    function offDate(iso) { try { return new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
+    function offlineSubjects() {
+        return offGet('subjects').then(function (rec) {
+            if (!rec || !rec.rows || !rec.rows.length) { SUBJECTS = []; paint(); return; }
+            var map = {};
+            rec.rows.forEach(function (row) { map[row.id] = row; });
+            DBMETA = map;
+            SUBJECTS = rec.rows.map(function (row) {
+                var m = row.meta || {};
+                var o = { id: row.id, name: row.name || row.id, date: row.exam_date || '', size: m.size || 60, from: m.from, mid: m.mid, to: m.to, glow: m.glow };
+                o.start = o.date + 'T' + EXAM_TIME.start + EXAM_TIME.tz;
+                o.end = o.date + 'T' + EXAM_TIME.end + EXAM_TIME.tz;
+                return o;
+            });
+            buildSky(); paint();
+        });
+    }
+    function offlineDownload(prog) {
+        return sbCall('/rest/v1/subjects?select=id,name,sort,exam_date,meta&order=sort').then(function (r) {
+            if (!r.ok || !r.data) throw new Error('net');
+            var rows = r.data || [], total = rows.length, done = 0, bytes = 0;
+            return offPut('subjects', { rows: rows }).then(function () {
+                return rows.reduce(function (p, row) {
+                    return p.then(function () {
+                        if (prog) prog(done, total, row.name || row.id);
+                        return Promise.all([
+                            sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(row.id) + '&select=sort,title,importance,pid,author,blocks(kind,body)&order=sort'),
+                            sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(row.id) + '&select=kind,part_sort,sort,title,importance,content_type,questions,pid,part_pid&order=part_sort,sort'),
+                            sbCall('/rest/v1/books?subject_id=eq.' + encodeURIComponent(row.id) + '&select=title,url,sort&order=sort')
+                        ]).then(function (res) {
+                            var c = dbShape(row.id, res[0].data || [], res[1].data || []);
+                            var bk = res[2] && res[2].ok ? (res[2].data || []) : [];
+                            if (bk.length) c.book = bk.map(function (b) { return { title: b.title || 'الكتاب', pdf: b.url }; });
+                            bytes += new Blob([JSON.stringify(c)]).size;
+                            return offPut('c:' + row.id, c);
+                        }).then(function () { done++; if (prog) prog(done, total, row.name || row.id); });
+                    });
+                }, Promise.resolve());
+            }).then(function () {
+                return offPut('meta', { build: String(window.__TF_BUILD || ''), date: new Date().toISOString(), bytes: bytes, count: total });
+            });
+        });
+    }
+    function renderMode() {
+        offGet('meta').then(function (m) {
+            var on = offMode();
+            var st = m ? ('آخر تنزيل: ' + offDate(m.date) + ' · نسخة ' + m.build + ' · ' + mb(m.bytes)) : 'مفيش محتوى منزّل على الجهاز.';
+            view.innerHTML = '<div class="tf-choose">'
+                + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">The Final</h1></header>'
+                + '<p class="tf-ask">إزاي تحب تذاكر؟</p>'
+                + '<div class="tf-roles">'
+                + '<button type="button" class="tf-role-ico" data-mode="online"><span class="tf-ico">☁</span><b>أونلاين</b></button>'
+                + '<button type="button" class="tf-role-ico" data-mode="offline"><span class="tf-ico">⬇</span><b>أوفلاين</b></button>'
+                + '</div>'
+                + '<p class="tf-build" id="off-stat">' + esc(st) + (on ? ' · انت دلوقتي في وضع الأوفلاين' : '') + '</p>'
+                + '<button type="button" class="tf-save" id="off-dl">' + (m ? 'حدّث المحتوى المنزّل' : 'نزّل المحتوى للمذاكرة أوفلاين') + '</button>'
+                + (m ? '<button type="button" class="tf-link" id="off-del">امسح المحتوى المنزّل</button>' : '')
+                + '<p class="tf-err" id="off-msg"></p>'
+                + '</div>';
+            Array.prototype.forEach.call(view.querySelectorAll('[data-mode]'), function (b) {
+                b.addEventListener('click', function () {
+                    setOffMode(b.getAttribute('data-mode') === 'offline');
+                    if (!offMode()) { try { location.reload(); } catch (e) {} return; }
+                    go('sky');
+                });
+            });
+            var dl = document.getElementById('off-dl');
+            if (dl) dl.addEventListener('click', function () {
+                var msg = document.getElementById('off-msg');
+                dl.disabled = true;
+                offlineDownload(function (d, t, name) { if (msg) msg.textContent = 'بينزّل ' + name + ' (' + d + '/' + t + ')'; })
+                    .then(function () { renderMode(); })
+                    .catch(function () { dl.disabled = false; if (msg) msg.textContent = 'التنزيل فشل — اتأكد من النت وجرّب تاني'; });
+            });
+            var del = document.getElementById('off-del');
+            if (del) del.addEventListener('click', function () {
+                offClear().then(function () { setOffMode(false); renderMode(); });
+            });
+        }).catch(function () { view.innerHTML = '<div class="tf-choose"><p class="tf-err">مش قادر أفتح مخزن الأوفلاين</p></div>'; });
+    }
+
     function renderChoose() {
+        if (MODEASK) { renderMode(); return; }
         var I_EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.2 10-6.2S22 12 22 12s-3.6 6.2-10 6.2S2 12 2 12z"/><circle cx="12" cy="12" r="2.7"/></svg>';
         var I_CAP = '<svg viewBox="0 0 24 24"><path d="M2.6 9.2L12 4.6l9.4 4.6L12 13.8 2.6 9.2z"/><path d="M6.2 11.5v4.1c0 1.6 2.6 2.8 5.8 2.8s5.8-1.2 5.8-2.8v-4.1"/></svg>';
         var I_SHIELD = '<svg viewBox="0 0 24 24"><path d="M12 3.2l7 2.6v5.4c0 4.4-2.9 8-7 9.4-4.1-1.4-7-5-7-9.4V5.8l7-2.6z"/><path d="M8.9 12.1l2.2 2.2 4.1-4.3"/></svg>';
@@ -1755,10 +1862,10 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         Array.prototype.forEach.call(view.querySelectorAll('[data-role]'), function (btn) {
             btn.addEventListener('click', function () {
                 var r = btn.getAttribute('data-role');
-                if (r === 'guest') { setRole('guest'); go('sky'); return; }
+                if (r === 'guest') { setRole('guest'); MODEASK = 1; renderChoose(); return; }
                 if (r === 'admin') { go('admin'); return; }
-                if (getSess()) { setRole('student'); go('sky'); return; }
-                if (getStudent()) { setRole('student'); go('sky'); return; }
+                if (getSess()) { setRole('student'); MODEASK = 1; renderChoose(); return; }
+                if (getStudent()) { setRole('student'); MODEASK = 1; renderChoose(); return; }
                 go('signup');
             });
         });
@@ -5557,25 +5664,17 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     })();
     paint();
-    loadSubjects();
-    prefetchFirst();
+    if (offMode()) { offlineSubjects(); } else { loadSubjects(); prefetchFirst(); }
     setInterval(tick, 1000);
 })();
 </script>
 <script>
 (function () {
-    /* offline caching was removed. Drop any service worker and cache a visitor
-       may still have from an earlier version, so everyone sees the newest build. */
+    /* قشرة التطبيق بتتخزن عند المتصفح (service worker) عشان الموقع يفتح من غير نت،
+       والمحتوى نفسه بيتقرا من مخزن الأوفلاين (IndexedDB) مش من الشبكة. */
     try {
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function (rs) {
-                rs.forEach(function (r) { r.unregister(); });
-            }).catch(function () {});
-        }
-        if (window.caches && caches.keys) {
-            caches.keys().then(function (ks) {
-                ks.forEach(function (k) { caches.delete(k); });
-            }).catch(function () {});
+            navigator.serviceWorker.register('sw.js').catch(function () {});
         }
     } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
 })();
