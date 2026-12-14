@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.129';
+    var V = '2026-12-13.130';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -38,17 +38,17 @@
         APP = /[?&]tfapp=1/.test(location.search)
             || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
             || location.protocol === 'capacitor:' || location.protocol === 'file:';
-    } catch (e) {}
+    } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     window.__TF_APP = APP;
     /* كاش المحتوى القديم (بالاسم القديم) بيتشال أول ما نسخة جديدة تفتح */
     try {
         var keep = 'tf-c3:' + String(V || '') + ':';
         Object.keys(localStorage).forEach(function (k) {
             if (/^tf-c:|^tf-c2:/.test(k) || (/^tf-c3:/.test(k) && k.indexOf(keep) !== 0)) {
-                try { localStorage.removeItem(k); } catch (e) {}
+                try { localStorage.removeItem(k); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             }
         });
-    } catch (e) {}
+    } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     if (!APP) {
         var chkBuild = function () {
             try {
@@ -58,14 +58,14 @@
                         var nv = String((d && d.v) || '');
                         if (!nv || nv === V) return;
                         var flag = 'tf-upd:' + nv;
-                        try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (e) {}
+                        try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                         var q = 'b=' + encodeURIComponent(nv);
                         /* رابط جديد في كل مرة (بتوقيت) عشان كاش المتصفح مايخدمش صفحة قديمة تاني */
                         var u = location.pathname + '?' + q + '&r=' + Date.now() + (location.hash || '');
                         location.replace(u);
                     })
                     .catch(function () {});
-            } catch (e) {}
+            } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         };
         chkBuild();
         /* مش بنسيب الطالب على نسخة قديمة: فحص كل ٤ دقايق، وكل مرة يرجع للتطبيق */
@@ -76,8 +76,8 @@
         return;
     }
     var maint = '';
-    try { maint = localStorage.getItem('tf-maint') || ''; } catch (e) {}
-    try { if (localStorage.getItem('tf-adm')) maint = ''; } catch (e) {}
+    try { maint = localStorage.getItem('tf-maint') || ''; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+    try { if (localStorage.getItem('tf-adm')) maint = ''; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     if (maint === '1') {
         var MAINT = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
             + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
@@ -92,13 +92,13 @@
             + '.then(function(r){return r.json()}).then(function(d){if(d&&!d.maintenance){try{localStorage.removeItem("tf-maint")}catch(e){}location.reload()}})'
             + '.catch(function(){})}setInterval(chk,15000);setTimeout(chk,3000)})();<\/script></body></html>';
         document.documentElement.style.visibility = 'hidden';
-        setTimeout(function () { try { document.documentElement.style.visibility = ''; } catch (e) {} }, 4000);
+        setTimeout(function () { try { document.documentElement.style.visibility = ''; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }, 4000);
         document.addEventListener('DOMContentLoaded', function () {
             try {
                 document.open();
                 document.write(MAINT);
                 document.close();
-            } catch (e) {}
+            } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         });
         return;
     }
@@ -107,24 +107,24 @@
         if (raw) {
             var s = JSON.parse(raw);
             var base = V;
-            try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) {}
+            try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             if (s && s.html && s.v && s.v !== V && cmpV(s.v, base) >= 0) {
                 /* the stored copy replaces this document once parsing is done, so the
                    parser cannot append the old page after it; hidden meanwhile, with a
                    safety net that shows the bundled copy if the swap never happens. */
                 document.documentElement.style.visibility = 'hidden';
-                setTimeout(function () { try { document.documentElement.style.visibility = ''; } catch (e) {} }, 4000);
+                setTimeout(function () { try { document.documentElement.style.visibility = ''; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }, 4000);
                 document.addEventListener('DOMContentLoaded', function () {
-                    try { sessionStorage.setItem('tf-bundled', base); } catch (e) {}
+                    try { sessionStorage.setItem('tf-bundled', base); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                     try {
                         document.open();
                         document.write(s.html);
                         document.close();
-                    } catch (e) {}
+                    } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 });
             }
         }
-    } catch (e) {}
+    } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305060f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23C79A1B'/%3E%3C/svg%3E">
@@ -1148,7 +1148,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function openNote(s, part, route, idx) {
         var k = noteKey(s, part, route.kind, idx);
         var cur = '';
-        try { cur = localStorage.getItem(k) || ''; } catch (e) {}
+        try { cur = localStorage.getItem(k) || ''; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         var old = document.getElementById('noteBox');
         if (old) old.remove();
         var box = document.createElement('div');
@@ -1162,17 +1162,17 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         document.body.appendChild(box);
         var ta = document.getElementById('noteTxt');
         ta.value = cur;
-        try { ta.focus(); } catch (e) {}
+        try { ta.focus(); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         document.getElementById('noteSave').addEventListener('click', function () {
             try {
                 if (ta.value.trim()) localStorage.setItem(k, ta.value.trim());
                 else localStorage.removeItem(k);
-            } catch (e) {}
+            } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             box.remove();
             paint();
         });
         document.getElementById('noteDel').addEventListener('click', function () {
-            try { localStorage.removeItem(k); } catch (e) {}
+            try { localStorage.removeItem(k); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             box.remove();
             paint();
         });
@@ -1207,7 +1207,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var key = partId + '|' + kind + '|' + idx;
         if (list.indexOf(key) !== -1) return;
         list.push(key);
-        try { localStorage.setItem('tf-read:' + s.id, JSON.stringify(list)); } catch (e) {}
+        try { localStorage.setItem('tf-read:' + s.id, JSON.stringify(list)); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         pushSubject(s.id);
     }
 
@@ -1351,7 +1351,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     /* مفتاح الكاش مربوط برقم البيلد: أي بيلد جديد يتجاهل محتوى قديم متخزّن عند الطالب */
     function cacheKey(id) { return 'tf-c3:' + String(window.__TF_BUILD || '') + ':' + id; }
-    function saveCache(id, c) { try { localStorage.setItem(cacheKey(id), JSON.stringify(c)); } catch (e) {} }
+    function saveCache(id, c) { try { localStorage.setItem(cacheKey(id), JSON.stringify(c)); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }
     function readCache(id) { try { var v = localStorage.getItem(cacheKey(id)); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
     function hydrateCache() {
         Object.keys(TF_FILES).forEach(function (id) {
@@ -1371,7 +1371,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         };
         try {
             if (navigator.connection && navigator.connection.saveData) return;
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 6000 });
         else setTimeout(warm, 4000);
     }
@@ -1501,7 +1501,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function sMail(phone) { return phone + SB_MAIL; }
     function getSess() { try { return JSON.parse(localStorage.getItem('tf-sess') || 'null'); } catch (e) { return null; } }
     function setSess(v) {
-        try { if (v) localStorage.setItem('tf-sess', JSON.stringify(v)); else localStorage.removeItem('tf-sess'); } catch (e) {}
+        try { if (v) localStorage.setItem('tf-sess', JSON.stringify(v)); else localStorage.removeItem('tf-sess'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     }
 
     /* One request with a hard deadline. A WebView can leave a fetch pending for minutes when
@@ -1509,11 +1509,11 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function sbFetchOnce(url, opt, ms) {
         return new Promise(function (resolve, reject) {
             var done = false, ctrl = null;
-            try { ctrl = new AbortController(); } catch (e) {}
+            try { ctrl = new AbortController(); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             var to = setTimeout(function () {
                 if (done) return;
                 done = true;
-                try { if (ctrl) ctrl.abort(); } catch (e) {}
+                try { if (ctrl) ctrl.abort(); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 reject({ net: true, why: 'timeout' });
             }, ms || 15000);
             var o = { method: opt.method || 'GET', headers: opt.headers || {}, body: opt.body };
@@ -1534,7 +1534,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 var x = new XMLHttpRequest();
                 x.open(opt.method || 'GET', url, true);
                 var h = opt.headers || {};
-                Object.keys(h).forEach(function (k) { try { x.setRequestHeader(k, h[k]); } catch (e) {} });
+                Object.keys(h).forEach(function (k) { try { x.setRequestHeader(k, h[k]); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } });
                 x.timeout = ms || 15000;
                 x.onload = function () { resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, _text: x.responseText }); };
                 x.onerror = function () { reject({ net: true, why: 'xhr' }); };
@@ -1556,7 +1556,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         };
         function parse(r, text) {
             var j = null;
-            try { j = text ? JSON.parse(text) : null; } catch (e) {}
+            try { j = text ? JSON.parse(text) : null; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             return { ok: r.ok, status: r.status, data: j };
         }
         function viaFetch() {
@@ -1574,11 +1574,11 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     function collectSubject(id) {
         var read = [], mark = null, score = null;
-        try { read = JSON.parse(localStorage.getItem('tf-read:' + id) || '[]'); } catch (e) {}
-        try { mark = JSON.parse(localStorage.getItem('tf-mark:' + id) || 'null'); } catch (e) {}
-        try { score = JSON.parse(localStorage.getItem('tf-score:' + id) || 'null'); } catch (e) {}
+        try { read = JSON.parse(localStorage.getItem('tf-read:' + id) || '[]'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+        try { mark = JSON.parse(localStorage.getItem('tf-mark:' + id) || 'null'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+        try { score = JSON.parse(localStorage.getItem('tf-score:' + id) || 'null'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         var ans = null;
-        try { ans = JSON.parse(localStorage.getItem('tf-ans:' + id) || 'null'); } catch (e) {}
+        try { ans = JSON.parse(localStorage.getItem('tf-ans:' + id) || 'null'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         return { read: read, mark: mark, score: score, ans: ans };
     }
 
@@ -1587,7 +1587,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         try {
             if (d.read && d.read.length) {
                 var cur = [], set = {}, out = [];
-                try { cur = JSON.parse(localStorage.getItem('tf-read:' + id) || '[]'); } catch (e) {}
+                try { cur = JSON.parse(localStorage.getItem('tf-read:' + id) || '[]'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 var add = function (x) {
                     if (typeof x !== 'string' || !x) return;
                     if (set[x] === 1) return;
@@ -1599,14 +1599,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             }
             if (d.mark) {
                 var curM = null;
-                try { curM = JSON.parse(localStorage.getItem('tf-mark:' + id) || 'null'); } catch (e) {}
+                try { curM = JSON.parse(localStorage.getItem('tf-mark:' + id) || 'null'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 if (!curM || (d.mark.idx || 0) > (curM.idx || 0)) {
                     localStorage.setItem('tf-mark:' + id, JSON.stringify(d.mark));
                 }
             }
             if (d.ans) {
                 var curA = {};
-                try { curA = JSON.parse(localStorage.getItem('tf-ans:' + id) || '{}'); } catch (e) {}
+                try { curA = JSON.parse(localStorage.getItem('tf-ans:' + id) || '{}'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 for (var ka in d.ans) {
                     var nw = d.ans[ka], cu = curA[ka];
                     if (!cu || String(nw.at || '') > String(cu.at || '')) curA[ka] = nw;
@@ -1615,11 +1615,11 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             }
             if (d.score) {
                 var curS = {};
-                try { curS = JSON.parse(localStorage.getItem('tf-score:' + id) || '{}'); } catch (e) {}
+                try { curS = JSON.parse(localStorage.getItem('tf-score:' + id) || '{}'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 for (var k in d.score) curS[k] = Math.max(Number(curS[k]) || 0, Number(d.score[k]) || 0);
                 localStorage.setItem('tf-score:' + id, JSON.stringify(curS));
             }
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     }
 
     function pullProgress(sess) {
@@ -1682,7 +1682,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 }
                 setSess(sess);
                 setRole('student');
-                try { localStorage.setItem('tf-student', JSON.stringify({ name: name, phone: phone })); } catch (e) {}
+                try { localStorage.setItem('tf-student', JSON.stringify({ name: name, phone: phone })); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 return pullProgress(sess).then(function () { return { ok: true }; });
             });
         }).catch(function () { return { err: 'مفيش نت — جرّب تاني' }; });
@@ -1710,7 +1710,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     sess.phone = row.phone;
                     setSess(sess);
                     setRole('student');
-                    try { localStorage.setItem('tf-student', JSON.stringify({ name: row.name, phone: row.phone })); } catch (e) {}
+                    try { localStorage.setItem('tf-student', JSON.stringify({ name: row.name, phone: row.phone })); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                     return pullProgress(sess).then(function () { return { ok: true }; });
                 });
         }).catch(function () { return { err: 'مفيش نت — جرّب تاني' }; });
@@ -1718,7 +1718,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     /* ---------- who is using the app ---------- */
     function getRole() { try { return localStorage.getItem('tf-role') || ''; } catch (e) { return ''; } }
-    function setRole(r) { try { localStorage.setItem('tf-role', r); } catch (e) {} }
+    function setRole(r) { try { localStorage.setItem('tf-role', r); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }
     function getStudent() {
         try { return JSON.parse(localStorage.getItem('tf-student') || 'null'); } catch (e) { return null; }
     }
@@ -1832,7 +1832,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     }
 
     function getAdm() { try { return JSON.parse(localStorage.getItem('tf-adm') || 'null'); } catch (e) { return null; } }
-    function setAdm(v) { try { if (v) localStorage.setItem('tf-adm', JSON.stringify(v)); else localStorage.removeItem('tf-adm'); } catch (e) {} }
+    function setAdm(v) { try { if (v) localStorage.setItem('tf-adm', JSON.stringify(v)); else localStorage.removeItem('tf-adm'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }
 
     function sbAdminLogin(user, pass) {
         return sbCall('/auth/v1/token?grant_type=password', {
@@ -1879,6 +1879,10 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     ];
     function capHas(c) { if (MYROLE === 'owner') return true; return !!MYCAPS && MYCAPS.indexOf(c) >= 0; }
     function loadCaps(cb) {
+        /* زائر عادي من غير جلسة أدمن: مانبعتش الطلب أصلاً بدل ما نسجّل 401 */
+        var _adm = null;
+        try { _adm = getAdm(); } catch (e) {}
+        if (!_adm || !_adm.token) { MYCAPS = []; MYROLE = ''; if (cb) cb(); return; }
         admCall('/rest/v1/rpc/admin_my_caps', { method: 'POST', body: {} }).then(function (r) {
             var d = (r && r.data) || {};
             MYCAPS = (d && d.caps) || [];
@@ -1908,7 +1912,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             document.body.appendChild(a);
             a.click();
             a.remove();
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     }
 
     function genPass() {
@@ -1933,7 +1937,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             document.body.appendChild(a);
             a.click();
             a.remove();
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     }
 
     function admGlobalSearch(q) {
@@ -2456,7 +2460,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function logAct(action, detail) {
         try {
             admCall('/rest/v1/rpc/admin_log', { method: 'POST', body: { p_action: action, p_detail: detail || {} } }).catch(function () {});
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     }
 
     function admTheme() {
@@ -2470,7 +2474,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             ['royal', 'ملكي', '#5b21b6', '#c79a1b']
         ];
         var cur = 'default';
-        try { cur = localStorage.getItem('tf-theme') || 'default'; } catch (e) {}
+        try { cur = localStorage.getItem('tf-theme') || 'default'; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         box.innerHTML = '<p class="tf-sub">بيتغيّر عند كل الطلبة على طول.</p>'
             + list.map(function (t) {
                 return '<button type="button" class="ex-tile" data-th="' + t[0] + '" style="flex:1 1 44%;text-align:right;cursor:pointer;border:' + (cur === t[0] ? '1px solid #7b5cff' : '1px solid rgba(255,255,255,.1)') + '">'
@@ -3109,7 +3113,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     clearTimeout(tmr);
                     tmr = setTimeout(function () { ADMQ = qi.value; ADMPAGEU = 0; ADMFOCUS = 1; admUsers(); }, 450);
                 });
-                if (ADMFOCUS) { ADMFOCUS = 0; qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) {} }
+                if (ADMFOCUS) { ADMFOCUS = 0; qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }
             }
             var fs = document.getElementById('ad-filt');
             if (fs) fs.addEventListener('change', function () { ADMFILT = fs.value; ADMPAGEU = 0; admUsers(); });
@@ -3921,10 +3925,10 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var all = ['th-ocean', 'th-sunset', 'th-forest', 'th-royal'];
         all.forEach(function (c) { document.documentElement.classList.remove(c); });
         if (name && name !== 'default') document.documentElement.classList.add('th-' + name);
-        try { localStorage.setItem('tf-theme', name || 'default'); } catch (e) {}
+        try { localStorage.setItem('tf-theme', name || 'default'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     }
     function loadTheme() {
-        try { applyTheme(localStorage.getItem('tf-theme') || 'default'); } catch (e) {}
+        try { applyTheme(localStorage.getItem('tf-theme') || 'default'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         sbCall('/rest/v1/app_settings?select=value&key=eq.theme').then(function (r) {
             var row = ((r && r.data) || [])[0];
             var nm = row && row.value && row.value.name;
@@ -3986,7 +3990,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '</div>'
             + tabBar(SUBJECTS[0], 'account', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
         document.getElementById('switch').addEventListener('click', function () {
-            try { localStorage.removeItem('tf-role'); } catch (e) {}
+            try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             setSess(null);
             go('choose');
         });
@@ -4071,7 +4075,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '</div>'
             + tabBar(SUBJECTS[0], 'progress', total);
         document.getElementById('switch').addEventListener('click', function () {
-            try { localStorage.removeItem('tf-role'); } catch (e) {}
+            try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             setSess(null);
             go('choose');
         });
@@ -4140,7 +4144,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 var m = {};
                 (r.data || []).forEach(function (x) { m[x.subject_id] = !!x.allowed; });
                 SUBJ_LOCK = m;
-                try { localStorage.setItem('tf-lock', JSON.stringify(m)); } catch (e) {}
+                try { localStorage.setItem('tf-lock', JSON.stringify(m)); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 if ((location.hash || '').indexOf('sky') > -1 || !location.hash) paint();
             }).catch(function () {});
     }
@@ -4160,7 +4164,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         }).join('');
 
         var lastId = null;
-        try { lastId = localStorage.getItem('tf-mark-last'); } catch (e) {}
+        try { lastId = localStorage.getItem('tf-mark-last'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         var lastS = lastId ? subjectById(lastId) : null;
         var lastMark = lastS ? loadMark(lastS) : null;
         var skyResume = (lastS && lastMark)
@@ -4525,7 +4529,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         try {
             localStorage.setItem('tf-mark:' + s.id, JSON.stringify(m));
             localStorage.setItem('tf-mark-last', s.id);
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         pushSubject(s.id);
     }
 
@@ -4704,7 +4708,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 else if (t === 'account') go('account');
                 else if (t === 'night') {
                     var on = document.documentElement.classList.toggle('light');
-                    try { localStorage.setItem('tf-light', on ? '1' : '0'); } catch (e) {}
+                    try { localStorage.setItem('tf-light', on ? '1' : '0'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                     paint();
                 }
             });
@@ -4884,7 +4888,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return 'tf.a.' + s.id + '.' + ((exam && exam.id) ? exam.id : 'e') + '.' + ((q && q.id) ? q.id : ('q' + (i + 1)));
     }
     function loadAns(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-    function saveAns(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+    function saveAns(k, v) { try { localStorage.setItem(k, v); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }
 
     /* ---------- exams: data ---------- */
     var Q_TYPES = { essay: 'مقالي', mcq: 'اختر', truefalse: 'صح وغلط', fill: 'أكمل' };
@@ -5090,15 +5094,15 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function saveScore(s, examId, pct) {
         var m = scoreMap(s);
         m[examId] = Math.max(Number(m[examId]) || 0, pct);
-        try { localStorage.setItem('tf-score:' + s.id, JSON.stringify(m)); } catch (e) {}
+        try { localStorage.setItem('tf-score:' + s.id, JSON.stringify(m)); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         pushSubject(s.id);
     }
 
     function saveAnswers(s, exam, items, pct) {
         var m = {};
-        try { m = JSON.parse(localStorage.getItem('tf-ans:' + s.id) || '{}'); } catch (e) {}
+        try { m = JSON.parse(localStorage.getItem('tf-ans:' + s.id) || '{}'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         m[exam.id] = { at: new Date().toISOString(), title: exam.title || 'امتحان', pct: Number(pct) || 0, items: items || [] };
-        try { localStorage.setItem('tf-ans:' + s.id, JSON.stringify(m)); } catch (e) {}
+        try { localStorage.setItem('tf-ans:' + s.id, JSON.stringify(m)); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         pushSubject(s.id);
     }
 
@@ -5413,14 +5417,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 document.documentElement.classList.toggle('light', h2 >= 6 && h2 < 18);
             }, 600000);
         }
-    } catch (e) {}
+    } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     window.addEventListener('hashchange', function () {
         route = readRoute();
         navRecord(location.hash || '');
         try {
             var h = location.hash;
             if (h && h !== '#welcome' && h !== '#choose' && h !== '#signup' && h !== '#login') localStorage.setItem('tf-last-route', h);
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         paint();
     });
     /* Android hardware back: step back inside the app, exit only from the first screen. Needs @capacitor/app in the APK. */
@@ -5434,7 +5438,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 if (!root) { if (window.history.length > 1) window.history.back(); else go('sky'); return; }
                 if (P.exitApp) P.exitApp();
             });
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     })();
     /* ---- شريط التنقل: السابق / التالي ---- */
     var navStack = [], navIdx = -1, navQuiet = false;
@@ -5550,7 +5554,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var last = localStorage.getItem('tf-last-route');
             var role = localStorage.getItem('tf-role');
             if (last && role) { location.hash = last; return; }
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     })();
     paint();
     loadSubjects();
@@ -5573,7 +5577,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 ks.forEach(function (k) { caches.delete(k); });
             }).catch(function () {});
         }
-    } catch (e) {}
+    } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
 })();
 </script>
 
@@ -5588,12 +5592,12 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     function mk(tag, css, html) { var d = document.createElement(tag); d.style.cssText = css; if (html) d.innerHTML = html; return d; }
     function openExt(u) {
-        try { if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) { window.Capacitor.Plugins.Browser.open({ url: u }); return; } } catch (e) {}
-        try { window.open(u, '_blank'); } catch (e) {}
+        try { if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) { window.Capacitor.Plugins.Browser.open({ url: u }); return; } } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+        try { window.open(u, '_blank'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     }
     function showMaint() {
         if (isAdmin()) return;
-        try { localStorage.setItem('tf-maint', '1'); } catch (e) {}
+        try { localStorage.setItem('tf-maint', '1'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         if (box) return;
         box = mk('div', 'position:fixed;inset:0;z-index:2147483600;background:#05060f;color:#e8ecf8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif',
             '<div style="font-size:21px;font-weight:700">التطبيق متوقف مؤقتًا</div>'
@@ -5604,7 +5608,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         timer = setInterval(check, 60000);
     }
     function hideMaint() {
-        try { localStorage.removeItem('tf-maint'); } catch (e) {}
+        try { localStorage.removeItem('tf-maint'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         if (box) { box.remove(); box = null; }
         if (timer) { clearInterval(timer); timer = null; }
     }
@@ -5612,15 +5616,15 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         try {
             var s = JSON.parse(localStorage.getItem('tf-shell') || 'null');
             var base = V;
-            try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) {}
+            try { base = sessionStorage.getItem('tf-bundled') || V; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             if (s && s.html && s.v && s.v !== V && cmpV(s.v, base) >= 0) {
-                try { sessionStorage.setItem('tf-bundled', base); } catch (e) {}
+                try { sessionStorage.setItem('tf-bundled', base); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 document.open();
                 document.write(s.html);
                 document.close();
                 return true;
             }
-        } catch (e) {}
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         return false;
     }
     function pill(text, onclick) {
@@ -5646,7 +5650,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             .catch(function () {});
     }
     function isAdmin() {
-        try { if (/[?&]tfdev=1/.test(location.search)) return true; } catch (e) {}
+        try { if (/[?&]tfdev=1/.test(location.search)) return true; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         try { return !!localStorage.getItem('tf-adm'); } catch (e) { return false; }
     }
     function onAdminRoute() {
@@ -5672,7 +5676,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 var nv = String((d && d.v) || '');
                 if (!nv || nv === V) return;
                 var st = null;
-                try { st = JSON.parse(localStorage.getItem('tf-shell') || 'null'); } catch (e) {}
+                try { st = JSON.parse(localStorage.getItem('tf-shell') || 'null'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
                 if (st && st.v === nv) {
                     pill('فيه تحديث جديد — دوس يشتغل حالًا', function () { applyStored(); });
                 } else {
