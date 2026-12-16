@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.136';
+    var V = '2026-12-13.137';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -5128,7 +5128,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return list;
     }
 
+    var CT_ALIAS = { explain: 'explanation', detailed: 'detailed_summary', quick: 'quick_summary' };
     function examForPart(c, partNo, contentType) {
+        contentType = CT_ALIAS[contentType] || contentType;
         var exact = null, list = [];
         allSubjectExams(c).forEach(function (e) {
             if (e.kind !== 'part' || e.part !== partNo) return;
