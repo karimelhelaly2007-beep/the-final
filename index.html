@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.138';
+    var V = '2026-12-13.139';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -4727,7 +4727,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var fs = 15;
 
         document.getElementById('goexam').addEventListener('click', function () {
-            go(s.id + '/partexam/' + (route.part + 1) + '/' + sec.field);
+            go(s.id + '/partexam/' + (route.part + 1) + '/' + route.kind);
         });
         if (nextPart) {
             document.getElementById('nextpart').addEventListener('click', function () {
@@ -5010,7 +5010,6 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     /* ---------- exams: data ---------- */
     var Q_TYPES = { essay: 'مقالي', mcq: 'اختر', truefalse: 'صح وغلط', fill: 'أكمل' };
     var CT_ROUTE = { explanation: 'explain', detailed_summary: 'detailed', quick_summary: 'quick' };
-    var CT_REV = { explain: 'explanation', detailed: 'detailed_summary', quick: 'quick_summary' };
 
     function qType(q) {
         var t = (q && q.type) ? String(q.type) : 'essay';
@@ -5419,8 +5418,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         if (kind === 'partexam') {
             var pp = parseInt(seg[2], 10);
             if (isNaN(pp) || pp < 1) pp = 1;
-            var ct = seg[3] || 'explanation';
-            if (!SECTIONS[CT_REV[ct] || '']) ct = 'explanation';
+            var ct = seg[3] || 'explain';
+            if (!SECTIONS[ct]) ct = 'explain';
             return { name: 'partexam', id: s.id, part: pp - 1, ctype: ct };
         }
         if (!SECTIONS[kind] && kind !== 'exam') return { name: 'subject', id: s.id };
@@ -5484,7 +5483,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             }
             else if (route.name === 'partexam') {
                 renderExamPage(s, examForPart(contentOf(s.id), route.part + 1, route.ctype), {
-                    back: s.id + '/' + (CT_ROUTE[route.ctype] || 'explain') + '/' + (route.part + 1),
+                    back: s.id + '/' + (SECTIONS[route.ctype] ? route.ctype : 'explain') + '/' + (route.part + 1),
                     tab: 'sky'
                 });
             }
