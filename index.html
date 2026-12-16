@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.137';
+    var V = '2026-12-13.138';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -5010,6 +5010,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     /* ---------- exams: data ---------- */
     var Q_TYPES = { essay: 'مقالي', mcq: 'اختر', truefalse: 'صح وغلط', fill: 'أكمل' };
     var CT_ROUTE = { explanation: 'explain', detailed_summary: 'detailed', quick_summary: 'quick' };
+    var CT_REV = { explain: 'explanation', detailed: 'detailed_summary', quick: 'quick_summary' };
 
     function qType(q) {
         var t = (q && q.type) ? String(q.type) : 'essay';
@@ -5419,7 +5420,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var pp = parseInt(seg[2], 10);
             if (isNaN(pp) || pp < 1) pp = 1;
             var ct = seg[3] || 'explanation';
-            if (!SECTIONS[CT_ROUTE[ct] || '']) ct = 'explanation';
+            if (!SECTIONS[CT_REV[ct] || '']) ct = 'explanation';
             return { name: 'partexam', id: s.id, part: pp - 1, ctype: ct };
         }
         if (!SECTIONS[kind] && kind !== 'exam') return { name: 'subject', id: s.id };
