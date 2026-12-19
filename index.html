@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.141';
+    var V = '2026-12-13.142';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1326,7 +1326,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     var TF_FILES = {
         'arabic-1': ['arabic-1.js?v=2026121901', 'arabic-1-b.js?v=2026121901', 'arabic-1-c.js?v=2026121901'],
-        'arab-thought': ['fikr-arabi.js?v=2026121327', 'fikr-arabi-b.js?v=2026121327', 'fikr-arabi-c.js?v=2026121327', 'fikr-arabi-d.js?v=2026121327', 'fikr-arabi-e.js?v=2026121327'],
+        'arab-thought': ['fikr-arabi.js?v=2026121905', 'fikr-arabi-b.js?v=2026121905', 'fikr-arabi-c.js?v=2026121905', 'fikr-arabi-d.js?v=2026121905', 'fikr-arabi-e.js?v=2026121905'],
         'sociology-intro': ['sociology-intro.js?v=2026121328', 'sociology-intro-b.js?v=2026121328', 'sociology-intro-c.js?v=2026121328', 'sociology-intro-d.js?v=2026121328', 'sociology-intro-e.js?v=2026121328'],
         'social-psych': ['social-psychology.js?v=2026-12-1326', 'social-psychology-b.js?v=2026-12-1326', 'social-psychology-c.js?v=2026-12-1326', 'social-psychology-d.js?v=2026-12-1326', 'social-psychology-e.js?v=2026-12-1326', 'social-psychology-f.js?v=2026-12-1326'],
         'anthropology': ['anthropology.js?v=2026121329', 'anthropology-b.js?v=2026121329', 'anthropology-c.js?v=2026121329', 'anthropology-d.js?v=2026121329', 'anthropology-e.js?v=2026121329', 'anthropology-f.js?v=2026121329', 'anthropology-g.js?v=2026121329'],
@@ -5095,6 +5095,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         if (!qs.length) return null;
         var kind = e.kind || (fb && fb.kind) || 'part';
         if (kind === 'exam' || kind === 'part_exam') kind = 'part';
+        var ctExplicit = !!(e.content_type || (fb && fb.content_type));
         var ct = e.content_type || (fb && fb.content_type) || (kind === 'final' ? 'final' : 'explanation');
         if (ct === 'part_exam') ct = 'any';
         var part = 0;
@@ -5108,6 +5109,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             id: e.id || (kind + '-' + ct + '-' + part),
             kind: kind,
             content_type: ct,
+            ct_explicit: ctExplicit,
             part: part,
             title: e.title || '',
             questions: qs
@@ -5119,7 +5121,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         ((c && c.parts) || []).forEach(function (p, i) {
             var arr = p.exams || (p.exam ? [p.exam] : []);
             arr.forEach(function (e, j) {
-                var n = normExam(e, { kind: 'part', content_type: 'explanation', part: i + 1 });
+                var n = normExam(e, { kind: 'part', part: i + 1 });
                 if (!n) return;
                 if (!n.title) n.title = 'امتحان ' + (p.title || partLabel(i));
                 if (!e.id) n.id = 'legacy-' + (i + 1) + '-' + j;
@@ -5150,21 +5152,46 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     }
 
     var CT_ALIAS = { explain: 'explanation', detailed: 'detailed_summary', quick: 'quick_summary' };
+    var CT_WORDS = {
+        explanation: ['الشرح'],
+        detailed_summary: ['الملخص المفصل'],
+        quick_summary: ['الملخص السريع']
+    };
     function examForPart(c, partNo, contentType) {
         contentType = CT_ALIAS[contentType] || contentType;
         var exact = null, list = [];
         allSubjectExams(c).forEach(function (e) {
             if (e.kind !== 'part' || e.part !== partNo) return;
-            if (e.content_type === contentType) exact = e;
+            if (e.content_type === contentType && e.ct_explicit !== false) exact = e;
             list.push(e);
         });
         if (exact) return exact;
-        /* ملفات بتحط امتحان الجزء كوحدة واحدة (part_exam) من غير ربط بقسم:
-           بنرتّبها زي ما هي (شرح / ملخص مفصل / ملخص سريع). */
-        var order = ['explanation', 'detailed_summary', 'quick_summary'];
-        var idx = order.indexOf(contentType);
-        if (idx < 0) idx = 0;
-        return list[idx] || list[0] || null;
+        /* بعض الملفات (وبعض صفوف الداتا) بتحط امتحان الجزء من غير content_type،
+           فبنطابق على عنوان الامتحان قبل ما نرجع لأول واحد في القايمة. */
+        var words = CT_WORDS[contentType] || [];
+        var byTitle = null;
+        list.forEach(function (e) {
+            if (byTitle) return;
+            var t = String(e.title || '');
+            for (var i = 0; i < words.length; i++) {
+                if (t.indexOf(words[i]) >= 0) { byTitle = e; return; }
+            }
+        });
+        if (byTitle) return byTitle;
+        /* ملف فيه امتحان واحد للجزء: هو ده، مهما كان نوعه. */
+        if (list.length === 1) return list[0];
+        /* ملفات بتحط امتحانات الجزء كوحدة واحدة من غير ربط بقسم (part_exam):
+           دي بتترتّب زي ما هي — الأول للشرح، التاني للملخص المفصل، التالت للسريع. */
+        var allGeneric = list.every(function (e) { return e.content_type === 'part_exam' || e.content_type === 'any'; });
+        if (allGeneric) {
+            var order = ['explanation', 'detailed_summary', 'quick_summary'];
+            var idx = order.indexOf(contentType);
+            if (idx < 0) idx = 0;
+            return list[idx] || list[0] || null;
+        }
+        /* مش بنرجّع امتحان نوع تاني بدل النوع المطلوب: الطالب لازم يشوف إن
+           امتحان القسم ده مش موجود، مش يتحاسب على مادة تانية. */
+        return null;
     }
 
     function finalExamsOf(c) {
