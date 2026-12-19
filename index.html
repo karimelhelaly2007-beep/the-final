@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.146';
+    var V = '2026-12-13.147';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1472,7 +1472,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         'arabic-1': ['arabic-1.js?v=2026121901', 'arabic-1-b.js?v=2026121901', 'arabic-1-c.js?v=2026121901'],
         'arab-thought': ['fikr-arabi.js?v=2026121905', 'fikr-arabi-b.js?v=2026121905', 'fikr-arabi-c.js?v=2026121905', 'fikr-arabi-d.js?v=2026121905', 'fikr-arabi-e.js?v=2026121905'],
         'sociology-intro': ['sociology-intro.js?v=2026121328', 'sociology-intro-b.js?v=2026121328', 'sociology-intro-c.js?v=2026121328', 'sociology-intro-d.js?v=2026121328', 'sociology-intro-e.js?v=2026121328'],
-        'social-psych': ['social-psychology.js?v=2026-12-1326', 'social-psychology-b.js?v=2026-12-1326', 'social-psychology-c.js?v=2026-12-1326', 'social-psychology-d.js?v=2026-12-1326', 'social-psychology-e.js?v=2026-12-1326', 'social-psychology-f.js?v=2026-12-1326'],
+        'social-psych': ['social-psychology.js?v=2026121906', 'social-psychology-b.js?v=2026121906', 'social-psychology-c.js?v=2026121906', 'social-psychology-d.js?v=2026121906', 'social-psychology-e.js?v=2026121906', 'social-psychology-f.js?v=2026121906'],
         'anthropology': ['anthropology.js?v=2026121329', 'anthropology-b.js?v=2026121329', 'anthropology-c.js?v=2026121329', 'anthropology-d.js?v=2026121329', 'anthropology-e.js?v=2026121329', 'anthropology-f.js?v=2026121329', 'anthropology-g.js?v=2026121329'],
         'politics': ['politics.js?v=2026121331', 'politics-b.js?v=2026121331', 'politics-c.js?v=2026121331', 'politics-d.js?v=2026121331', 'politics-e.js?v=2026121331', 'politics-f.js?v=2026121331', 'politics-g.js?v=2026121331', 'politics-h.js?v=2026121331', 'politics-i.js?v=2026121331', 'politics-j.js?v=2026121331'],
         'social-work': ['social-work.js?v=2026121333', 'social-work-b.js?v=2026121333', 'social-work-c.js?v=2026121333', 'social-work-d.js?v=2026121333', 'social-work-e.js?v=2026121333', 'social-work-f.js?v=2026121333', 'social-work-g.js?v=2026121333', 'social-work-h.js?v=2026121333', 'social-work-i.js?v=2026121333'],
@@ -4218,59 +4218,24 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         }).catch(function () {});
     }
 
+    /* شاشة الأكونت: بيانات الدخول + التقدير + الترتيب بس.
+       مفيش أي مادة ولا تقدم مواد هنا — ده كله في تبويب «التقدم». */
     function renderAccount() {
-        var missing = SUBJECTS.filter(function (x) { return !contentOf(x.id); });
-        if (missing.length) {
-            view.innerHTML = '';
-            Promise.all(missing.map(function (x) { return loadContent(x.id).catch(function () {}); }))
-                .then(function () { paint(); });
-            return;
-        }
-        var st = getStudent() || (getSess() ? { name: (getSess().name || ''), phone: (getSess().phone || '') } : null);
-        var a = accountStats();
-        var who = st ? (esc(st.name || '') + (st.phone ? ' · ' + esc(st.phone) : '')) : 'زائر';
-        var weak = a.subjects.filter(function (x) { return x.opened && x.pct < 60; }).sort(function (p, q) { return p.pct - q.pct; }).slice(0, 3);
-        var untouched = a.subjects.filter(function (x) { return !x.opened; })
-            .sort(function (p, q) { return new Date(p.start).getTime() - new Date(q.start).getTime(); }).slice(0, 4);
-        var row = function (x, tag) {
-            return '<li class="tf-pg-row">'
-                + '<span class="tf-pg-dot" style="background:radial-gradient(circle at 32% 26%,' + x.s.from + ' 0%,' + x.s.mid + ' 55%,' + x.s.to + ' 100%)"></span>'
-                + '<span class="tf-pg-tx"><b>' + esc(x.s.name) + '</b>'
-                + '<span class="tf-pg-bar"><i style="width:' + Math.max(2, x.pct) + '%;background:' + x.s.mid + '"></i></span>'
-                + (tag ? '<span>' + tag + '</span>' : '') + '</span>'
-                + '<span class="tf-pg-num">' + pctText(x.pct) + '</span></li>';
-        };
-        var tiles = ''
-            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.partsRead) + ' من ' + numOrWord(a.partsAll) + '</b><span>جزء ذاكرته</span></div>'
-            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.partsExam) + '</b><span>جزء امتحنت عليه</span></div>'
-            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.finalsDone) + ' من ' + numOrWord(a.finalsTotal) + '</b><span>امتحان فاينل خلصته</span></div>'
-            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.done100) + '</b><span>مادة خلصتها ١٠٠٪</span></div>'
-            + '<div class="ex-tile" style="flex:1 1 42%"><b class="sm">' + numOrWord(a.pagesLeft) + '</b><span>صفحة باقية</span></div>'
-        var weakHTML = weak.length
-            ? '<h2 class="tf-ex-sub">مواد محتاجة شغل<span>دي اللي نسبتك فيها أقل</span></h2><ul class="tf-pg-list">'
-              + weak.map(function (x) { return row(x, 'باقي ' + numOrWord(Math.max(0, x.pages - x.readN)) + ' صفحة'); }).join('') + '</ul>'
-            : '<p class="tf-note">مفيش مادة مقصر فيها — كمّل كده.</p>';
-        var unHTML = untouched.length
-            ? '<h2 class="tf-ex-sub">مواد ما فتحتهاش<span>مرتبة بالأقرب للامتحان</span></h2><ul class="tf-pg-list">'
-              + untouched.map(function (x) {
-                    var d = Math.max(0, parts(new Date(x.start).getTime(), Date.now()).days);
-                    return row(x, 'فاضل ' + numOrWord(d) + ' يوم');
-                }).join('') + '</ul>'
-            : '';
+        var sess = getSess();
+        var st = getStudent() || (sess ? { name: (sess.name || ''), phone: (sess.phone || '') } : null);
         view.innerHTML = '<div class="tf-prog">'
             + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small" dir="ltr">Account</h1></header>'
             + '<div class="ac-card">'
             + '<div class="ac-row"><span>الاسم</span><b>' + (st ? esc(st.name || '') : 'زائر') + '</b></div>'
             + '<div class="ac-row"><span>الموبايل</span><b dir="ltr">' + (st && st.phone ? esc(st.phone) : '—') + '</b></div>'
-            + '<div class="ac-row"><span>القسم</span><b>علم الاجتماع</b></div>'
             + '<div class="ac-row" id="ac-since-row" style="display:none"><span>تاريخ التسجيل</span><b id="ac-since"></b></div>'
+            + '<div class="ac-row"><span>حالتك</span><b id="ac-standing">—</b></div>'
+            + '<div class="ac-row"><span>ترتيبك</span><b id="ac-rank">—</b></div>'
             + '</div>'
-            + '<div class="ex-tiles" style="flex-wrap:wrap">' + tiles + '</div>'
-            + weakHTML + unHTML
             + (window.__TF_APP ? '' : '<a class="tf-dl" href="https://github.com/karimelhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
-            + tabBar(SUBJECTS[0], 'account', null, partsLine(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+            + tabBar(SUBJECTS[0], 'account');
         document.getElementById('switch').addEventListener('click', function () {
             try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             setSess(null);
@@ -4279,9 +4244,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         (function mountSince() {
             var el = document.getElementById('ac-since');
             var rowEl = document.getElementById('ac-since-row');
-            var sess = getSess();
-            if (!el || !rowEl || !sess || !sess.token || !sess.uid) return;
-            sbCall('/rest/v1/students?select=created_at&id=eq.' + encodeURIComponent(sess.uid), { token: sess.token }).then(function (r) {
+            var ses = getSess();
+            if (!el || !rowEl || !ses || !ses.token || !ses.uid) return;
+            sbCall('/rest/v1/students?select=created_at&id=eq.' + encodeURIComponent(ses.uid), { token: ses.token }).then(function (r) {
                 var row = ((r && r.data) || [])[0];
                 if (!row || !row.created_at) return;
                 var d = new Date(row.created_at);
@@ -4289,7 +4254,26 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 rowEl.style.display = '';
             }).catch(function () {});
         })();
-
+        (function mountStanding() {
+            var standEl = document.getElementById('ac-standing');
+            var rankEl = document.getElementById('ac-rank');
+            if (!standEl || !rankEl) return;
+            var ses = getSess();
+            sbCall('/rest/v1/rpc/leaderboard', { method: 'POST', token: ses && ses.token, body: { limit_n: 500 } }).then(function (r) {
+                var list = (r && r.data) || [];
+                if (!list.length) { standEl.textContent = 'لسه مفيش امتحانات'; rankEl.textContent = '—'; return; }
+                var idx = -1;
+                for (var i = 0; i < list.length; i++) if (list[i].me) { idx = i; break; }
+                var sc = idx >= 0 ? (Number(list[idx].score) || 0) : null;
+                if (sc === null) { standEl.textContent = 'لسه مفيش امتحانات'; rankEl.textContent = '—'; return; }
+                var label = sc >= 85 ? 'ممتاز' : (sc >= 70 ? 'جيد جدًا' : (sc >= 50 ? 'جيد' : 'محتاج شغل'));
+                standEl.textContent = label + ' · متوسط ' + pctText(Math.round(sc));
+                rankEl.textContent = 'المركز ' + numOrWord(idx + 1) + ' من ' + numOrWord(list.length);
+            }).catch(function () {
+                standEl.textContent = 'مش قادر أجيب التقدير دلوقتي';
+                rankEl.textContent = '—';
+            });
+        })();
         wireTab(SUBJECTS[0]);
     }
 
