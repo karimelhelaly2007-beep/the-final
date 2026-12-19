@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.145';
+    var V = '2026-12-13.146';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -4341,9 +4341,11 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var c = contentOf(s.id);
             var done = 0, total = 0;
             PART_SECTIONS.forEach(function (pair) { var r = sectionParts(s, c, pair[0]); done += r.done; total += r.total; });
+            var loaded = total > 0;
             return '<button type="button" class="tf-pg-tile" data-psub="' + esc(s.id) + '">'
                 + '<span class="tf-pg-ico" style="background:radial-gradient(circle at 32% 26%,' + s.from + ' 0%,' + s.mid + ' 55%,' + s.to + ' 100%)">'
-                + '<b>' + numOrWord(done) + '</b><i>من ' + numOrWord(total) + '</i></span>'
+                + (loaded ? '<b>' + numOrWord(done) + '</b><i> من ' + numOrWord(total) + '</i>' : '<b>·</b><i> لسه </i>')
+                + '</span>'
                 + '<span class="tf-pg-tname">' + esc(s.name) + '</span>'
                 + '</button>';
         }).join('');
@@ -4358,6 +4360,12 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         Array.prototype.forEach.call(view.querySelectorAll('[data-psub]'), function (b) {
             b.addEventListener('click', function () { go('progress/' + b.getAttribute('data-psub')); });
         });
+        /* محتوى المواد بيتحمّل عند الطلب، فبنكمّل اللي ناقص ونعيد الرسم لما يوصل */
+        var missing = SUBJECTS.filter(function (s) { return !contentOf(s.id); });
+        if (missing.length) {
+            Promise.all(missing.map(function (s) { return loadContent(s.id).catch(function () {}); }))
+                .then(function () { if (route.name === 'progress') paint(); });
+        }
         document.getElementById('switch').addEventListener('click', function () {
             try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             setSess(null);
@@ -4369,6 +4377,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     /* شاشة مادة واحدة: أجزاء خلصت/فاضلة + امتحانات اتعدت، وكل قسم لوحده */
     function renderProgSub(s) {
         var c = contentOf(s.id);
+        if (!c) {
+            loadContent(s.id).then(function () { if (route.name === 'progsub') paint(); }).catch(function () {});
+        }
         var sc = scoreMap(s);
         var examIds = [];
         if (c && c.parts) c.parts.forEach(function (p) { (p.exams || []).forEach(function (e) { examIds.push(e.id); }); });
