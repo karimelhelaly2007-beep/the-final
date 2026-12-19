@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.143';
+    var V = '2026-12-13.144';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1256,6 +1256,60 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var set = readSet(s), n = 0;
         for (var i = 0; i < pages; i++) if (set.indexOf(partId + '|' + kind + '|' + i) !== -1) n++;
         return n;
+    }
+    /* ---------- التقدم بالأجزاء ----------
+       مفيش عدّ للصفحات: مينفعش نعرف حد قرأ صفحة ولا لأ.
+       الجزء بيتحسب خلص لما الطالب يقول خلصته، ويكون جايب ٥٠٪ أو أكتر في امتحان
+       الجزء بتاع نفس القسم. وكل قسم (شرح / مفصل / سريع) بيتحسب لوحده. */
+    var PART_KIND = { explanation: 'explain', detailed_summary: 'detailed', quick_summary: 'quick' };
+    var PART_SECTIONS = [['explanation', 'الشرح'], ['detailed_summary', 'الملخص المفصل'], ['quick_summary', 'الملخص السريع']];
+    var PASS_PCT = 50;
+    function doneMap(s) {
+        try { return JSON.parse(localStorage.getItem('tf-done:' + s.id) || '{}'); } catch (e) { return {}; }
+    }
+    function setPartDone(s, kind, partId, on) {
+        var m = doneMap(s);
+        m[kind] = m[kind] || {};
+        if (on) m[kind][partId] = 1; else delete m[kind][partId];
+        try { localStorage.setItem('tf-done:' + s.id, JSON.stringify(m)); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+        pushSubject(s.id);
+    }
+    function partSaidDone(s, kind, partId) {
+        var m = doneMap(s);
+        return !!(m[kind] && m[kind][partId]);
+    }
+    function partExamScore(s, c, field, partIdx) {
+        var e = examForPart(c, partIdx + 1, field);
+        if (!e) return null;
+        return Number(scoreMap(s)[e.id]) || 0;
+    }
+    function partIsDone(s, c, field, partIdx) {
+        var p = c && c.parts && c.parts[partIdx];
+        if (!p) return false;
+        var kind = PART_KIND[field] || 'explain';
+        if (!partSaidDone(s, kind, p.id)) return false;
+        var sc = partExamScore(s, c, field, partIdx);
+        if (sc === null) return true;   /* القسم ده مفيهوش امتحان للجزء → تأكيد الطالب كفاية */
+        return sc >= PASS_PCT;
+    }
+    function sectionParts(s, c, field) {
+        var total = 0, done = 0;
+        ((c && c.parts) || []).forEach(function (p, i) {
+            if (!((p[field] || {}).pages || []).length) return;
+            total++;
+            if (partIsDone(s, c, field, i)) done++;
+        });
+        return { done: done, total: total };
+    }
+    function partsLine(s, c) {
+        return PART_SECTIONS.map(function (pair) {
+            var r = sectionParts(s, c, pair[0]);
+            return pair[1] + ': ' + numOrWord(r.done) + ' من ' + numOrWord(r.total);
+        }).join(' · ');
+    }
+    function sectionPartsShort(s, c, field) {
+        var r = sectionParts(s, c, field);
+        return numOrWord(r.done) + ' من ' + numOrWord(r.total);
     }
     function sectionPct(s, c, field) {
         var sh = sectionShares(c, field);
@@ -4199,7 +4253,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + (window.__TF_APP ? '' : '<a class="tf-dl" href="https://github.com/karimelhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
-            + tabBar(SUBJECTS[0], 'account', null, tripleText(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+            + tabBar(SUBJECTS[0], 'account', null, partsLine(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
         document.getElementById('switch').addEventListener('click', function () {
             try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             setSess(null);
@@ -4254,7 +4308,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<div class="ex-tiles"><div class="ex-tile"><b class="sm">خلصت ' + doneWord(doneAll) + ' من ' + numOrWord(total) + '</b><span>امتحانات نهائية</span></div></div>'
             + blocks
             + '</div>'
-            + tabBar(SUBJECTS[0], 'exam', null, tripleText(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+            + tabBar(SUBJECTS[0], 'exam', null, partsLine(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
         document.getElementById('back').addEventListener('click', function () { go('sky'); });
         Array.prototype.forEach.call(view.querySelectorAll('[data-go2]'), function (btn) {
             btn.addEventListener('click', function () { go(btn.getAttribute('data-go2')); });
@@ -4265,34 +4319,39 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function renderProgress() {
         var sess = getSess();
         var st = getStudent() || (sess ? { name: sess.name, phone: sess.phone } : null);
-        var SEC_LABELS = [['explanation', 'الشرح'], ['detailed_summary', 'الملخص المفصل'], ['quick_summary', 'الملخص السريع']];
         var rows = SUBJECTS.map(function (s) {
             var c = contentOf(s.id);
-            var secs = SEC_LABELS.map(function (pair) {
-                var v = sectionPct(s, c, pair[0]);
+            var secs = PART_SECTIONS.map(function (pair) {
+                var r = sectionParts(s, c, pair[0]);
+                var w = r.total ? Math.round((r.done / r.total) * 100) : 0;
                 return '<span class="tf-pg-sub"><em>' + pair[1] + '</em>'
-                    + '<span class="tf-pg-bar"><i style="width:' + Math.max(1, v) + '%;background:' + s.mid + '"></i></span>'
-                    + '<b>' + pctText(v) + '</b></span>';
+                    + '<span class="tf-pg-bar"><i style="width:' + Math.max(1, w) + '%;background:' + s.mid + '"></i></span>'
+                    + '<b>' + numOrWord(r.done) + ' من ' + numOrWord(r.total) + '</b></span>';
             }).join('');
             return '<li class="tf-pg-row">'
                 + '<span class="tf-pg-dot" style="background:radial-gradient(circle at 32% 26%,' + s.from + ' 0%,' + s.mid + ' 55%,' + s.to + ' 100%)"></span>'
                 + '<span class="tf-pg-tx"><b>' + esc(s.name) + '</b>' + secs + '</span></li>';
         }).join('');
-        var totals = SEC_LABELS.map(function (pair) {
-            var all = SUBJECTS.map(function (s) { return sectionPct(s, contentOf(s.id), pair[0]); });
-            return { label: pair[1], v: all.length ? Math.round(all.reduce(function (a, b) { return a + b; }, 0) / all.length) : 0 };
+        var subjWithDone = SUBJECTS.filter(function (s) {
+            var c = contentOf(s.id);
+            return PART_SECTIONS.some(function (pair) { return sectionParts(s, c, pair[0]).done > 0; });
+        }).length;
+        var totalDone = 0, totalParts = 0;
+        SUBJECTS.forEach(function (s) {
+            var c = contentOf(s.id);
+            PART_SECTIONS.forEach(function (pair) { var r = sectionParts(s, c, pair[0]); totalDone += r.done; totalParts += r.total; });
         });
-        var totalLabel = totals.map(function (t) { return t.label + ' ' + pctText(t.v); }).join(' · ');
+        var totalLabel = 'خلّص ' + numOrWord(totalDone) + ' جزء من ' + numOrWord(totalParts) + ' · ' + numOrWord(subjWithDone) + ' من ' + numOrWord(SUBJECTS.length) + ' مواد فيها أجزاء خلصت';
         var who = st ? (esc(st.name) + ' · ' + esc(st.phone)) : 'زائر';
         view.innerHTML = '<div class="tf-prog">'
             + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">التقدم</h1>'
             + '<p>' + who + '</p></header>'
-            + '<div class="tf-pg-total"><b>' + esc(totalLabel) + '</b><span>من كل المواد · كل قسم لوحده</span></div>'
+            + '<div class="tf-pg-total"><b>' + esc(totalLabel) + '</b><span>الأجزاء اللي خلصت · كل قسم لوحده</span></div>'
             + '<ul class="tf-pg-list">' + rows + '</ul>'
             + '<div id="pbBox"></div>'
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
-            + tabBar(SUBJECTS[0], 'progress', null, tripleText(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+            + tabBar(SUBJECTS[0], 'progress', null, partsLine(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
         document.getElementById('switch').addEventListener('click', function () {
             try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             setSess(null);
@@ -4400,7 +4459,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<ul class="tf-flow">' + rows + '</ul>'
             + '<p class="tf-note">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
             + '</div>'
-            + tabBar(SUBJECTS[0], 'sky', null, tripleText(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+            + tabBar(SUBJECTS[0], 'sky', null, partsLine(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
 
         Array.prototype.forEach.call(view.querySelectorAll('.tf-row-btn'), function (btn) {
             btn.addEventListener('click', function () {
@@ -4477,7 +4536,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<p class="tf-note">' + note + '</p>'
             + '<div id="sn-box"></div>'
             + '</div>'
-            + tabBar(s, 'progress', null, tripleText(s, c));
+            + tabBar(s, 'progress', null, partsLine(s, c));
 
         accent(view.firstChild, s.mid);
         document.getElementById('back').addEventListener('click', function () { go('sky'); });
@@ -4781,7 +4840,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         if (!pages.length) {
             view.innerHTML = head + '<div class="rd-card"><div class="rd-card-in"><p class="rd-p">'
                 + (allPages.length ? 'مفيش صفحات بالدرجة دي في الجزء ده.' : 'الصفحات دي لسه مجتش.')
-                + '</p></div></div></div>' + tabBar(s, 'sky', pct);
+                + '</p></div></div></div>' + tabBar(s, 'sky', null, sectionPartsShort(s, c, sec.field));
             document.getElementById('back').addEventListener('click', function () { go(s.id); });
             wireChips(s, route.kind);
             wireFilters();
@@ -4805,20 +4864,22 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
         view.innerHTML = head
             + '<div class="rd-card" id="sheet">' + body + '</div>'
-            + '<div class="rd-end">'
-            + '<div class="rd-end-t">خلصت ' + esc(partTitle) + '</div>'
-            + '<div class="rd-end-p" id="endpct">خلصت ' + pctText(partPct(s, c, sec.field, route.part)) + ' من «' + sec.title + '»</div>'
-            + '<div class="rd-end-s">' + (partExam
-                ? ('امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط')
-                : 'امتحان الجزء ده لسه مجاش.') + '</div>'
-            + '<button type="button" class="rd-end-b" id="goexam"' + (partExam ? '' : ' disabled') + '>امتحن على الجزء ده</button>'
+            + '<div class="rd-end" id="endbox">'
+            + '<div class="rd-end-t">خلصت ' + esc(partTitle || 'الجزء ده') + '؟</div>'
+            + '<div class="rd-end-p" id="endpct">' + esc(sec.title) + ': ' + sectionPartsShort(s, c, sec.field) + ' جزء خلص</div>'
+            + '<div id="endAsk">'
+            + '<div class="rd-end-s">لو خلصته هنقولك امتحن عليه؛ والجزء بيتحسب خلص لما تجيب ٥٠٪ أو أكتر في امتحانه.</div>'
+            + '<button type="button" class="rd-end-b" id="endYes">أيوه، خلصته</button>'
+            + '<button type="button" class="rd-link" id="endNo" style="margin-top:10px">لأ، لسه</button>'
+            + '</div>'
+            + '<div id="endNext"></div>'
             + '</div>'
             + (nextPart
                 ? '<button type="button" class="rd-nextpart" id="nextpart"><span>الجزء اللي بعده</span><b>' + esc(nextPart.title || partLabel(route.part + 1)) + '</b></button>'
                 : '')
             + '<div class="rd-font"><button type="button" id="fplus">A+</button><button type="button" id="fminus">A−</button></div>'
             + '</div>'
-            + tabBar(s, 'sky', pct);
+            + tabBar(s, 'sky', null, sectionPartsShort(s, c, sec.field));
 
         document.getElementById('back').addEventListener('click', function () { go(s.id); });
         wireChips(s, route.kind);
@@ -4829,9 +4890,53 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var bar = document.getElementById('bar');
         var fs = 15;
 
-        document.getElementById('goexam').addEventListener('click', function () {
-            go(s.id + '/partexam/' + (route.part + 1) + '/' + route.kind);
+        function paintEndBox() {
+            var p = c && c.parts && c.parts[route.part];
+            var said = p ? partSaidDone(s, route.kind, p.id) : false;
+            var sc = partExamScore(s, c, sec.field, route.part);
+            var ask = document.getElementById('endAsk');
+            var nxt = document.getElementById('endNext');
+            var pctEl = document.getElementById('endpct');
+            if (pctEl) pctEl.textContent = sec.title + ': ' + sectionPartsShort(s, c, sec.field) + ' جزء خلص';
+            if (!ask || !nxt) return;
+            if (!said) {
+                ask.style.display = '';
+                nxt.innerHTML = '';
+                return;
+            }
+            ask.style.display = 'none';
+            var h = '';
+            if (sc === null) {
+                h += '<div class="rd-end-s">مفيش امتحان للجزء ده في القسم ده، فبيتحسب خلص بتأكيدك.</div>';
+            } else if (sc >= PASS_PCT) {
+                h += '<div class="rd-end-s">الجزء ده اتحسب · درجتك في امتحانه ' + pctText(sc) + '.</div>';
+            } else {
+                h += '<div class="rd-end-s">درجتك في امتحان الجزء ده ' + pctText(sc) + ' · لازم ' + pctText(PASS_PCT) + ' أو أكتر عشان الجزء يتحسب. تقدر تمتحن تاني في أي وقت والدرجة الأعلى هي اللي بتتحسب.</div>';
+            }
+            if (partExam) h += '<button type="button" class="rd-end-b" id="goexam">خش امتحن</button>';
+            else h += '<div class="rd-end-s">امتحان الجزء ده لسه مجاش.</div>';
+            nxt.innerHTML = h;
+            var gb = document.getElementById('goexam');
+            if (gb) gb.addEventListener('click', function () {
+                go(s.id + '/partexam/' + (route.part + 1) + '/' + route.kind);
+            });
+        }
+        var endYes = document.getElementById('endYes');
+        if (endYes) endYes.addEventListener('click', function () {
+            var p = c && c.parts && c.parts[route.part];
+            if (p) setPartDone(s, route.kind, p.id, true);
+            paintEndBox();
         });
+        var endNo = document.getElementById('endNo');
+        if (endNo) endNo.addEventListener('click', function () {
+            var p = c && c.parts && c.parts[route.part];
+            if (p) setPartDone(s, route.kind, p.id, false);
+            paintEndBox();
+            var sheetEl = document.getElementById('sheet');
+            if (sheetEl) sheetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        paintEndBox();
         if (nextPart) {
             document.getElementById('nextpart').addEventListener('click', function () {
                 go(s.id + '/' + route.kind + '/' + (route.part + 2));
@@ -4851,9 +4956,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
         function refreshPct() {
             var tp = document.getElementById('tabpct');
-            if (tp) tp.textContent = 'التقدم ' + pctText(sectionPct(s, c, sec.field));
+            if (tp) tp.textContent = 'التقدم ' + sectionPartsShort(s, c, sec.field);
             var ep = document.getElementById('endpct');
-            if (ep) ep.textContent = 'خلصت ' + pctText(partPct(s, c, sec.field, route.part)) + ' من «' + sec.title + '»';
+            if (ep) ep.textContent = sec.title + ': ' + sectionPartsShort(s, c, sec.field) + ' جزء خلص';
         }
 
         /* a page counts as read once it has passed the middle of the screen, and
@@ -5374,7 +5479,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             if (v > best) best = v;
         });
         var pct = progressPct(s, c);
-        var pctLabel = tripleText(s, c);
+        var pctLabel = partsLine(s, c);
 
         var rows = list.map(function (e, i) {
             var v = Number(sc[e.id]) || 0;
@@ -5415,7 +5520,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         isoOn = !!ISO_SUBJECTS[s.id];
         var c = contentOf(s.id);
         var pct = progressPct(s, c);
-        var pctLabel = tripleText(s, c);
+        var pctLabel = partsLine(s, c);
         var qs = exam ? exam.questions : [];
         var backHash = (opts && opts.back) || s.id;
         var tab = (opts && opts.tab) || 'exam';
