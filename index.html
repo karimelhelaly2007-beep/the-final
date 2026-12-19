@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.139';
+    var V = '2026-12-13.140';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1336,10 +1336,31 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     };
 
     var STATIC_LOADING = {};
+    /* ملفات المادة بتتحمّل كلها في نفس الوقت، وكل ملف بيضيف أجزاءه بطريقته
+       (concat أو push أو فهارس)، فترتيب الأجزاء كان بيتحدد بمين خلّص الأول.
+       بنرتّب الأجزاء بعد التحميل برقم الجزء نفسه (p1, p2, ...) عشان الترتيب
+       يبقى ثابت مهما كان ترتيب وصول الملفات. */
+    function partIndex(p) {
+        var m = String((p && p.id) || '').match(/(\d+)/);
+        return m ? parseInt(m[1], 10) : 1e9;
+    }
+    function sortStaticParts(id) {
+        var s = window.TF_CONTENT && window.TF_CONTENT[id];
+        if (!s || !s.parts || !s.parts.length) return;
+        var seen = {}, out = [];
+        s.parts.forEach(function (p) {
+            if (!p) return;
+            var k = p.id || '';
+            if (k) { if (seen[k]) return; seen[k] = 1; }
+            out.push(p);
+        });
+        out.sort(function (a, b) { return partIndex(a) - partIndex(b); });
+        s.parts = out;
+    }
     function loadStatic(id) {
         var list = TF_FILES[id];
         if (!list) return Promise.resolve(false);
-        if (window.TF_CONTENT && window.TF_CONTENT[id]) return Promise.resolve(true);
+        if (window.TF_CONTENT && window.TF_CONTENT[id]) { sortStaticParts(id); return Promise.resolve(true); }
         if (STATIC_LOADING[id]) return STATIC_LOADING[id];
         STATIC_LOADING[id] = Promise.all(list.map(function (src) {
             return new Promise(function (res) {
@@ -1347,7 +1368,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 sc.src = src; sc.onload = res; sc.onerror = res;
                 document.head.appendChild(sc);
             });
-        })).then(function () { return !!(window.TF_CONTENT && window.TF_CONTENT[id]); });
+        })).then(function () { sortStaticParts(id); return !!(window.TF_CONTENT && window.TF_CONTENT[id]); });
         return STATIC_LOADING[id];
     }
 
