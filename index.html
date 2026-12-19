@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.142';
+    var V = '2026-12-13.143';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -986,6 +986,11 @@ html.th-royal .rd-bar i, html.th-royal .tf-pg-bar i { background: linear-gradien
 .tf-pg-total b { font-size: 34px; letter-spacing: -1px; }
 .tf-pg-total span { font-size: 12.5px; color: #a9a4c7; }
 .tf-pg-list { list-style: none; padding: 0; margin: 0 0 20px; }
+.tf-pg-sub { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11.5px; }
+.tf-pg-sub em { font-style: normal; color: rgba(237,234,247,.55); min-width: 62px; }
+.tf-pg-sub .tf-pg-bar { flex: 1; }
+.tf-pg-sub b { min-width: 34px; text-align: left; font-weight: 600; }
+html.light .tf-pg-sub em { color: rgba(20,22,31,.55); }
 .tf-pg-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px;
     border-bottom: 1px solid rgba(255,255,255,.07); }
 .tf-pg-dot { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; box-shadow: 0 0 12px rgba(255,255,255,.12); }
@@ -1213,10 +1218,78 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         pushSubject(s.id);
     }
 
+    /* ---------- التقدم: كل قسم لوحده ----------
+       الشرح المفصل والملخص المفصل والملخص السريع كل واحد منهم ليه ١٠٠٪ لوحده،
+       و١٠٠٪ القسم بتتوزّع على أجزائه بحسب حجم الجزء (عدد صفحاته) وأهميته.
+       كل الأرقام محسوبة من الداتا نفسها، ومجموع أنصبة الأجزاء = ١٠٠ بالظبط. */
+    var SEC_FIELDS = [['explain', 'explanation'], ['detailed', 'detailed_summary'], ['quick', 'quick_summary']];
+    var IMP_WEIGHT = { high: 1.5, medium: 1, low: 0.7 };
+    function secField(kind) {
+        for (var i = 0; i < SEC_FIELDS.length; i++) if (SEC_FIELDS[i][0] === kind) return SEC_FIELDS[i][1];
+        return 'explanation';
+    }
+    function partWeight(p, field) {
+        var sec = (p && p[field]) || {};
+        var n = (sec.pages || []).length;
+        if (!n) return 0;
+        var imp = impOf({ importance: sec.importance || p.importance || '' });
+        return n * (IMP_WEIGHT[imp] || 1);
+    }
+    function sectionShares(c, field) {
+        var rows = [], total = 0;
+        ((c && c.parts) || []).forEach(function (p, i) {
+            var w = partWeight(p, field);
+            if (!w) return;
+            rows.push({ part: i, pages: (p[field].pages || []).length, w: w });
+            total += w;
+        });
+        if (!total) return [];
+        var exact = rows.map(function (r) { return r.w / total * 100; });
+        var out = exact.map(function (x) { return Math.floor(x); });
+        var left = 100 - out.reduce(function (a, b) { return a + b; }, 0);
+        var order = exact.map(function (x, i) { return { i: i, f: x - Math.floor(x) }; })
+            .sort(function (a, b) { return b.f - a.f || a.i - b.i; });
+        for (var k = 0; k < left; k++) out[order[k % order.length].i] += 1;
+        return rows.map(function (r, i) { return { part: r.part, pages: r.pages, share: out[i] }; });
+    }
+    function pagesReadOf(s, partId, kind, pages) {
+        var set = readSet(s), n = 0;
+        for (var i = 0; i < pages; i++) if (set.indexOf(partId + '|' + kind + '|' + i) !== -1) n++;
+        return n;
+    }
+    function sectionPct(s, c, field) {
+        var sh = sectionShares(c, field);
+        if (!sh.length) return 0;
+        var kind = 'explain';
+        SEC_FIELDS.forEach(function (pair) { if (pair[1] === field) kind = pair[0]; });
+        var got = 0;
+        sh.forEach(function (r) {
+            var p = c.parts[r.part];
+            var read = pagesReadOf(s, (p && p.id) || ('p' + (r.part + 1)), kind, r.pages);
+            got += r.share * (r.pages ? read / r.pages : 0);
+        });
+        return Math.max(0, Math.min(100, Math.round(got)));
+    }
+    function partPct(s, c, field, partIdx) {
+        var sh = sectionShares(c, field);
+        for (var i = 0; i < sh.length; i++) {
+            if (sh[i].part !== partIdx) continue;
+            var p = c.parts[partIdx];
+            var kind = 'explain';
+            SEC_FIELDS.forEach(function (pair) { if (pair[1] === field) kind = pair[0]; });
+            var read = pagesReadOf(s, (p && p.id) || ('p' + (partIdx + 1)), kind, sh[i].pages);
+            return Math.round(sh[i].share * (sh[i].pages ? read / sh[i].pages : 0));
+        }
+        return 0;
+    }
     function progressPct(s, c) {
-        var t = totalPages(c);
-        if (!t) return 0;
-        return Math.min(100, Math.round((readSummary(s).length / t) * 100));
+        return sectionPct(s, c, 'explanation');
+    }
+    function progressTriple(s, c) {
+        return SEC_FIELDS.map(function (pair) { return sectionPct(s, c, pair[1]); });
+    }
+    function tripleText(s, c) {
+        return progressTriple(s, c).map(function (v) { return numOrWord(v); }).join(' · ') + '٪';
     }
 
     function ar(value, pad) {
@@ -4126,7 +4199,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + (window.__TF_APP ? '' : '<a class="tf-dl" href="https://github.com/karimelhelaly2007-beep/the-final/releases/download/apk-latest/The-Final.apk" rel="noopener">حمّل التطبيق</a>')
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
-            + tabBar(SUBJECTS[0], 'account', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+            + tabBar(SUBJECTS[0], 'account', null, tripleText(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
         document.getElementById('switch').addEventListener('click', function () {
             try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             setSess(null);
@@ -4181,7 +4254,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<div class="ex-tiles"><div class="ex-tile"><b class="sm">خلصت ' + doneWord(doneAll) + ' من ' + numOrWord(total) + '</b><span>امتحانات نهائية</span></div></div>'
             + blocks
             + '</div>'
-            + tabBar(SUBJECTS[0], 'exam', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+            + tabBar(SUBJECTS[0], 'exam', null, tripleText(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
         document.getElementById('back').addEventListener('click', function () { go('sky'); });
         Array.prototype.forEach.call(view.querySelectorAll('[data-go2]'), function (btn) {
             btn.addEventListener('click', function () { go(btn.getAttribute('data-go2')); });
@@ -4192,26 +4265,34 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function renderProgress() {
         var sess = getSess();
         var st = getStudent() || (sess ? { name: sess.name, phone: sess.phone } : null);
+        var SEC_LABELS = [['explanation', 'الشرح'], ['detailed_summary', 'الملخص المفصل'], ['quick_summary', 'الملخص السريع']];
         var rows = SUBJECTS.map(function (s) {
-            var pct = progressPct(s, contentOf(s.id));
+            var c = contentOf(s.id);
+            var secs = SEC_LABELS.map(function (pair) {
+                var v = sectionPct(s, c, pair[0]);
+                return '<span class="tf-pg-sub"><em>' + pair[1] + '</em>'
+                    + '<span class="tf-pg-bar"><i style="width:' + Math.max(1, v) + '%;background:' + s.mid + '"></i></span>'
+                    + '<b>' + pctText(v) + '</b></span>';
+            }).join('');
             return '<li class="tf-pg-row">'
                 + '<span class="tf-pg-dot" style="background:radial-gradient(circle at 32% 26%,' + s.from + ' 0%,' + s.mid + ' 55%,' + s.to + ' 100%)"></span>'
-                + '<span class="tf-pg-tx"><b>' + esc(s.name) + '</b>'
-                + '<span class="tf-pg-bar"><i style="width:' + Math.max(2, pct) + '%;background:' + s.mid + '"></i></span></span>'
-                + '<span class="tf-pg-num">' + pctText(pct) + '</span></li>';
+                + '<span class="tf-pg-tx"><b>' + esc(s.name) + '</b>' + secs + '</span></li>';
         }).join('');
-        var all = SUBJECTS.map(function (s) { return progressPct(s, contentOf(s.id)); });
-        var total = all.length ? Math.round(all.reduce(function (a, b) { return a + b; }, 0) / all.length) : 0;
+        var totals = SEC_LABELS.map(function (pair) {
+            var all = SUBJECTS.map(function (s) { return sectionPct(s, contentOf(s.id), pair[0]); });
+            return { label: pair[1], v: all.length ? Math.round(all.reduce(function (a, b) { return a + b; }, 0) / all.length) : 0 };
+        });
+        var totalLabel = totals.map(function (t) { return t.label + ' ' + pctText(t.v); }).join(' · ');
         var who = st ? (esc(st.name) + ' · ' + esc(st.phone)) : 'زائر';
         view.innerHTML = '<div class="tf-prog">'
             + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">التقدم</h1>'
             + '<p>' + who + '</p></header>'
-            + '<div class="tf-pg-total"><b>' + pctText(total) + '</b><span>من كل المواد</span></div>'
+            + '<div class="tf-pg-total"><b>' + esc(totalLabel) + '</b><span>من كل المواد · كل قسم لوحده</span></div>'
             + '<ul class="tf-pg-list">' + rows + '</ul>'
             + '<div id="pbBox"></div>'
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
-            + tabBar(SUBJECTS[0], 'progress', total);
+            + tabBar(SUBJECTS[0], 'progress', null, tripleText(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
         document.getElementById('switch').addEventListener('click', function () {
             try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
             setSess(null);
@@ -4319,7 +4400,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<ul class="tf-flow">' + rows + '</ul>'
             + '<p class="tf-note">المواعيد مبدئية حسب الجدول المقترح، وممكن تتغيّر. المحتوى بيتحط أول ما توصل ملفات كل مادة.</p>'
             + '</div>'
-            + tabBar(SUBJECTS[0], 'sky', progressPct(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
+            + tabBar(SUBJECTS[0], 'sky', null, tripleText(SUBJECTS[0], contentOf(SUBJECTS[0].id)));
 
         Array.prototype.forEach.call(view.querySelectorAll('.tf-row-btn'), function (btn) {
             btn.addEventListener('click', function () {
@@ -4396,7 +4477,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<p class="tf-note">' + note + '</p>'
             + '<div id="sn-box"></div>'
             + '</div>'
-            + tabBar(s, 'progress', progressPct(s, c));
+            + tabBar(s, 'progress', null, tripleText(s, c));
 
         accent(view.firstChild, s.mid);
         document.getElementById('back').addEventListener('click', function () { go('sky'); });
@@ -4641,9 +4722,10 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg>';
 
-    function tabBar(s, active, pct) {
+    function tabBar(s, active, pct, pctLabel) {
         var lightOn = document.documentElement.classList.contains('light');
-        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + pctText(pct || 0)], ['exam', 'الامتحانات'], ['night', lightOn ? 'وضع نهاري' : 'الوضع الليلي'], ['account', 'الأكونت']];
+        var shown = pctLabel || pctText(pct || 0);
+        var items = [['sky', 'المواد'], ['progress', 'التقدم ' + shown], ['exam', 'الامتحانات'], ['night', lightOn ? 'وضع نهاري' : 'الوضع الليلي'], ['account', 'الأكونت']];
         return '<nav class="rd-tab">' + items.map(function (it) {
             var cls = (it[0] === active) ? ' on' : '';
             var lbl = (it[0] === 'progress') ? ' id="tabpct"' : '';
@@ -4681,7 +4763,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var filter = reader.filter || 'all';
         var pages = filter === 'all' ? allPages : allPages.filter(function (pg) { return impOf(pg) === filter; });
         var partTitle = part ? (part.title || '') : '';
-        var pct = progressPct(s, c);
+        var pct = sectionPct(s, c, sec.field);
         var mark = loadMark(s);
         var nextPart = (c && c.parts) ? c.parts[route.part + 1] : null;
 
@@ -4725,7 +4807,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<div class="rd-card" id="sheet">' + body + '</div>'
             + '<div class="rd-end">'
             + '<div class="rd-end-t">خلصت ' + esc(partTitle) + '</div>'
-            + '<div class="rd-end-p" id="endpct">خلّصت ' + pctText(pct) + ' من المادة</div>'
+            + '<div class="rd-end-p" id="endpct">خلصت ' + pctText(partPct(s, c, sec.field, route.part)) + ' من «' + sec.title + '»</div>'
             + '<div class="rd-end-s">' + (partExam
                 ? ('امتحان الجزء ده جاهز · ' + wordAr(qs) + ' أسئلة · يغطي اللي قرأته بالظبط')
                 : 'امتحان الجزء ده لسه مجاش.') + '</div>'
@@ -4769,9 +4851,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
         function refreshPct() {
             var tp = document.getElementById('tabpct');
-            if (tp) tp.textContent = 'التقدم ' + pctText(progressPct(s, c));
+            if (tp) tp.textContent = 'التقدم ' + pctText(sectionPct(s, c, sec.field));
             var ep = document.getElementById('endpct');
-            if (ep) ep.textContent = 'خلّصت ' + pctText(progressPct(s, c)) + ' من المادة';
+            if (ep) ep.textContent = 'خلصت ' + pctText(partPct(s, c, sec.field, route.part)) + ' من «' + sec.title + '»';
         }
 
         /* a page counts as read once it has passed the middle of the screen, and
@@ -5292,6 +5374,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             if (v > best) best = v;
         });
         var pct = progressPct(s, c);
+        var pctLabel = tripleText(s, c);
 
         var rows = list.map(function (e, i) {
             var v = Number(sc[e.id]) || 0;
@@ -5319,7 +5402,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 ? '<div class="ex-rows">' + rows + '</div>'
                 : '<div class="ex-list"><div class="ex-q"><p class="rd-p">الامتحانات النهائية لسه مجتش.</p></div></div>')
             + '</div>'
-            + tabBar(s, 'exam', pct);
+            + tabBar(s, 'exam', pct, pctLabel);
 
         document.getElementById('back').addEventListener('click', function () { go(s.id); });
         Array.prototype.forEach.call(view.querySelectorAll('[data-go2]'), function (btn) {
@@ -5332,6 +5415,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         isoOn = !!ISO_SUBJECTS[s.id];
         var c = contentOf(s.id);
         var pct = progressPct(s, c);
+        var pctLabel = tripleText(s, c);
         var qs = exam ? exam.questions : [];
         var backHash = (opts && opts.back) || s.id;
         var tab = (opts && opts.tab) || 'exam';
@@ -5345,7 +5429,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
         if (!qs.length) {
             view.innerHTML = head + '<div class="ex-list"><div class="ex-q"><p class="rd-p">الامتحان ده لسه مجاش.</p></div></div></div>'
-                + tabBar(s, tab, pct);
+                + tabBar(s, tab, pct, pctLabel);
             document.getElementById('back').addEventListener('click', function () { go(backHash); });
             wireTab(s);
             return;
@@ -5375,7 +5459,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<button type="button" class="rd-end-b" id="gradeall" style="margin-top:16px">صحّح كل الأسئلة</button>'
             + '<div id="total"></div>'
             + '</div>'
-            + tabBar(s, tab, pct);
+            + tabBar(s, tab, pct, pctLabel);
 
         document.getElementById('back').addEventListener('click', function () { go(backHash); });
         wireTab(s);
