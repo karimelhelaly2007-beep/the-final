@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.147';
+    var V = '2026-12-13.148';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -5691,7 +5691,11 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var pp = parseInt(seg[2], 10);
             if (isNaN(pp) || pp < 1) pp = 1;
             var ct = seg[3] || 'explain';
-            if (!SECTIONS[ct]) ct = 'explain';
+            /* الرابط ممكن يجي بنوع القسم (detailed) أو باسم حقله (detailed_summary)،
+               وأي شكل تاني بيرجع للشرح. من غير كده رابط باسم الحقل كان بيفتح
+               امتحان الشرح من غير ما حد ياخد باله. */
+            var CT_IN = { explain: 'explain', explanation: 'explain', detailed: 'detailed', detailed_summary: 'detailed', quick: 'quick', quick_summary: 'quick' };
+            ct = CT_IN[ct] || 'explain';
             return { name: 'partexam', id: s.id, part: pp - 1, ctype: ct };
         }
         if (!SECTIONS[kind] && kind !== 'exam') return { name: 'subject', id: s.id };
