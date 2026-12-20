@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.161';
+    var V = '2026-12-13.162';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -4949,7 +4949,6 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 h += '<div class="rd-end-s">درجتك في امتحان الجزء ده ' + pctText(sc) + ' · لازم ' + pctText(PASS_PCT) + ' أو أكتر عشان الجزء يتحسب. تقدر تمتحن تاني في أي وقت والدرجة الأعلى هي اللي بتتحسب.</div>';
             }
             if (partExam) h += '<button type="button" class="rd-end-b" id="goexam">خش امتحن</button>';
-            else h += '<div class="rd-end-s">امتحان الجزء ده لسه مجاش.</div>';
             nxt.innerHTML = h;
             var gb = document.getElementById('goexam');
             if (gb) gb.addEventListener('click', function () {
