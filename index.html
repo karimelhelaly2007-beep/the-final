@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.180';
+    var V = '2026-12-13.181';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -3089,8 +3089,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             });
             if (!list.length) { host.innerHTML = '<p class="tf-sub">مفيش طلبة لسه.</p>'; return; }
             host.innerHTML = '<p class="ad-count">' + wordAr(list.length) + ' طالب</p>' + list.map(function (x, i2) {
-                var medal = i2 === 0 ? '🥇' : (i2 === 1 ? '🥈' : (i2 === 2 ? '🥉' : ''));
-                return '<div class="ad-row"><div class="ad-main"><b>' + (medal ? medal + ' ' : '') + numOrWord(i2 + 1) + '. ' + esc(x.name || '') + '</b>'
+                return '<div class="ad-row"><div class="ad-main"><b>' + numOrWord(i2 + 1) + '. ' + esc(x.name || '') + '</b>'
                     + '<span>' + (x.started ? 'عنده تقدم' : 'لسه ما بدأش') + '</span></div>'
                     + '<div class="ad-acts"><span class="ad-btn">' + pctText(Number(x.score) || 0) + '</span></div></div>';
             }).join('');
@@ -4471,10 +4470,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     : '<div class="pb-me">لسه مفيش امتحانات — أول امتحان تخلصه بيظهرك في الترتيب</div>';
             }
             host.innerHTML = head + mine + '<ul class="tf-pg-list">' + list.map(function (x, i2) {
-                var medal = i2 === 0 ? '🥇' : (i2 === 1 ? '🥈' : (i2 === 2 ? '🥉' : ''));
                 var n = Number(x.n) || 0;
                 return '<li class="tf-pg-item"' + (x.me ? ' style="outline:1px solid rgba(123,92,255,.65)"' : '') + '>'
-                    + '<span class="tf-pg-tx"><b>' + (medal ? medal + ' ' : '') + numOrWord(i2 + 1) + '. ' + esc(x.name || '') + '</b></span>'
+                    + '<span class="tf-pg-tx"><b>' + numOrWord(i2 + 1) + '. ' + esc(x.name || '') + '</b></span>'
                     + '<span class="tf-pg-num">' + (n > 0 ? pctText(Number(x.score) || 0) + ' · ' + numOrWord(n) + ' امتحان' : 'لسه') + '</span></li>';
             }).join('') + '</ul>';
         }).catch(function () {});
@@ -5910,10 +5908,13 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function navBarUpdate() {
         var bar = document.getElementById('tf-navbar');
         if (!bar) return;
-        var q = location.hash || '';
-        var plain = (q === '' || q === '#welcome' || q === '#choose' || q === '#login' || q === '#signup' || /^#\/?admin(\/|$)/.test(q));
-        bar.hidden = plain;
-        document.body.classList.toggle('tf-hasnav', !plain);
+        var nm = '';
+        try { nm = readRoute().name || ''; } catch (e) { nm = ''; }
+        /* الشريط العايم (السابق/التالي) بيظهر بس جوه مسارات الشرح والملخص والامتحان.
+           برّاهم (الترتيب، الأكونت، التقدم، المواد) كان بيفضل فوق ويغطي العنوان. */
+        var show = (nm === 'reader' || nm === 'partexam' || nm === 'final');
+        bar.hidden = !show;
+        document.body.classList.toggle('tf-hasnav', show);
         var p = document.getElementById('tf-prev'), n = document.getElementById('tf-next');
         if (p) p.disabled = navIdx <= 0;
         if (n) n.disabled = navIdx < 0 || navIdx >= navStack.length - 1;
