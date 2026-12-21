@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.184';
+    var V = '2026-12-13.185';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1531,6 +1531,44 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             if (c && c.parts) DBC[id] = c;
         });
     }
+    /* نسخة المحتوى: رقم مركزي في app_settings، وتريجر في الداتابيز بيغيّره مع أي تعديل
+       في parts أو blocks أو exams (من لوحة الأدمن أو من السكربتات). لو الرقم اللي على
+       الجهاز مختلف عن اللي في الداتابيز، كاش كل المواد بيتشال والمادة بتتنزّل من جديد.
+       من غير ده، أي تعديل محتوى من غير بيلد جديد بيقعد مخزّن على جهاز الطالب. */
+    var CVKEY = 'tf-cv';
+    function clearContentCache() {
+        var n = 0;
+        try {
+            Object.keys(localStorage).forEach(function (k) {
+                if (/^tf-c3:/.test(k)) { try { localStorage.removeItem(k); n++; } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} } }
+            });
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+        Object.keys(DBC).forEach(function (k) { delete DBC[k]; });
+        Object.keys(DBREF).forEach(function (k) { delete DBREF[k]; });
+        Object.keys(DBFAIL).forEach(function (k) { delete DBFAIL[k]; });
+        return n;
+    }
+    var CVBUSY = false, CVAT = 0;
+    function contentVersion(force) {
+        if (offMode()) return;
+        if (CVBUSY) return;
+        if (!force && CVAT && (Date.now() - CVAT) < 300000) return;
+        CVBUSY = true; CVAT = Date.now();
+        sbCall('/rest/v1/app_settings?select=value&key=eq.content_version').then(function (r) {
+            CVBUSY = false;
+            if (!r.ok || !r.data || !r.data.length) return;
+            var v = r.data[0].value;
+            v = (v && typeof v === 'object') ? JSON.stringify(v) : String(v == null ? '' : v);
+            if (!v) return;
+            var old = null;
+            try { old = localStorage.getItem(CVKEY); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+            try { localStorage.setItem(CVKEY, v); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+            if (old && old !== v) { clearContentCache(); paint(); }
+        }).catch(function () { CVBUSY = false; });
+    }
+    try {
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) contentVersion(false); });
+    } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     /* Boot used to pull every subject's content here (about 1.8 MB and 51 requests), which
        kept the phone busy for seconds after the first paint. Now only the subject a visitor
        is most likely to open is warmed, once the page is idle, and the rest loads on demand. */
@@ -6242,7 +6280,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     })();
     paint();
-    if (offMode()) { offlineSubjects(); } else { loadSubjects(); prefetchFirst(); }
+    if (offMode()) { offlineSubjects(); } else { loadSubjects(); prefetchFirst(); contentVersion(true); }
     setInterval(tick, 1000);
 })();
 </script>
