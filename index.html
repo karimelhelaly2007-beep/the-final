@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.179';
+    var V = '2026-12-13.180';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1834,6 +1834,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return { read: read, mark: mark, score: Object.keys(score).length ? score : null, ans: Object.keys(ans).length ? ans : null };
     }
 
+    /* بعد أي رفع ناجح للدرجات: نحدّث تاب الترتيب وسطر الأكونت على طول */
+    function refreshRankViews() {
+        try {
+            if (route.name === 'board') renderBoard();
+            else if (route.name === 'account') renderAccount();
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+    }
+
     var syncT = {};
     function pushSubject(id) {
         var s = getSess();
@@ -1854,7 +1862,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     var row = ((r && r.data) || [])[0];
                     return post(mergeMarks(row ? row.marks : null, local));
                 })
-                .catch(function () { return post(local); });
+                .catch(function () { return post(local); })
+                .then(function () { refreshRankViews(); });
         }, 1200);
     }
 
@@ -4371,7 +4380,6 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<p>' + who + '</p></header>'
             + '<p class="tf-note">اختار مادة تشوف تفاصيل أجزائها وامتحاناتها.</p>'
             + '<div class="tf-pg-grid">' + tiles + '</div>'
-            + '<div id="pbBox"></div>'
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
             + tabBar(SUBJECTS[0], 'progress');
@@ -4389,6 +4397,20 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             setSess(null);
             go('choose');
         });
+        wireTab(SUBJECTS[0]);
+    }
+
+    /* تاب الترتيب: مركزه + متوسطه + عدد امتحاناته + القايمة الكاملة */
+    function renderBoard() {
+        var sess = getSess();
+        var st = getStudent() || (sess ? { name: sess.name, phone: sess.phone } : null);
+        var who = st ? (esc(st.name) + ' · ' + esc(st.phone)) : 'زائر';
+        view.innerHTML = '<div class="tf-prog">'
+            + '<header class="tf-sky-head"><h1 class="tf-wordmark tf-wordmark-small">الترتيب</h1>'
+            + '<p>' + who + '</p></header>'
+            + '<div id="pbBox"><p class="tf-note">بجيب الترتيب…</p></div>'
+            + '</div>'
+            + tabBar(SUBJECTS[0], 'board');
         wireTab(SUBJECTS[0]);
         mountProgressBoard();
     }
@@ -4445,7 +4467,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var mine = '';
             if (meIdx >= 0) {
                 mine = myN > 0
-                    ? '<div class="pb-me">مركزك ' + numOrWord(meIdx + 1) + ' من ' + numOrWord(list.length) + ' · متوسطك ' + pctText(Number(list[meIdx].score) || 0) + '</div>'
+                    ? '<div class="pb-me">مركزك ' + numOrWord(meIdx + 1) + ' من ' + numOrWord(list.length) + ' · متوسطك ' + pctText(Number(list[meIdx].score) || 0) + ' · عدد امتحاناتك ' + numOrWord(myN) + '</div>'
                     : '<div class="pb-me">لسه مفيش امتحانات — أول امتحان تخلصه بيظهرك في الترتيب</div>';
             }
             host.innerHTML = head + mine + '<ul class="tf-pg-list">' + list.map(function (x, i2) {
@@ -4853,14 +4875,15 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
         exam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 12l2.5 2.5L16 9"/></svg>',
         night: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>',
-        account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>'
+        account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>',
+        board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4h8v4.2a4 4 0 01-8 0V4z"/><path d="M8 5.2H5v1.9a3 3 0 003 3M16 5.2h3v1.9a3 3 0 01-3 3"/><path d="M12 12.4V16M9 20h6"/></svg>'
     };
 
     var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg>';
 
     function tabBar(s, active, pct, pctLabel) {
         var lightOn = document.documentElement.classList.contains('light');
-        var items = [['sky', 'المواد'], ['progress', 'التقدم'], ['exam', 'الامتحانات'], ['night', lightOn ? 'وضع نهاري' : 'الوضع الليلي'], ['account', 'الأكونت']];
+        var items = [['sky', 'المواد'], ['progress', 'التقدم'], ['board', 'الترتيب'], ['exam', 'الامتحانات'], ['night', lightOn ? 'وضع نهاري' : 'الوضع الليلي'], ['account', 'الأكونت']];
         return '<nav class="rd-tab">' + items.map(function (it) {
             var cls = (it[0] === active) ? ' on' : '';
             var lbl = (it[0] === 'progress') ? ' id="tabpct"' : '';
@@ -5104,6 +5127,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 var t = btn.getAttribute('data-tab');
                 if (t === 'sky') go('sky');
                 else if (t === 'progress') go('progress');
+                else if (t === 'board') go('board');
                 else if (t === 'exam') go('exams');
                 else if (t === 'account') go('account');
                 else if (t === 'night') {
@@ -5720,6 +5744,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         if (seg[0] === 'signup') return { name: 'signup' };
         if (seg[0] === 'admin') return { name: 'admin', section: seg[1] || '' };
         if (seg[0] === 'progress') return seg[1] ? { name: 'progsub', id: seg[1] } : { name: 'progress' };
+        if (seg[0] === 'board') return { name: 'board' };
         if (seg[0] === 'exams') return { name: 'exams' };
         if (seg[0] === 'login') return { name: 'login' };
         if (seg[0] === 'account') return { name: 'account' };
@@ -5783,6 +5808,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         else if (route.name === 'signup') renderSignup();
         else if (route.name === 'admin') renderAdmin();
         else if (route.name === 'progress') renderProgress();
+        else if (route.name === 'board') renderBoard();
         else if (route.name === 'progsub') {
             var ps = subjectById(route.id);
             if (ps) renderProgSub(ps); else renderProgress();
