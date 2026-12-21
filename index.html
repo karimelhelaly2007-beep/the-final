@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.176';
+    var V = '2026-12-13.177';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -4265,7 +4265,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 var idx = -1;
                 for (var i = 0; i < list.length; i++) if (list[i].me) { idx = i; break; }
                 var sc = idx >= 0 ? (Number(list[idx].score) || 0) : null;
-                if (sc === null) { standEl.textContent = 'لسه مفيش امتحانات'; rankEl.textContent = '—'; return; }
+                var myN = idx >= 0 ? (Number(list[idx].n) || 0) : 0;
+                if (sc === null || myN === 0) { standEl.textContent = 'لسه مفيش امتحانات'; rankEl.textContent = '—'; return; }
                 var label = sc >= 85 ? 'ممتاز' : (sc >= 70 ? 'جيد جدًا' : (sc >= 50 ? 'جيد' : 'محتاج شغل'));
                 standEl.textContent = label + ' · متوسط ' + pctText(Math.round(sc));
                 rankEl.textContent = 'المركز ' + numOrWord(idx + 1) + ' من ' + numOrWord(list.length);
@@ -4338,6 +4339,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '<p>' + who + '</p></header>'
             + '<p class="tf-note">اختار مادة تشوف تفاصيل أجزائها وامتحاناتها.</p>'
             + '<div class="tf-pg-grid">' + tiles + '</div>'
+            + '<div id="pbBox"></div>'
             + '<button type="button" class="tf-switch" id="switch">تبديل الحساب</button>'
             + '</div>'
             + tabBar(SUBJECTS[0], 'progress');
@@ -4356,6 +4358,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             go('choose');
         });
         wireTab(SUBJECTS[0]);
+        mountProgressBoard();
     }
 
     /* شاشة مادة واحدة: أجزاء خلصت/فاضلة + امتحانات اتعدت، وكل قسم لوحده */
@@ -4403,16 +4406,22 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var sess = getSess();
         sbCall('/rest/v1/rpc/leaderboard', { method: 'POST', token: sess && sess.token, body: { limit_n: 200 } }).then(function (r) {
             var list = (r && r.data) || [];
-            var head = '<h2 class="tf-ex-sub">الترتيب<span>درجات امتحانات الأجزاء + الفاينل</span></h2>';
+            var head = '<h2 class="tf-ex-sub">الترتيب<span>متوسط درجات الامتحانات اللي دخلتها</span></h2>';
             if (!list.length) { host.innerHTML = head + '<p class="tf-note">الترتيب هيظهر أول ما يبقى فيه تقدم.</p>'; return; }
-            var meIdx = -1;
-            for (var i = 0; i < list.length; i++) if (list[i].me) { meIdx = i; break; }
-            var mine = meIdx >= 0 ? '<div class="pb-me">مركزك ' + numOrWord(meIdx + 1) + ' من ' + numOrWord(list.length) + '</div>' : '';
+            var meIdx = -1, myN = 0;
+            for (var i = 0; i < list.length; i++) if (list[i].me) { meIdx = i; myN = Number(list[i].n) || 0; break; }
+            var mine = '';
+            if (meIdx >= 0) {
+                mine = myN > 0
+                    ? '<div class="pb-me">مركزك ' + numOrWord(meIdx + 1) + ' من ' + numOrWord(list.length) + ' · متوسطك ' + pctText(Number(list[meIdx].score) || 0) + '</div>'
+                    : '<div class="pb-me">لسه مفيش امتحانات — أول امتحان تخلصه بيظهرك في الترتيب</div>';
+            }
             host.innerHTML = head + mine + '<ul class="tf-pg-list">' + list.map(function (x, i2) {
                 var medal = i2 === 0 ? '🥇' : (i2 === 1 ? '🥈' : (i2 === 2 ? '🥉' : ''));
+                var n = Number(x.n) || 0;
                 return '<li class="tf-pg-item"' + (x.me ? ' style="outline:1px solid rgba(123,92,255,.65)"' : '') + '>'
                     + '<span class="tf-pg-tx"><b>' + (medal ? medal + ' ' : '') + numOrWord(i2 + 1) + '. ' + esc(x.name || '') + '</b></span>'
-                    + '<span class="tf-pg-num">' + pctText(Number(x.score) || 0) + '</span></li>';
+                    + '<span class="tf-pg-num">' + (n > 0 ? pctText(Number(x.score) || 0) + ' · ' + numOrWord(n) + ' امتحان' : 'لسه') + '</span></li>';
             }).join('') + '</ul>';
         }).catch(function () {});
     }
