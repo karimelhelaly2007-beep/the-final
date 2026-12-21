@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.177';
+    var V = '2026-12-13.178';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1811,18 +1811,50 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         }).catch(function () {});
     }
 
+    /* الدمج بدل الاستبدال: أعلى درجة لكل امتحان بين السيرفر والجهاز،
+       دمج صفحات المقروء، وأحدث إجابة لكل امتحان. عشان فتح التطبيق من جهاز
+       فاضي (أو بعد مسح الكاش) ميمسحش درجات محفوظة على السيرفر. */
+    function mergeMarks(srv, loc) {
+        srv = srv || {}; loc = loc || {};
+        var sS = (srv.score && typeof srv.score === 'object') ? srv.score : {};
+        var lS = (loc.score && typeof loc.score === 'object') ? loc.score : {};
+        var score = {}, k;
+        for (k in sS) score[k] = Number(sS[k]) || 0;
+        for (k in lS) score[k] = Math.max(Number(score[k]) || 0, Number(lS[k]) || 0);
+        var set = {}, read = [];
+        (Array.isArray(srv.read) ? srv.read : []).forEach(function (x) { if (typeof x === 'string' && x && !set[x]) { set[x] = 1; read.push(x); } });
+        (Array.isArray(loc.read) ? loc.read : []).forEach(function (x) { if (typeof x === 'string' && x && !set[x]) { set[x] = 1; read.push(x); } });
+        var aS = (srv.ans && typeof srv.ans === 'object') ? srv.ans : {};
+        var aL = (loc.ans && typeof loc.ans === 'object') ? loc.ans : {};
+        var ans = {};
+        for (k in aS) ans[k] = aS[k];
+        for (k in aL) { if (!ans[k] || String((aL[k] || {}).at || '') > String((ans[k] || {}).at || '')) ans[k] = aL[k]; }
+        var mS = srv.mark || null, mL = loc.mark || null;
+        var mark = (mS && mL) ? ((Number(mL.idx) || 0) >= (Number(mS.idx) || 0) ? mL : mS) : (mL || mS || null);
+        return { read: read, mark: mark, score: Object.keys(score).length ? score : null, ans: Object.keys(ans).length ? ans : null };
+    }
+
     var syncT = {};
     function pushSubject(id) {
         var s = getSess();
         if (!s || !s.token) return;
         clearTimeout(syncT[id]);
         syncT[id] = setTimeout(function () {
-            sbCall('/rest/v1/progress?on_conflict=student_id,subject_id', {
-                method: 'POST',
-                token: s.token,
-                prefer: 'resolution=merge-duplicates,return=minimal',
-                body: [{ student_id: s.uid, subject_id: id, marks: collectSubject(id), updated_at: new Date().toISOString() }]
-            }).catch(function () {});
+            var local = collectSubject(id);
+            var post = function (marks) {
+                return sbCall('/rest/v1/progress?on_conflict=student_id,subject_id', {
+                    method: 'POST',
+                    token: s.token,
+                    prefer: 'resolution=merge-duplicates,return=minimal',
+                    body: [{ student_id: s.uid, subject_id: id, marks: marks, updated_at: new Date().toISOString() }]
+                }).catch(function () {});
+            };
+            sbCall('/rest/v1/progress?select=marks&student_id=eq.' + encodeURIComponent(s.uid) + '&subject_id=eq.' + encodeURIComponent(id), { token: s.token })
+                .then(function (r) {
+                    var row = ((r && r.data) || [])[0];
+                    return post(mergeMarks(row ? row.marks : null, local));
+                })
+                .catch(function () { return post(local); });
         }, 1200);
     }
 
