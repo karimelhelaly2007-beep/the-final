@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.181';
+    var V = '2026-12-13.182';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1102,6 +1102,10 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 @media (min-width:768px){.tf-page{padding-bottom:132px}}
 
 .rd-author{margin:6px 0 0;font-size:12.5px;color:#9fe9dd}
+.ex-lock{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(90deg,rgba(123,92,255,.26),rgba(62,198,192,.20));border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.ex-lock b{font-size:15px}
+.ex-lock span{font-size:13px;opacity:.85;line-height:1.7}
+.tf-off{opacity:.8}
 .tf-alert{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(123,92,255,.30),rgba(62,198,192,.24));border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .tf-alert-ic{font-size:18px;line-height:1.2}
 .tf-alert-tx{display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.7}
@@ -1761,7 +1765,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         try { score = JSON.parse(localStorage.getItem('tf-score:' + id) || 'null'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
         var ans = null;
         try { ans = JSON.parse(localStorage.getItem('tf-ans:' + id) || 'null'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
-        return { read: read, mark: mark, score: score, ans: ans };
+        var att = null;
+        try { att = JSON.parse(localStorage.getItem('tf-att:' + id) || 'null'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+        return { read: read, mark: mark, score: score, ans: ans, att: att };
     }
 
     function applySubject(id, d) {
@@ -1794,6 +1800,12 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     if (!cu || String(nw.at || '') > String(cu.at || '')) curA[ka] = nw;
                 }
                 localStorage.setItem('tf-ans:' + id, JSON.stringify(curA));
+            }
+            if (d.att && typeof d.att === 'object') {
+                var curT = {};
+                try { curT = JSON.parse(localStorage.getItem('tf-att:' + id) || '{}'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+                for (var kt in d.att) if (d.att[kt] && !curT[kt]) curT[kt] = d.att[kt];
+                localStorage.setItem('tf-att:' + id, JSON.stringify(curT));
             }
             if (d.score) {
                 var curS = {};
@@ -1831,7 +1843,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         for (k in aL) { if (!ans[k] || String((aL[k] || {}).at || '') > String((ans[k] || {}).at || '')) ans[k] = aL[k]; }
         var mS = srv.mark || null, mL = loc.mark || null;
         var mark = (mS && mL) ? ((Number(mL.idx) || 0) >= (Number(mS.idx) || 0) ? mL : mS) : (mL || mS || null);
-        return { read: read, mark: mark, score: Object.keys(score).length ? score : null, ans: Object.keys(ans).length ? ans : null };
+        /* محاولة واحدة: علامة «اتسلّم» بتتجمّع بالاتحاد — أول مرة بتتحفظ وبتفضل،
+           والأدمن بس هو اللي بيرفعها من لوحته. */
+        var tS = (srv.att && typeof srv.att === 'object') ? srv.att : {};
+        var tL = (loc.att && typeof loc.att === 'object') ? loc.att : {};
+        var att = {};
+        for (k in tS) if (tS[k]) att[k] = tS[k];
+        for (k in tL) if (tL[k] && !att[k]) att[k] = tL[k];
+        return { read: read, mark: mark, score: Object.keys(score).length ? score : null, ans: Object.keys(ans).length ? ans : null, att: Object.keys(att).length ? att : null };
     }
 
     /* بعد أي رفع ناجح للدرجات: نحدّث تاب الترتيب وسطر الأكونت على طول */
@@ -2534,15 +2553,20 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             } else if (cur === 'ex') {
                 var ANSMAP = {}, ansRows = '';
                 subs.forEach(function (s) {
-                    var a = s.ans || {}, ids = Object.keys(a);
+                    var a = s.ans || {}, sc = s.scores || {};
+                    var seen = {}, ids = [];
+                    Object.keys(a).forEach(function (x) { if (!seen[x]) { seen[x] = 1; ids.push(x); } });
+                    Object.keys(sc).forEach(function (x) { if (!seen[x]) { seen[x] = 1; ids.push(x); } });
                     ids.sort(function (x, y) { return String((a[y] || {}).at || '').localeCompare(String((a[x] || {}).at || '')); });
                     ids.forEach(function (eid) {
                         var e = a[eid] || {};
                         ANSMAP[eid] = e;
                         var k = 'ansbox-' + String(eid).replace(/[^a-zA-Z0-9_-]/g, '');
-                        ansRows += '<div class="ad-row" style="display:block"><div class="ad-main"><b>' + esc(e.title || 'امتحان') + '</b>'
-                            + '<span>' + esc(s.name || '') + ' · ' + pctText(Number(e.pct) || 0) + ' · ' + admDate(e.at) + '</span></div>'
-                            + '<div class="ad-acts"><button type="button" class="ad-btn" data-ans="' + k + '" data-eid="' + esc(eid) + '">الإجابات</button></div>'
+                        var got = e.pct !== undefined ? Number(e.pct) || 0 : (Number(sc[eid]) || 0);
+                        ansRows += '<div class="ad-row" style="display:block"><div class="ad-main"><b>' + esc(e.title || eid) + '</b>'
+                            + '<span>' + esc(s.name || '') + ' · ' + pctText(got) + (e.at ? ' · ' + admDate(e.at) : '') + '</span></div>'
+                            + '<div class="ad-acts"><button type="button" class="ad-btn" data-ans="' + k + '" data-eid="' + esc(eid) + '">الإجابات</button>'
+                            + '<button type="button" class="ad-btn" data-rst="' + esc(s.id) + '" data-reid="' + esc(eid) + '">فتح المحاولة</button></div>'
                             + '<div id="' + k + '"></div></div>';
                     });
                 });
@@ -2561,6 +2585,18 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                                 + '<div style="font-size:12px;' + (ok ? 'color:#3ec6c0' : 'color:#ff7b7b') + '">' + (ok ? 'صح' : 'غلط')
                                 + (it.c ? ' · الصح: ' + esc(String(it.c).slice(0, 90)) : '') + '</div></div>';
                         }).join('') : '<p class="tf-sub">مفيش إجابات محفوظة للامتحان ده.</p>';
+                    });
+                });
+                Array.prototype.forEach.call(host.querySelectorAll('[data-rst]'), function (b) {
+                    b.addEventListener('click', function () {
+                        var subj = b.getAttribute('data-rst'), eid = b.getAttribute('data-reid');
+                        if (!window.confirm('تفتح المحاولة تاني؟ درجة الطالب في الامتحان ده هتتمسح وهو هيقدر يحله من أول وجديد.')) return;
+                        b.disabled = true;
+                        b.textContent = 'بيفتح…';
+                        admCall('/rest/v1/rpc/admin_exam_reset', { method: 'POST', body: { p_target: id, p_subject: subj, p_exam: eid } }).then(function (r) {
+                            if (r.ok) { toast('المحاولة اتفتحت'); ADMDETTAB = 'ex'; admStudent(id); }
+                            else { b.disabled = false; b.textContent = 'فتح المحاولة'; toast('مش قادر أفتح المحاولة'); }
+                        }).catch(function () { b.disabled = false; b.textContent = 'فتح المحاولة'; });
                     });
                 });
             } else if (cur === 'notes') {
@@ -5563,6 +5599,24 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return b;
     }
 
+    /* ---------- محاولة واحدة لكل امتحان ---------- */
+    function attemptMap(s) {
+        try { return JSON.parse(localStorage.getItem('tf-att:' + s.id) || '{}'); } catch (e) { return {}; }
+    }
+    function isAttempted(s, examId) {
+        if (!examId) return false;
+        var t = attemptMap(s);
+        if (t[examId]) return true;
+        var m = scoreMap(s);
+        return Object.prototype.hasOwnProperty.call(m, examId);
+    }
+    function markAttempt(s, examId) {
+        if (!examId) return;
+        var t = attemptMap(s);
+        if (!t[examId]) t[examId] = new Date().toISOString();
+        try { localStorage.setItem('tf-att:' + s.id, JSON.stringify(t)); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+    }
+
     /* ---------- exams: pages ---------- */
     function renderFinals(s) {
         isoOn = !!ISO_SUBJECTS[s.id];
@@ -5621,12 +5675,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var qs = exam ? exam.questions : [];
         var backHash = (opts && opts.back) || s.id;
         var tab = (opts && opts.tab) || 'exam';
+        var done = !!(exam && isAttempted(s, exam.id));
+        var prevPct = done ? (Number(scoreMap(s)[exam.id]) || 0) : 0;
 
         var head = '<div class="rd">'
             + '<div class="rd-head">'
             + '<button type="button" class="rd-back" id="back">→</button>'
             + '<h1 class="rd-title">' + esc(exam ? (exam.title || 'امتحان') : 'امتحان') + '</h1>'
-            + '<p class="rd-sub">' + wordAr(qs.length) + ' أسئلة · صحّح مرة واحدة</p>'
+            + '<p class="rd-sub">' + wordAr(qs.length) + ' أسئلة · ' + (done ? 'محاولة واحدة · اتسلّم' : 'محاولة واحدة بس') + '</p>'
             + '</div>';
 
         if (!qs.length) {
@@ -5656,15 +5712,37 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + '</div>';
         }).join('');
 
+        var lockBanner = done
+            ? '<div class="ex-lock"><b>الامتحان ده اتسلّم خلاص</b>'
+                + '<span>درجتك ' + pctText(prevPct) + ' · محاولة واحدة بس لكل امتحان. لو محتاج تعيده، كلّم المسؤول.</span></div>'
+            : '';
+        var actionBtn = done
+            ? '<button type="button" class="rd-end-b" id="gradeall" disabled>خلصت الامتحان · ' + pctText(prevPct) + '</button>'
+            : '<button type="button" class="rd-end-b" id="gradeall" style="margin-top:16px">صحّح كل الأسئلة</button>';
+
         view.innerHTML = head
-            + '<div class="ex-list">' + body + '</div>'
-            + '<button type="button" class="rd-end-b" id="gradeall" style="margin-top:16px">صحّح كل الأسئلة</button>'
+            + '<div class="ex-list">' + lockBanner + body + '</div>'
+            + actionBtn
             + '<div id="total"></div>'
             + '</div>'
             + tabBar(s, tab, pct, pctLabel);
 
         document.getElementById('back').addEventListener('click', function () { go(backHash); });
         wireTab(s);
+
+        if (done) {
+            Array.prototype.forEach.call(view.querySelectorAll('.tf-answer'), function (el) {
+                el.disabled = true;
+                el.classList.add('tf-off');
+            });
+            Array.prototype.forEach.call(view.querySelectorAll('.ex-opt'), function (b) {
+                b.disabled = true;
+                b.style.opacity = '.55';
+                b.style.cursor = 'default';
+            });
+            var gb = document.getElementById('gradeall');
+            if (gb) gb.style.opacity = '.55';
+        }
 
         qs.forEach(function (q, i) {
             var k = ansKey(s, exam, q, i);
@@ -5687,6 +5765,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         });
 
         document.getElementById('gradeall').addEventListener('click', function () {
+            if (done) { toast('الامتحان ده اتسلّم خلاص — محاولة واحدة بس'); return; }
             var graded = 0, sum = 0, rec = [];
             qs.forEach(function (q, i) {
                 var wrap = document.getElementById('r' + i);
@@ -5721,11 +5800,28 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var out = document.getElementById('total');
             if (!graded) { toast('جاوب على سؤال واحد على الأقل.'); return; }
             var avg = Math.round(sum / graded);
+            if (exam && exam.id) markAttempt(s, exam.id);
             if (exam && exam.id) saveScore(s, exam.id, avg);
             if (exam && exam.id) saveAnswers(s, exam, rec, avg);
+            done = true;
+            var nx = (opts && opts.next) || null;
+            var nextBtn = (nx && nx.hash)
+                ? '<button type="button" class="rd-end-b" id="gonext">' + esc(nx.label || 'يلا عالجزء اللي بعده') + '</button>'
+                : '';
             out.innerHTML = '<div class="ex-total"><b>' + pctText(avg) + '</b>'
-                + '<span>نتيجتك في الامتحان ده · ' + numOrWord(graded) + ' من ' + numOrWord(qs.length) + ' سؤال</span></div>';
-            document.getElementById('gradeall').textContent = 'صحّح تاني';
+                + '<span>نتيجتك في الامتحان ده · ' + numOrWord(graded) + ' من ' + numOrWord(qs.length) + ' سؤال · محاولة واحدة خلصت</span></div>'
+                + nextBtn;
+            if (nextBtn) {
+                document.getElementById('gonext').addEventListener('click', function () { go(nx.hash); });
+            }
+            var gb2 = document.getElementById('gradeall');
+            if (gb2) {
+                gb2.textContent = 'خلصت الامتحان · ' + pctText(avg);
+                gb2.disabled = true;
+                gb2.style.opacity = '.55';
+            }
+            Array.prototype.forEach.call(view.querySelectorAll('.tf-answer'), function (el) { el.disabled = true; el.classList.add('tf-off'); });
+            Array.prototype.forEach.call(view.querySelectorAll('.ex-opt'), function (b) { b.disabled = true; b.style.opacity = '.55'; });
             out.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
     }
@@ -5823,12 +5919,20 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             else if (route.name === 'finals') { renderFinals(s); }
             else if (route.name === 'final') {
                 var fl = finalExamsOf(contentOf(s.id));
-                renderExamPage(s, fl[route.part] || null, { back: s.id + '/exam', tab: 'exam' });
+                var fnext = fl[route.part + 1]
+                    ? { hash: s.id + '/exam/' + (route.part + 2), label: 'يلا عالامتحان اللي بعده' }
+                    : { hash: s.id + '/exam', label: 'يلا لامتحانات آخر المادة' };
+                renderExamPage(s, fl[route.part] || null, { back: s.id + '/exam', tab: 'exam', next: fnext });
             }
             else if (route.name === 'partexam') {
-                renderExamPage(s, examForPart(contentOf(s.id), route.part + 1, route.ctype), {
+                var pc = contentOf(s.id);
+                var pnext = examForPart(pc, route.part + 2, route.ctype)
+                    ? { hash: s.id + '/partexam/' + (route.part + 2) + '/' + route.ctype, label: 'يلا عالجزء اللي بعده' }
+                    : { hash: s.id + '/exam', label: 'يلا لامتحانات آخر المادة' };
+                renderExamPage(s, examForPart(pc, route.part + 1, route.ctype), {
                     back: s.id + '/' + (SECTIONS[route.ctype] ? route.ctype : 'explain') + '/' + (route.part + 1),
-                    tab: 'sky'
+                    tab: 'sky',
+                    next: pnext
                 });
             }
         }
