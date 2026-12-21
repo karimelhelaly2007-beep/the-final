@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.182';
+    var V = '2026-12-13.183';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1862,28 +1862,54 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     }
 
     var syncT = {};
+    function pushSubjectNow(id) {
+        var s = getSess();
+        if (!s || !s.token) return Promise.resolve();
+        var local = collectSubject(id);
+        var post = function (marks) {
+            return sbCall('/rest/v1/progress?on_conflict=student_id,subject_id', {
+                method: 'POST',
+                token: s.token,
+                prefer: 'resolution=merge-duplicates,return=minimal',
+                body: [{ student_id: s.uid, subject_id: id, marks: marks, updated_at: new Date().toISOString() }]
+            }).catch(function () {});
+        };
+        return sbCall('/rest/v1/progress?select=marks&student_id=eq.' + encodeURIComponent(s.uid) + '&subject_id=eq.' + encodeURIComponent(id), { token: s.token })
+            .then(function (r) {
+                var row = ((r && r.data) || [])[0];
+                return post(mergeMarks(row ? row.marks : null, local));
+            })
+            .catch(function () { return post(local); })
+            .then(function () { refreshRankViews(); });
+    }
     function pushSubject(id) {
         var s = getSess();
         if (!s || !s.token) return;
         clearTimeout(syncT[id]);
-        syncT[id] = setTimeout(function () {
-            var local = collectSubject(id);
-            var post = function (marks) {
-                return sbCall('/rest/v1/progress?on_conflict=student_id,subject_id', {
-                    method: 'POST',
-                    token: s.token,
-                    prefer: 'resolution=merge-duplicates,return=minimal',
-                    body: [{ student_id: s.uid, subject_id: id, marks: marks, updated_at: new Date().toISOString() }]
-                }).catch(function () {});
-            };
-            sbCall('/rest/v1/progress?select=marks&student_id=eq.' + encodeURIComponent(s.uid) + '&subject_id=eq.' + encodeURIComponent(id), { token: s.token })
-                .then(function (r) {
-                    var row = ((r && r.data) || [])[0];
-                    return post(mergeMarks(row ? row.marks : null, local));
-                })
-                .catch(function () { return post(local); })
-                .then(function () { refreshRankViews(); });
-        }, 1200);
+        syncT[id] = setTimeout(function () { delete syncT[id]; pushSubjectNow(id); }, 1200);
+    }
+    /* قبل الخروج: نرفع أي حاجة مستنية على طول، وبعدين نمسح بيانات الطالب من الجهاز */
+    function flushPushes() {
+        var jobs = [];
+        for (var id in syncT) {
+            if (syncT[id]) { clearTimeout(syncT[id]); delete syncT[id]; jobs.push(pushSubjectNow(id)); }
+        }
+        return Promise.all(jobs);
+    }
+    /* كل مفاتيح بيانات الطالب على الجهاز — بتتمسح عند تسجيل حساب جديد أو الخروج،
+       عشان حساب جديد على نفس المتصفح ميرثش درجات حد تاني. */
+    function clearStudentLocal() {
+        try {
+            var kill = [];
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (!k) continue;
+                if (k.indexOf('tf-read:') === 0 || k.indexOf('tf-mark:') === 0 || k.indexOf('tf-score:') === 0
+                    || k.indexOf('tf-ans:') === 0 || k.indexOf('tf-att:') === 0 || k.indexOf('tf-done:') === 0
+                    || k === 'tf-sess') kill.push(k);
+            }
+            kill.forEach(function (k) { localStorage.removeItem(k); });
+        } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
     }
 
     function refreshIfNeeded(sess) {
@@ -1922,6 +1948,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 if (!r2.ok) {
                     return { err: (r2.status === 409) ? 'الرقم ده مسجل قبل كده' : 'مش قادر أحفظ بياناتك' };
                 }
+                /* حساب جديد = صفحة بيضا: نمسح أي بيانات طالب قديم على الجهاز قبل أي تحميل */
+                clearStudentLocal();
                 setSess(sess);
                 setRole('student');
                 try { localStorage.setItem('tf-student', JSON.stringify({ name: name, phone: phone })); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
@@ -4313,9 +4341,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             + '</div>'
             + tabBar(SUBJECTS[0], 'account');
         document.getElementById('switch').addEventListener('click', function () {
-            try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
-            setSess(null);
-            go('choose');
+            var fin = function () {
+                try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+                clearStudentLocal();
+                setSess(null);
+                go('choose');
+            };
+            var wait = new Promise(function (res) { setTimeout(res, 3000); });
+            try { Promise.race([flushPushes(), wait]).then(fin).catch(fin); } catch (e) { fin(); }
         });
         (function mountSince() {
             var el = document.getElementById('ac-since');
@@ -4428,9 +4461,14 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 .then(function () { if (route.name === 'progress') paint(); });
         }
         document.getElementById('switch').addEventListener('click', function () {
-            try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
-            setSess(null);
-            go('choose');
+            var fin = function () {
+                try { localStorage.removeItem('tf-role'); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+                clearStudentLocal();
+                setSess(null);
+                go('choose');
+            };
+            var wait = new Promise(function (res) { setTimeout(res, 3000); });
+            try { Promise.race([flushPushes(), wait]).then(fin).catch(fin); } catch (e) { fin(); }
         });
         wireTab(SUBJECTS[0]);
     }
