@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.178';
+    var V = '2026-12-13.179';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1897,7 +1897,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 setSess(sess);
                 setRole('student');
                 try { localStorage.setItem('tf-student', JSON.stringify({ name: name, phone: phone })); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
-                return pullProgress(sess).then(function () { return { ok: true }; });
+                return pullProgress(sess).then(function () { syncLocalToServer(sess); return { ok: true }; });
             });
         }).catch(function () { return { err: 'مفيش نت — جرّب تاني' }; });
     }
@@ -1925,7 +1925,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                     setSess(sess);
                     setRole('student');
                     try { localStorage.setItem('tf-student', JSON.stringify({ name: row.name, phone: row.phone })); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
-                    return pullProgress(sess).then(function () { return { ok: true }; });
+                    return pullProgress(sess).then(function () { syncLocalToServer(sess); return { ok: true }; });
                 });
         }).catch(function () { return { err: 'مفيش نت — جرّب تاني' }; });
     }
@@ -5977,11 +5977,34 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     lastKey = location.hash || '#';
     buildSky();
     paint();
+    /* رفع تلقائي لأي درجات/تقدّم محفوظ محليًا على جهاز الطالب.
+       بعد ما بنسحب نسخة السيرفر (pullProgress)، بنعمل push لكل مادة عندها
+       بيانات محلية — والـ push نفسه بيدمج (أعلى درجة لكل امتحان) فمفيش خطر استبدال. */
+    function hasLocalData(id) {
+        var keys = ['tf-read:', 'tf-mark:', 'tf-score:', 'tf-ans:', 'tf-done:'];
+        for (var i = 0; i < keys.length; i++) {
+            var v = null;
+            try { v = localStorage.getItem(keys[i] + id); } catch (e) { v = null; }
+            if (!v) continue;
+            if (v === 'null' || v === '[]' || v === '{}') continue;
+            return true;
+        }
+        return false;
+    }
+    function syncLocalToServer(sess) {
+        if (!sess || !sess.token || !sess.uid) return;
+        SUBJECTS.forEach(function (s) {
+            if (hasLocalData(s.id)) {
+                try { pushSubject(s.id); } catch (e) { try { console.warn('tf:', (e && e.message) ? e.message : e); } catch (_e) {} }
+            }
+        });
+    }
+
     (function bootSession() {
         var s = getSess();
         if (!s || !s.token) return;
         refreshIfNeeded(s).then(function (s2) {
-            if (s2 && s2.token) pullProgress(s2);
+            if (s2 && s2.token) pullProgress(s2).then(function () { syncLocalToServer(s2); }).catch(function () {});
         });
     })();
     hydrateCache();
