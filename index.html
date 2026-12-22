@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.185';
+    var V = '2026-12-13.186';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -739,6 +739,17 @@ html.light .ad-btn.danger { background: #fff4f3; color: #b3261e; border-color: r
 .rd-ul { margin: 0 0 14px; padding-inline-start: 18px; }
 .rd-xnote { margin-top: 8px; border: 1px solid rgba(45,212,191,.55); background: rgba(45,212,191,.07); border-radius: 14px; padding: 12px 14px; font-size: .92em; line-height: 1.95; color: #d9fbf5; }
 .rd-xnote b { color: #5eead4; font-weight: 600; }
+.rd-mem { margin-top: 14px; border: 1px solid rgba(250,204,21,.45); background: rgba(250,204,21,.06); border-radius: 16px; padding: 12px 14px; }
+.rd-mem-t { font-weight: 700; color: #fde68a; margin-bottom: 8px; font-size: .95em; }
+.rd-mem-l { margin: 0; padding-inline-start: 20px; display: grid; gap: 10px; }
+.rd-mem-l li { line-height: 1.9; font-size: .93em; color: #e8ecf8; }
+.rd-mem-q { display: block; font-weight: 600; color: #fef3c7; }
+.rd-mem-a { display: block; color: #cfd6e6; }
+html.light .rd-mem { background: rgba(202,138,4,.06); border-color: rgba(202,138,4,.4); }
+html.light .rd-mem-t { color: #92400e; }
+html.light .rd-mem-l li { color: #1f2430; }
+html.light .rd-mem-q { color: #7c2d12; }
+html.light .rd-mem-a { color: #33384a; }
 .rd-nav { display: flex; gap: 10px; margin-top: 18px; border: 0; }
 .rd-next { flex: 1.4; background: linear-gradient(180deg,#5eead4,#2dd4bf); color: #06302b; border: 0; box-shadow: none; border: 0; border-radius: 16px; padding: 15px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
 .rd-prev { flex: 1; background: transparent; border: 1px solid rgba(255,255,255,.16); color: #cfe9e5; border-radius: 16px; padding: 15px; font-size: 13px; font-family: inherit; cursor: pointer; }
@@ -1151,7 +1162,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     var SECTIONS = {
         explain: { field: 'explanation', title: 'الشرح المفصل' },
-        detailed: { field: 'detailed_summary', title: 'الملخص المفصل' },
+        detailed: { field: 'detailed_summary', title: 'الملخص المهم' },
         quick: { field: 'quick_summary', title: 'الملخص السريع' }
     };
 
@@ -1166,7 +1177,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return (n >= 0 && n <= 10) ? AR_WORDS[n] : ar(n, 1);
     }
 
-    /* التقدم بيتقاس على الملخص المفصل بس (مش الشرح المفصل ولا الملخص السريع) */
+    /* التقدم بيتقاس على الملخص المهم بس (مش الشرح المفصل ولا الملخص السريع) */
     function noteKey(s, part, kind, idx) {
         return 'tf-note:' + s.id + ':' + (part ? part.id : '') + ':' + kind + ':' + idx;
     }
@@ -1240,7 +1251,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     }
 
     /* ---------- التقدم: كل قسم لوحده ----------
-       الشرح المفصل والملخص المفصل والملخص السريع كل واحد منهم ليه ١٠٠٪ لوحده،
+       الشرح المفصل والملخص المهم والملخص السريع كل واحد منهم ليه ١٠٠٪ لوحده،
        و١٠٠٪ القسم بتتوزّع على أجزائه بحسب حجم الجزء (عدد صفحاته) وأهميته.
        كل الأرقام محسوبة من الداتا نفسها، ومجموع أنصبة الأجزاء = ١٠٠ بالظبط. */
     var SEC_FIELDS = [['explain', 'explanation'], ['detailed', 'detailed_summary'], ['quick', 'quick_summary']];
@@ -1283,7 +1294,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
        الجزء بيتحسب خلص لما الطالب يقول خلصته، ويكون جايب ٥٠٪ أو أكتر في امتحان
        الجزء بتاع نفس القسم. وكل قسم (شرح / مفصل / سريع) بيتحسب لوحده. */
     var PART_KIND = { explanation: 'explain', detailed_summary: 'detailed', quick_summary: 'quick' };
-    var PART_SECTIONS = [['explanation', 'الشرح'], ['detailed_summary', 'الملخص المفصل'], ['quick_summary', 'الملخص السريع']];
+    var PART_SECTIONS = [['explanation', 'الشرح'], ['detailed_summary', 'الملخص المهم'], ['quick_summary', 'الملخص السريع']];
     var PASS_PCT = 50;
     function doneMap(s) {
         try { return JSON.parse(localStorage.getItem('tf-done:' + s.id) || '{}'); } catch (e) { return {}; }
@@ -3783,7 +3794,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             return;
         }
         var part = ADMPARTS[ADMPART];
-        var kinds = [['explanation', 'الشرح المفصل'], ['detailed_summary', 'الملخص المفصل'], ['quick_summary', 'الملخص السريع']];
+        var kinds = [['explanation', 'الشرح المفصل'], ['detailed_summary', 'الملخص المهم'], ['quick_summary', 'الملخص السريع']];
         var h2 = '<div class="ad-row"><div class="ad-main"><b>' + esc(part.title || '') + '</b><span>اسم الجزء</span></div>'
             + '<div class="ad-acts"><button type="button" class="ad-btn" id="p-exam">+ امتحان الجزء</button><button type="button" class="ad-btn" id="p-back">رجوع</button></div></div>';
         h2 += '<div class="ad-tabs">' + kinds.map(function (k) {
@@ -4749,7 +4760,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             return { title: b.title || 'الكتاب الأصلي', kind: locked ? 'مقفول · للطلبة المسجلين' : (ready ? 'PDF · يفتح في تاب جديد' : 'PDF · مستني الملف'), href: b.pdf || null, bookKey: b.pdf ? null : key, locked: locked };
         }) : []).concat([
             { title: 'افهم الشرح المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
-            { title: 'راجع الملخص المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
+            { title: 'راجع الملخص المهم', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
             { title: 'الملخص السريع', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
             { title: 'امتحانات نهائية', kind: finCount ? (wordAr(finCount) + ' امتحانات · كل الأنواع · تصحيح فوري') : 'مستني الملفات', go: finCount ? s.id + '/exam' : null }
         ]).map(function (step, i) {
@@ -4947,6 +4958,22 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return null;
     }
 
+    function memHTML(pg) {
+        var r = pg && pg.remember;
+        if (!r) return '';
+        var items = Object.prototype.toString.call(r) === '[object Array]' ? r : (r.items || []);
+        if (!items.length) return '';
+        var h = '<div class="rd-mem"><div class="rd-mem-t">إزاي تحفظها</div><ol class="rd-mem-l">';
+        items.forEach(function (it) {
+            if (it && typeof it === 'object' && it.q) {
+                h += '<li><span class="rd-mem-q">' + txt(it.q) + '</span><span class="rd-mem-a">' + txt(it.a || '') + '</span></li>';
+            } else {
+                h += '<li><span class="rd-mem-a">' + txt(String(it)) + '</span></li>';
+            }
+        });
+        return h + '</ol></div>';
+    }
+
     function pageHTML(pg) {
         var h = '<div class="tf-imp-row">' + impBadge(pg) + '</div>';
         if (pg.heading) h += '<h2 class="tf-h2">' + txt(pg.heading) + '</h2>';
@@ -4965,6 +4992,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + (im.caption ? '<figcaption>' + esc(im.caption) + '</figcaption>' : '') + '</figure>';
         });
         if (pg.note) h += '<p class="tf-note-box">' + txt(pg.note) + '</p>';
+        h += memHTML(pg);
         return h;
     }
 
@@ -5000,6 +5028,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
                 + (im.caption ? '<figcaption>' + esc(im.caption) + '</figcaption>' : '') + '</figure>';
         });
         if (pg.note) h += '<div class="rd-xnote"><b>النقطة اللي بتتكرر في الامتحان:</b> ' + txt(pg.note) + '</div>';
+        h += memHTML(pg);
         return h + '</div>';
     }
 
@@ -5594,7 +5623,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     var CT_ALIAS = { explain: 'explanation', detailed: 'detailed_summary', quick: 'quick_summary' };
     var CT_WORDS = {
         explanation: ['الشرح'],
-        detailed_summary: ['الملخص المفصل'],
+        detailed_summary: ['الملخص المهم'],
         quick_summary: ['الملخص السريع']
     };
     function examForPart(c, partNo, contentType) {
