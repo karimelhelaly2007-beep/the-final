@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.186';
+    var V = '2026-12-13.187';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -745,7 +745,11 @@ html.light .ad-btn.danger { background: #fff4f3; color: #b3261e; border-color: r
 .rd-mem-l li { line-height: 1.9; font-size: .93em; color: #e8ecf8; }
 .rd-mem-q { display: block; font-weight: 600; color: #fef3c7; }
 .rd-mem-a { display: block; color: #cfd6e6; }
+.rd-mem-o { border-color: rgba(96,165,250,.5); background: rgba(96,165,250,.07); }
+.rd-mem-o .rd-mem-t { color: #bfdbfe; }
 html.light .rd-mem { background: rgba(202,138,4,.06); border-color: rgba(202,138,4,.4); }
+html.light .rd-mem-o { background: rgba(37,99,235,.06); border-color: rgba(37,99,235,.35); }
+html.light .rd-mem-o .rd-mem-t { color: #1e40af; }
 html.light .rd-mem-t { color: #92400e; }
 html.light .rd-mem-l li { color: #1f2430; }
 html.light .rd-mem-q { color: #7c2d12; }
@@ -4963,7 +4967,17 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         if (!r) return '';
         var items = Object.prototype.toString.call(r) === '[object Array]' ? r : (r.items || []);
         if (!items.length) return '';
-        var h = '<div class="rd-mem"><div class="rd-mem-t">إزاي تحفظها</div><ol class="rd-mem-l">';
+        var orient = !!(r && r.type === 'orient');
+        var title = orient ? 'قبل ما تبدأ: نظرة على الجزء' : 'إزاي تحفظها';
+        var h = '<div class="rd-mem' + (orient ? ' rd-mem-o' : '') + '"><div class="rd-mem-t">' + title + '</div>';
+        if (orient) {
+            h += '<ul class="rd-mem-l">' + items.map(function (it) {
+                var t = (it && typeof it === 'object') ? (it.a || it.q || '') : it;
+                return '<li><span class="rd-mem-a">' + txt(String(t)) + '</span></li>';
+            }).join('') + '</ul>';
+            return h + '</div>';
+        }
+        h += '<ol class="rd-mem-l">';
         items.forEach(function (it) {
             if (it && typeof it === 'object' && it.q) {
                 h += '<li><span class="rd-mem-q">' + txt(it.q) + '</span><span class="rd-mem-a">' + txt(it.a || '') + '</span></li>';
