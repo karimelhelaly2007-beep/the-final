@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.187';
+    var V = '2026-12-13.188';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -1227,8 +1227,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         var t = 0;
         if (!c || !c.parts) return 0;
         c.parts.forEach(function (p) {
-            if (p.explanation && p.explanation.pages) t += p.explanation.pages.length;
-            if (p.detailed_summary && p.detailed_summary.pages) t += p.detailed_summary.pages.length;
+            if (p.explanation) t += (p.explanation.pages || []).length || (p.explanation.count || 0);
+            if (p.detailed_summary) t += (p.detailed_summary.pages || []).length || (p.detailed_summary.count || 0);
         });
         return t;
     }
@@ -1266,7 +1266,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     }
     function partWeight(p, field) {
         var sec = (p && p[field]) || {};
-        var n = (sec.pages || []).length;
+        var n = (sec.pages || []).length || (sec.count || 0);
         if (!n) return 0;
         var imp = impOf({ importance: sec.importance || p.importance || '' });
         return n * (IMP_WEIGHT[imp] || 1);
@@ -1276,7 +1276,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         ((c && c.parts) || []).forEach(function (p, i) {
             var w = partWeight(p, field);
             if (!w) return;
-            rows.push({ part: i, pages: (p[field].pages || []).length, w: w });
+            rows.push({ part: i, pages: (p[field].pages || []).length || (p[field].count || 0), w: w });
             total += w;
         });
         if (!total) return [];
@@ -1656,7 +1656,109 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         return c;
     }
 
+
+    /* ---------- تحميل على أجزاء (الأجزاء اللي في TF_LAZY) ----------
+       أول ما الطالب يفتح المادة بنجيب بيانات الأجزاء وأعداد الصفحات بس (طلب صغير
+       جدًا)، وبلوكات الجزء بتتنزّل لما يفتحه. الأعداد بتيجي من نفس البلوكات، فالشكل
+       اللي الطالب بيشوفه ما بيتغيّرش. لو أي خطوة فشلت بنرجع للتحميل القديم كله. */
+    var TF_LAZY = { 'english-1': 1, 'arabic-1': 1, 'anthropology': 1, 'social-work': 1 };
+    var LAZY_FAIL = {};
+
+    function dbShapeLazy(id, parts, counts, exams) {
+        var m = (DBMETA && DBMETA[id] && DBMETA[id].meta) || {};
+        var c = { parts: [], exams: [], book: m.book || null, __lazy: 1, __ids: {} };
+        var pos = {};
+        (parts || []).forEach(function (p, i) {
+            var pid = p.pid || ('p' + (i + 1));
+            pos[pid] = i;
+            c.__ids[pid] = p.id;
+            var o = { id: pid, title: p.title || '', importance: p.importance || '', exams: [], __loaded: 0 };
+            o.explanation = { importance: '', pages: [], count: 0 };
+            o.detailed_summary = { importance: '', pages: [], count: 0 };
+            o.quick_summary = { importance: '', pages: [], count: 0 };
+            c.parts.push(o);
+        });
+        (counts || []).forEach(function (r) {
+            var i = pos[r.pid];
+            if (i === undefined) return;
+            var o = c.parts[i];
+            if (!o[r.kind]) return;
+            o[r.kind].count = Number(r.pages) || 0;
+        });
+        (exams || []).forEach(function (e) {
+            if (!(e.questions || []).length) return;
+            if (e.kind === 'part') {
+                var idx = (e.part_pid && pos[e.part_pid] !== undefined) ? pos[e.part_pid] : (e.part_sort || 0);
+                var pp = c.parts[idx];
+                if (!pp) return;
+                pp.exams.push({
+                    id: e.pid || (pp.id + '-x' + ((e.sort || 0) + 1)),
+                    kind: 'part', content_type: e.content_type || '',
+                    title: e.title || '', importance: e.importance || '', questions: e.questions || [],
+                    part: idx + 1
+                });
+                return;
+            }
+            c.exams.push({
+                id: e.pid || ('final-' + ((e.sort || 0) + 1)),
+                kind: 'final', content_type: e.content_type || '',
+                title: e.title || '', importance: e.importance || '', questions: e.questions || []
+            });
+        });
+        c.parts = c.parts.filter(function (pp) {
+            var n = 0;
+            ['explanation', 'detailed_summary', 'quick_summary'].forEach(function (k) {
+                n += (pp[k] && ((pp[k].pages || []).length || (pp[k].count || 0))) ? ((pp[k].pages || []).length || (pp[k].count || 0)) : 0;
+            });
+            return n > 0;
+        });
+        return c;
+    }
+
+    function loadContentLazy(id) {
+        return Promise.all([
+            sbCall('/rest/v1/parts?subject_id=eq.' + encodeURIComponent(id) + '&select=id,pid,sort,title,importance,author&order=sort'),
+            sbCall('/rest/v1/tf_block_counts?subject_id=eq.' + encodeURIComponent(id) + '&select=pid,kind,pages'),
+            sbCall('/rest/v1/exams?subject_id=eq.' + encodeURIComponent(id) + '&select=kind,part_sort,sort,title,importance,content_type,questions,pid,part_pid&order=part_sort,sort'),
+            sbCall('/rest/v1/books?subject_id=eq.' + encodeURIComponent(id) + '&select=title,url,sort&order=sort')
+        ]).then(function (res) {
+            if (!res[0].ok || !res[1].ok) throw new Error('db');
+            var c = dbShapeLazy(id, res[0].data || [], res[1].data || [], res[2] && res[2].ok ? (res[2].data || []) : []);
+            var bk = res[3] && res[3].ok ? (res[3].data || []) : [];
+            if (bk.length) c.book = bk.map(function (b) { return { title: b.title || 'الكتاب', pdf: b.url }; });
+            DBC[id] = c;
+            saveCache(id, c);
+            return c;
+        });
+    }
+
+    function ensurePart(id, idx) {
+        var c = contentOf(id);
+        if (!c || !c.parts || !c.parts[idx]) return Promise.reject(new Error('nopart'));
+        var p = c.parts[idx];
+        if (p.__loaded) return Promise.resolve(p);
+        if (p.__loading) return p.__loading;
+        var uuid = c.__ids && c.__ids[p.id];
+        if (!uuid) return Promise.reject(new Error('noid'));
+        p.__loading = sbCall('/rest/v1/blocks?part_id=eq.' + encodeURIComponent(uuid) + '&select=kind,body').then(function (r) {
+            if (!r.ok) throw new Error('db');
+            (r.data || []).forEach(function (b) {
+                var body = b.body || {};
+                if (!p[b.kind]) return;
+                p[b.kind] = { importance: body.importance || '', pages: body.pages || [], count: (body.pages || []).length };
+            });
+            p.__loaded = 1;
+            delete p.__loading;
+            saveCache(id, c);
+            return p;
+        }, function (e) { delete p.__loading; throw e; });
+        return p.__loading;
+    }
+
     function loadContent(id) {
+        if (!offMode() && TF_LAZY[id] && !LAZY_FAIL[id]) {
+            return loadContentLazy(id).catch(function () { LAZY_FAIL[id] = 1; return loadContent(id); });
+        }
         if (offMode()) {
             return offGet('c:' + id).then(function (c) {
                 if (!c) throw new Error('empty');
@@ -5111,6 +5213,12 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
     function renderReader(s, route) {
         isoOn = !!ISO_SUBJECTS[s.id];
         var c = contentOf(s.id);
+        if (c && c.__lazy && c.parts && c.parts[route.part] && !c.parts[route.part].__loaded && !c.parts[route.part].__loading) {
+            view.innerHTML = '<div class="rd"><div class="rd-card"><div class="rd-card-in"><p class="rd-p">بيحمّل الصفحات…</p></div></div></div>';
+            ensurePart(s.id, route.part).then(function () { paint(); })
+                .catch(function () { LAZY_FAIL[s.id] = 1; paint(); });
+            return;
+        }
         var sec = SECTIONS[route.kind];
         var part = c && c.parts ? c.parts[route.part] : null;
         var data = part ? part[sec.field] : null;
