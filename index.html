@@ -20,7 +20,7 @@
    used on the next open, or right away from the update bar. build.json with "maintenance": true
    shows the "متوقف مؤقتًا" screen until it is switched off again. */
 (function () {
-    var V = '2026-12-13.188';
+    var V = '2026-12-13.189';
     var LIVE = 'https://karimelhelaly2007-beep.github.io/the-final/';
     window.__TF_BUILD = V;
     window.__TF_SHELL = '1';
@@ -5214,10 +5214,8 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         isoOn = !!ISO_SUBJECTS[s.id];
         var c = contentOf(s.id);
         if (c && c.__lazy && c.parts && c.parts[route.part] && !c.parts[route.part].__loaded && !c.parts[route.part].__loading) {
-            view.innerHTML = '<div class="rd"><div class="rd-card"><div class="rd-card-in"><p class="rd-p">بيحمّل الصفحات…</p></div></div></div>';
             ensurePart(s.id, route.part).then(function () { paint(); })
                 .catch(function () { LAZY_FAIL[s.id] = 1; paint(); });
-            return;
         }
         var sec = SECTIONS[route.kind];
         var part = c && c.parts ? c.parts[route.part] : null;
@@ -5243,7 +5241,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
         if (!pages.length) {
             view.innerHTML = head + '<div class="rd-card"><div class="rd-card-in"><p class="rd-p">'
-                + (allPages.length ? 'مفيش صفحات بالدرجة دي في الجزء ده.' : 'الصفحات دي لسه مجتش.')
+                + (allPages.length ? 'مفيش صفحات بالدرجة دي في الجزء ده.' : ((c && c.__lazy && part && !part.__loaded) ? 'بيحمّل الصفحات…' : 'الصفحات دي لسه مجتش.'))
                 + '</p></div></div></div>' + tabBar(s, 'sky', null, sectionPartsShort(s, c, sec.field));
             document.getElementById('back').addEventListener('click', function () { go(s.id); });
             wireChips(s, route.kind);
