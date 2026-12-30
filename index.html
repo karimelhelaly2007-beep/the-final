@@ -345,6 +345,8 @@ body {
 }
 .tf-row-done .tf-row-btn { height: auto; min-height: 118px; padding-block: 14px; }
 .tf-row-done .tf-cellp { position: relative; }
+.tf-row-done .tf-planet { filter: blur(2.6px) saturate(0.75); opacity: 0.6; }
+.tf-row-done .tf-planet::after { opacity: 0.5; }
 .tf-done-mark {
     position: absolute;
     top: 0;
@@ -4849,8 +4851,9 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             var open = subjOpen(s.id);
             var done = DONE_SUBJECTS[s.id] ? '<span class="tf-done-mark" aria-hidden="true">✓</span>' : '';
             var doneLine = DONE_SUBJECTS[s.id] ? '<span class="tf-done-line">✓ ' + DONE_TEXT + '</span>' : '';
+            var attr = DONE_SUBJECTS[s.id] ? (' data-done="' + s.id + '"') : (open ? ' data-id="' + s.id + '"' : ' data-locked="' + s.id + '"');
             return '<li class="tf-row' + (DONE_SUBJECTS[s.id] ? ' tf-row-done' : '') + '">'
-                + '<button type="button" class="tf-row-btn"' + (open ? ' data-id="' + s.id + '"' : ' data-locked="' + s.id + '"') + '>'
+                + '<button type="button" class="tf-row-btn"' + attr + '>'
                 + '<span class="tf-cellp">' + planetHTML(s) + done + '</span>'
                 + '<span class="tf-tx">'
                 + '<b class="tf-tx-name">' + s.name + badge + '</b>'
@@ -4881,6 +4884,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
         Array.prototype.forEach.call(view.querySelectorAll('.tf-row-btn'), function (btn) {
             btn.addEventListener('click', function () {
+                if (btn.getAttribute('data-done')) { toast('المادة دي خلصت خلاص — عاش يا أبطال'); return; }
                 if (btn.getAttribute('data-locked')) { toast('المادة دي مقفولة دلوقتي'); return; }
                 go(btn.getAttribute('data-id'));
             });
