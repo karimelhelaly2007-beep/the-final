@@ -3940,7 +3940,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
             return;
         }
         var part = ADMPARTS[ADMPART];
-        var kinds = [['explanation', 'الشرح المفصل'], ['detailed_summary', 'الملخص المهم'], ['quick_summary', 'الملخص السريع']];
+        var kinds = [['explanation', 'الشرح المفصل'], ['detailed_summary', 'الملخص المهم']];
         var h2 = '<div class="ad-row"><div class="ad-main"><b>' + esc(part.title || '') + '</b><span>اسم الجزء</span></div>'
             + '<div class="ad-acts"><button type="button" class="ad-btn" id="p-exam">+ امتحان الجزء</button><button type="button" class="ad-btn" id="p-back">رجوع</button></div></div>';
         h2 += '<div class="ad-tabs">' + kinds.map(function (k) {
