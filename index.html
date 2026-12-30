@@ -1166,8 +1166,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
 
     var SECTIONS = {
         explain: { field: 'explanation', title: 'الشرح المفصل' },
-        detailed: { field: 'detailed_summary', title: 'الملخص المهم' },
-        quick: { field: 'quick_summary', title: 'الملخص السريع' }
+        detailed: { field: 'detailed_summary', title: 'الملخص المهم' }
     };
 
     var AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -1258,7 +1257,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
        الشرح المفصل والملخص المهم والملخص السريع كل واحد منهم ليه ١٠٠٪ لوحده،
        و١٠٠٪ القسم بتتوزّع على أجزائه بحسب حجم الجزء (عدد صفحاته) وأهميته.
        كل الأرقام محسوبة من الداتا نفسها، ومجموع أنصبة الأجزاء = ١٠٠ بالظبط. */
-    var SEC_FIELDS = [['explain', 'explanation'], ['detailed', 'detailed_summary'], ['quick', 'quick_summary']];
+    var SEC_FIELDS = [['explain', 'explanation'], ['detailed', 'detailed_summary']];
     var IMP_WEIGHT = { high: 1.5, medium: 1, low: 0.7 };
     function secField(kind) {
         for (var i = 0; i < SEC_FIELDS.length; i++) if (SEC_FIELDS[i][0] === kind) return SEC_FIELDS[i][1];
@@ -1298,7 +1297,7 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
        الجزء بيتحسب خلص لما الطالب يقول خلصته، ويكون جايب ٥٠٪ أو أكتر في امتحان
        الجزء بتاع نفس القسم. وكل قسم (شرح / مفصل / سريع) بيتحسب لوحده. */
     var PART_KIND = { explanation: 'explain', detailed_summary: 'detailed', quick_summary: 'quick' };
-    var PART_SECTIONS = [['explanation', 'الشرح'], ['detailed_summary', 'الملخص المهم'], ['quick_summary', 'الملخص السريع']];
+    var PART_SECTIONS = [['explanation', 'الشرح'], ['detailed_summary', 'الملخص المهم']];
     var PASS_PCT = 50;
     function doneMap(s) {
         try { return JSON.parse(localStorage.getItem('tf-done:' + s.id) || '{}'); } catch (e) { return {}; }
@@ -4877,7 +4876,6 @@ body.tf-hasnav .tf-page{padding-top:68px;scroll-padding-top:68px}
         }) : []).concat([
             { title: 'افهم الشرح المفصل', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/explain/1', imp: sectionImp(c, 'explanation') },
             { title: 'راجع الملخص المهم', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/detailed/1', imp: sectionImp(c, 'detailed_summary') },
-            { title: 'الملخص السريع', kind: partCount ? partsLabel(partCount) : 'مستني الملفات', go: s.id + '/quick/1', imp: sectionImp(c, 'quick_summary') },
             { title: 'امتحانات نهائية', kind: finCount ? (wordAr(finCount) + ' امتحانات · كل الأنواع · تصحيح فوري') : 'مستني الملفات', go: finCount ? s.id + '/exam' : null }
         ]).map(function (step, i) {
             var live = !!(step.go || step.href || step.bookKey);
